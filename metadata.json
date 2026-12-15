@@ -1,0 +1,6 @@
+{
+  "name": "همیار سفر صدرا گشت گیتی",
+  "description": "اپلیکیشن همراه زائر عتبات عالیات و پنل حرفه‌ای مدیریت کاروان، تفویج هتل و پرونده زائران صدرا گشت گیتی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
