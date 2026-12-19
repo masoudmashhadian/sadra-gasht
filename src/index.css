@@ -6,7 +6,7 @@
    The system fallbacks ensure Persian glyphs remain available when Google Fonts
    is blocked or the remote font has not finished loading. */
 :root {
-  --font-sans: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  --font-sans: "Vazirmatn", "Noto Sans Arabic UI", "Noto Naskh Arabic UI", Tahoma, Arial, sans-serif;
 }
 
 html,
@@ -16,7 +16,7 @@ button,
 input,
 select,
 textarea {
-  font-family: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  font-family: "Vazirmatn", "Noto Sans Arabic UI", "Noto Naskh Arabic UI", Tahoma, Arial, sans-serif;
 }
 
 button,
@@ -28,7 +28,7 @@ textarea {
 
 @layer base {
   html {
-    font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Vazirmatn', 'Noto Sans Arabic UI', 'Noto Naskh Arabic UI', Tahoma, Arial, sans-serif;
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
   }
@@ -39,7 +39,7 @@ textarea {
 }
 
 .font-arabic {
-  font-family: 'Amiri', 'Vazirmatn', serif;
+  font-family: 'Amiri', 'Vazirmatn', 'Noto Naskh Arabic UI', Tahoma, serif;
   line-height: 2.25;
 }
 
@@ -112,7 +112,7 @@ textarea {
 .admin-workspace *,
 .admin-workspace *::before,
 .admin-workspace *::after {
-  font-family: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif !important;
+  font-family: "Vazirmatn", "Noto Sans Arabic UI", "Noto Naskh Arabic UI", Tahoma, Arial, sans-serif !important;
   font-synthesis: none;
 }
 
@@ -129,5 +129,5 @@ textarea {
 /* Prevent inherited Latin font classes from overriding Persian UI text. */
 .admin-workspace .font-sans,
 .admin-workspace [class*="font-"]:not(.font-mono-num):not(.font-arabic) {
-  font-family: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif !important;
+  font-family: "Vazirmatn", "Noto Sans Arabic UI", "Noto Naskh Arabic UI", Tahoma, Arial, sans-serif !important;
 }
