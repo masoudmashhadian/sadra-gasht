@@ -111,6 +111,7 @@ export function PilgrimDossierView({
 
       setMatchedPilgrim(foundPilgrim);
       setMatchedInsurance(foundCard);
+      if (foundPilgrim?.departureDate) setDepartureDate(foundPilgrim.departureDate);
       saveMyPersonalDossier({
         groupNumber: cleanGroup,
         nationalCode: code,

@@ -133,6 +133,7 @@ export function PilgrimsAdminTab({
     const cleanDate = normalizeJalaliDate(departureDate) || getTodayJalali().formatted;
     const records: PilgrimRecord[] = [];
     let invalidCount = 0;
+    let skippedCount = 0;
 
     dataRows.forEach((row, idx) => {
       const code = normalizeNationalId(row[colNationalId]);
@@ -142,7 +143,7 @@ export function PilgrimsAdminTab({
         : colGroup >= 0 && row[colGroup]
           ? toEnDigits(row[colGroup]).trim()
           : fallbackGroup;
-      if (!name || !code || !rowGroup) return;
+      if (!name || !code || !rowGroup) { skippedCount++; return; }
       if (!isValidNationalId(code)) invalidCount++;
       records.push({
         id: `${rowGroup}__${code}__${idx}`,
@@ -175,7 +176,7 @@ export function PilgrimsAdminTab({
     onToast(
       `${toFaDigits(records.length)} زائر در گروه ${toFaDigits(fallbackGroup || records[0].groupNumber)} ذخیره شد${
         invalidCount ? ` (${toFaDigits(invalidCount)} کد ملی نیازمند بررسی)` : ''
-      }.`,
+      }${skippedCount ? ` — ${toFaDigits(skippedCount)} ردیف نامعلومات رد شد.` : ''}.`,
       'ok'
     );
   };

@@ -382,6 +382,8 @@ export function TafwijWorkspace({
     )
     .filter((g) => g.length > 0);
 
+  const multiGroups = parsedGroups.filter((g) => g.length > 1);
+
   const handleQuickSetupApply = () => {
     let targetHotelId = qsHotelId;
     let nextHotels = [...state.hotels];
@@ -405,15 +407,14 @@ export function TafwijWorkspace({
     }
 
     const singles = parsedGroups.filter((g) => g.length === 1);
-    if (!parsedGroups.length) {
-      onToast('حداقل یک خانواده یا گروه در کادر اسامی وارد کنید.', 'warn');
-      return;
-    }
     if (singles.length) {
       onToast(
-        `${toFaDigits(singles.length)} سطر تک‌نفره پیدا شد. هر گروه باید حداقل ۲ نفر باشد.`,
+        `${toFaDigits(singles.length)} سطر تک‌نفره نادیده گرفته wurden (هر گروه حداقل ۲ نفر باشد).`,
         'warn'
       );
+    }
+    if (!multiGroups.length) {
+      onToast('حداقل یک گروه با ۲ نفر یا بیشتر برای تخصیص لازم است.', 'warn');
       return;
     }
 
@@ -457,7 +458,7 @@ export function TafwijWorkspace({
     }
 
     let nextGuests = [...state.guests];
-    const sorted = [...parsedGroups].sort((a, b) => b.length - a.length);
+    const sorted = [...multiGroups].sort((a, b) => b.length - a.length);
     const relations: TafwijGuest['relation'][] = [
       'سرپرست خانوار',
       'همسر',
@@ -1112,7 +1113,7 @@ export function TafwijWorkspace({
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-500">
-              گروه‌های شناسایی‌شده: {toFaDigits(parsedGroups.length)} گروه (
+              گروه‌های شناسایی‌شده: {toFaDigits(multiGroups.length)} گروه (
               {toFaDigits(parsedGroups.reduce((s, g) => s + g.length, 0))} نفر)
             </span>
             <button
