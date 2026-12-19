@@ -317,3 +317,106 @@ export interface TafwijState {
   plans: TafwijPlan[];
   guests: TafwijGuest[];
 }
+
+export interface StoredAdminAuth {
+  username: string;
+  salt: string;
+  hash: string;
+}
+
+export interface StoredManager {
+  id: string;
+  groupNumber: string;
+  username: string;
+  nationalCode?: string;
+  fullName: string;
+  mobile: string;
+  caravanTitle: string;
+  passwordHash?: string;
+  salt?: string;
+  permissions: AdminPermission[];
+  active: boolean;
+  createdAt: string;
+}
+
+export interface StoredPilgrim {
+  id: string;
+  groupNumber: string;
+  nationalCode: string;
+  fullName: string;
+  fatherName?: string;
+  mobile?: string;
+  caravanCode?: string;
+  caravanTitle?: string;
+  guideName?: string;
+  guidePhone?: string;
+  departureDate: string;
+  tripType?: string;
+  firstCity?: string;
+  routeSummary?: string;
+  hotelNajaf?: string;
+  hotelKarbala?: string;
+  hotelKazemain?: string;
+  roomNumber?: string;
+  flightInfo?: string;
+  updatedAt: string;
+}
+
+export interface StoredInsuranceCard {
+  groupNumber: string;
+  nationalCode: string;
+  fullName: string;
+  policyNumber: string;
+  insurer: string;
+  validFrom: string;
+  validTo: string;
+  coverage: string;
+  caravanCode?: string;
+  imageDataUrl?: string;
+  updatedAt: string;
+}
+
+export interface StoredPlan {
+  id: string;
+  groupNumber?: string;
+  title: string;
+  city: string;
+  date: string;
+  caravan: string;
+  guide: string;
+  notes: string;
+  status: 'pending' | 'approved' | 'rejected';
+  createdAt: string;
+}
+
+export interface StoredTicket {
+  id: string;
+  groupNumber?: string;
+  senderName: string;
+  nationalCode?: string;
+  phone?: string;
+  category: string;
+  message: string;
+  reply?: string;
+  status: 'open' | 'answered' | 'closed';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoredTafwij {
+  hotels: any[];
+  rooms: any[];
+  plans: any[];
+  guests: any[];
+}
+
+export interface StoreData {
+  sessionSecret?: string;
+  adminAuth: StoredAdminAuth | null;
+  managers: StoredManager[];
+  pilgrims: Record<string, StoredPilgrim>;
+  insuranceCards: Record<string, StoredInsuranceCard>;
+  plans: StoredPlan[];
+  tickets: StoredTicket[];
+  tafwij: StoredTafwij;
+}

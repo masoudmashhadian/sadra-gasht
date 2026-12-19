@@ -22,7 +22,7 @@ export function normalizeText(value: string | null | undefined): string {
     .toLowerCase();
 }
 
-export function normalizeNationalId(value: string | null | undefined): string {
+export function normalizeNationalId(value: unknown): string {
   const digits = toEnDigits(String(value ?? '')).replace(/\D/g, '');
   if (!digits) return '';
   return digits.length <= 10 ? digits.padStart(10, '0') : digits.slice(0, 10);
@@ -213,4 +213,12 @@ export function addDaysToJalali(base: string, days: number): string {
   dt.setUTCDate(dt.getUTCDate() + days);
   const j = toJalaali(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
   return `${j.jy}/${String(j.jm).padStart(2, '0')}/${String(j.jd).padStart(2, '0')}`;
+}
+
+export function normalizeGroup(value: unknown): string {
+  return normalizeText(value as string | null | undefined);
+}
+
+export function normalizeJalali(input: unknown): string {
+  return normalizeJalaliDate(input as string);
 }
