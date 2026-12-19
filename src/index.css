@@ -107,17 +107,27 @@ textarea {
 }
 
 
-/* Persian admin interface: force RTL text flow and Persian-capable typography. */
+/* Persian admin interface: force Persian-capable typography on every nested component. */
 .admin-workspace,
-.admin-workspace :where(h1,h2,h3,h4,p,span,label,button,input,select,textarea,th,td) {
-  font-family: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+.admin-workspace *,
+.admin-workspace *::before,
+.admin-workspace *::after {
+  font-family: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif !important;
+  font-synthesis: none;
 }
+
 .admin-workspace {
   direction: rtl;
-  unicode-bidi: plaintext;
   text-align: right;
 }
-.admin-workspace input[dir="ltr"] {
+
+.admin-workspace :where(input[dir="ltr"], .font-mono-num) {
   direction: ltr;
   text-align: center;
+}
+
+/* Prevent inherited Latin font classes from overriding Persian UI text. */
+.admin-workspace .font-sans,
+.admin-workspace [class*="font-"]:not(.font-mono-num):not(.font-arabic) {
+  font-family: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif !important;
 }
