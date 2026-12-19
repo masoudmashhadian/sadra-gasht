@@ -1,0 +1,183 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Keep Persian typography consistent in the admin panel and all form controls.
+   The system fallbacks ensure Persian glyphs remain available when Google Fonts
+   is blocked or the remote font has not finished loading. */
+:root {
+  --font-sans: "Vazirmatn", "Noto Sans Arabic UI", "Noto Naskh Arabic UI", Tahoma, Arial, sans-serif;
+}
+
+html,
+body,
+#root,
+button,
+input,
+select,
+textarea {
+  font-family: "Vazirmatn", "Noto Sans Arabic UI", "Noto Naskh Arabic UI", Tahoma, Arial, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font-synthesis: none;
+}
+
+@layer base {
+  html {
+    font-family: 'Vazirmatn', 'Noto Sans Arabic UI', 'Noto Naskh Arabic UI', Tahoma, Arial, sans-serif;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+}
+
+.font-arabic {
+  font-family: 'Amiri', 'Vazirmatn', 'Noto Naskh Arabic UI', Tahoma, serif;
+  line-height: 2.25;
+}
+
+.font-mono-num {
+  font-family: 'IBM Plex Mono', 'Vazirmatn', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom subtle scrollbars for desktop panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Print stylesheet for insurance cards and Tafwij floor plans */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-card {
+    border: 2px solid #0f766e !important;
+    background: #ffffff !important;
+    max-width: 520px !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
+
+
+/* Persian admin interface: force Persian-capable typography on every nested component. */
+.admin-workspace,
+.admin-workspace *,
+.admin-workspace *::before,
+.admin-workspace *::after {
+  font-family: "Vazirmatn", "Noto Sans Arabic UI", "Noto Naskh Arabic UI", Tahoma, Arial, sans-serif !important;
+  font-synthesis: none;
+}
+
+.admin-workspace {
+  direction: rtl;
+  text-align: right;
+}
+
+.admin-workspace :where(input[dir="ltr"], .font-mono-num) {
+  direction: ltr;
+  text-align: center;
+}
+
+/* Prevent inherited Latin font classes from overriding Persian UI text. */
+.admin-workspace .font-sans,
+.admin-workspace [class*="font-"]:not(.font-mono-num):not(.font-arabic) {
+  font-family: "Vazirmatn", "Noto Sans Arabic UI", "Noto Naskh Arabic UI", Tahoma, Arial, sans-serif !important;
+}
+
+/* v1.0.5 — Reliable Persian typography, including nested controls and dialogs.
+   Keep the font stack local-first so the UI remains legible when Google Fonts is blocked/offline. */
+:root {
+  --sadra-persian-font: "Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic",
+    "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  font-family: var(--sadra-persian-font);
+  font-synthesis: none;
+}
+
+body :where(*, *::before, *::after) {
+  font-family: inherit;
+}
+
+button,
+input,
+select,
+textarea,
+option {
+  font-family: inherit;
+  font-synthesis: none;
+}
+
+/* Admin views and their dialog/portal content must never inherit a Latin-only font. */
+.admin-workspace,
+.admin-workspace :where(*, *::before, *::after),
+body:has(.admin-workspace) :where(
+  [role="dialog"],
+  [role="dialog"] *,
+  [role="alertdialog"],
+  [role="alertdialog"] *,
+  [data-radix-portal],
+  [data-radix-portal] *
+) {
+  font-family: var(--sadra-persian-font) !important;
+  font-synthesis: none;
+}
+
+.admin-workspace .font-arabic {
+  font-family: "Amiri", var(--sadra-persian-font) !important;
+}
+
+.admin-workspace .font-mono-num {
+  font-family: "IBM Plex Mono", var(--sadra-persian-font) !important;
+}
