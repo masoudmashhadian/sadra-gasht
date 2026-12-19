@@ -37,6 +37,7 @@ export interface AdminSessionInfo {
   groupNumber?: string;
   permissions: AdminPermission[];
   caravanTitle?: string;
+  mustChangePassword?: boolean;
 }
 
 interface DashboardPayload {
@@ -131,6 +132,12 @@ export function AdminWorkspace({
   const [showMgrPass, setShowMgrPass] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [submittingAuth, setSubmittingAuth] = useState(false);
+
+  const [forceCurrPass, setForceCurrPass] = useState('');
+  const [forceNewPass1, setForceNewPass1] = useState('');
+  const [forceNewPass2, setForceNewPass2] = useState('');
+  const [forceError, setForceError] = useState('');
+  const [forceSaving, setForceSaving] = useState(false);
 
   const applySession = useCallback(
     (nextToken: string, nextSession: AdminSessionInfo | null) => {
@@ -291,10 +298,15 @@ export function AdminWorkspace({
         onToast(msg, 'warn');
         return;
       }
+      setForceCurrPass(p);
       setLoginPass('');
       applySession(data.token, data.session);
-      onToast('ورود سوپر ادمین به پنل مدیریت انجام شد.', 'ok');
-      await loadDashboard(data.token);
+      if (data.session?.mustChangePassword) {
+        onToast('لطفاً برای امنیت حساب، رمز عبور جدید خود را ثبت کنید.', 'info');
+      } else {
+        onToast('ورود سوپر ادمین به پنل مدیریت انجام شد.', 'ok');
+        await loadDashboard(data.token);
+      }
     } catch {
       const msg = 'ارتباط با سرور برقرار نشد.';
       setLoginError(msg);
@@ -345,23 +357,150 @@ export function AdminWorkspace({
   const handleLogout = () => {
     applySession('', null);
     setDashboard(EMPTY_DASHBOARD);
+    setForceCurrPass('');
+    setForceNewPass1('');
+    setForceNewPass2('');
+    setForceError('');
   };
+
+  const handleForcedPasswordChange = async () => {
+    setForceError('');
+    const curr = toEnDigits(forceCurrPass).trim();
+    const p1 = toEnDigits(forceNewPass1).trim();
+    const p2 = toEnDigits(forceNewPass2).trim();
+    if (!curr) {
+      setForceError('رمز عبور فعلی (موقت) را وارد کنید.');
+      return;
+    }
+    if (p1.length < 6) {
+      setForceError('رمز عبور جدید باید حداقل ۶ کاراکتر باشد.');
+      return;
+    }
+    if (p1 === curr) {
+      setForceError('رمز جدید باید با رمز موقت فعلی متفاوت باشد.');
+      return;
+    }
+    if (p1 !== p2) {
+      setForceError('رمز جدید و تکرار آن یکسان نیستند.');
+      return;
+    }
+    setForceSaving(true);
+    try {
+      const data = await authFetch('/api/admin/super-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPasscode: curr, newPasscode: p1 }),
+      });
+      setForceCurrPass('');
+      setForceNewPass1('');
+      setForceNewPass2('');
+      applySession(data.token, data.session);
+      onToast('رمز عبور جدید با موفقیت ثبت شد. خوش آمدید!', 'ok');
+      await loadDashboard(data.token);
+    } catch (err) {
+      setForceError(err instanceof Error ? err.message : 'خطا در ثبت رمز عبور جدید.');
+    } finally {
+      setForceSaving(false);
+    }
+  };
+
+  if (session && token && session.mustChangePassword) {
+    return (
+      <div lang="fa" dir="rtl" className="admin-workspace font-sans min-h-[70vh] flex items-center justify-center px-2">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg shadow-slate-200/50 dark:shadow-none p-7 space-y-5">
+          <div className="flex flex-col items-center text-center gap-3">
+            <div className="w-14 h-14 rounded-2xl bg-amber-500 text-white grid place-items-center shadow-sm">
+              <KeyRound className="w-7 h-7" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black">تغییر رمز عبور اولیه</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-6">
+                این نخستین ورود شما با رمز موقت است. برای امنیت کامل سامانه، لطفاً یک رمز عبور شخصی جدید (حداقل ۶ کاراکتر) تعیین کنید.
+              </p>
+            </div>
+          </div>
+
+          {forceError && (
+            <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-3 flex items-center gap-2 text-xs font-bold text-rose-700 dark:text-rose-200">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{forceError}</span>
+            </div>
+          )}
+
+          <div className="space-y-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 mb-1">رمز عبور فعلی (موقت)</label>
+              <input
+                type="password"
+                dir="ltr"
+                value={forceCurrPass}
+                onChange={(e) => setForceCurrPass(e.target.value)}
+                placeholder="••••••"
+                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono-num text-center"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 mb-1">رمز عبور جدید</label>
+              <input
+                type="password"
+                dir="ltr"
+                value={forceNewPass1}
+                onChange={(e) => setForceNewPass1(e.target.value)}
+                placeholder="حداقل ۶ کاراکتر"
+                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-center"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 mb-1">تکرار رمز عبور جدید</label>
+              <input
+                type="password"
+                dir="ltr"
+                value={forceNewPass2}
+                onChange={(e) => setForceNewPass2(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleForcedPasswordChange()}
+                placeholder="تکرار رمز جدید"
+                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-center"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <button
+              type="button"
+              disabled={forceSaving}
+              onClick={handleForcedPasswordChange}
+              className="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-xs font-black transition"
+            >
+              {forceSaving ? 'در حال ذخیره...' : 'ثبت رمز جدید و ورود به پنل مدیریت'}
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition"
+            >
+              خروج
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!session || !token) {
     return (
-      <div lang="fa" dir="rtl" className="admin-workspace font-sans max-w-md mx-auto mt-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-teal-700 text-white grid place-items-center shrink-0">
-            <Lock className="w-5 h-5" />
+      <div lang="fa" dir="rtl" className="admin-workspace font-sans min-h-[70vh] flex items-center justify-center px-2">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg shadow-slate-200/50 dark:shadow-none p-7 space-y-5">
+          <div className="flex flex-col items-center text-center gap-3">
+            <div className="w-14 h-14 rounded-2xl bg-teal-700 text-white grid place-items-center shadow-sm">
+              <Lock className="w-7 h-7" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black">پنل مدیریت صدرا گشت گیتی</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                ورود امن سوپر ادمین و مدیران راهنما
+              </p>
+              <p className="text-[10px] text-slate-400 mt-1" dir="ltr">v1.0.5</p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-base font-black">پنل مدیریت صدرا گشت گیتی</h2>
-            <p className="text-[10px] text-slate-400 mt-1" dir="ltr">نسخه برنامه: 1.0.5</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              ورود سوپر ادمین و مدیران راهنما بر اساس سطح دسترسی
-            </p>
-          </div>
-        </div>
 
         <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
           <button
@@ -403,44 +542,10 @@ export function AdminWorkspace({
 
         {loginMode === 'sadra' ? (
           checkingStatus ? (
-            <div className="py-6 text-center text-xs text-slate-500">در حال بررسی وضعیت سرور...</div>
+            <div className="py-6 text-center text-xs text-slate-500">در حال بررسی ارتباط با سرور...</div>
           ) : !adminConfigured ? (
-            <div className="space-y-3">
-              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 text-xs text-amber-800 dark:text-amber-200 leading-6">
-                نخستین راه‌اندازی روی این سرور است: نام کاربری و رمز سوپر ادمین را یک‌بار ثبت کنید تا روی سرور ذخیره بماند (یا در فایل <code>.env</code> متغیرهای <code>ADMIN_USERNAME</code> و <code>ADMIN_PASSCODE</code> را قرار دهید).
-              </div>
-              <input
-                dir="ltr"
-                value={setupUser}
-                onChange={(e) => setSetupUser(e.target.value)}
-                placeholder="نام کاربری سوپر ادمین (مثال: admin)"
-                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono-num text-center"
-              />
-              <input
-                type="password"
-                dir="ltr"
-                value={setupPass1}
-                onChange={(e) => setSetupPass1(e.target.value)}
-                placeholder="رمز عبور جدید (حداقل ۴ کاراکتر)"
-                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-center"
-              />
-              <input
-                type="password"
-                dir="ltr"
-                value={setupPass2}
-                onChange={(e) => setSetupPass2(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleFirstSetup()}
-                placeholder="تکرار رمز عبور"
-                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-center"
-              />
-              <button
-                type="button"
-                disabled={submittingAuth}
-                onClick={handleFirstSetup}
-                className="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-60 text-white text-xs font-black"
-              >
-                {submittingAuth ? 'در حال ثبت...' : 'تنظیم حساب سوپر ادمین و ورود'}
-              </button>
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-4 text-xs text-amber-800 dark:text-amber-200 text-center leading-6">
+              حساب سوپر ادمین هنوز روی سرور فعال نشده است. لطفاً با مدیر فنی تماس بگیرید.
             </div>
           ) : (
             <div className="space-y-3">
@@ -523,6 +628,7 @@ export function AdminWorkspace({
             </button>
           </div>
         )}
+        </div>
       </div>
     );
   }

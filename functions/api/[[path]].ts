@@ -40,6 +40,7 @@ interface SessionPayload {
   groupNumber?: string;
   permissions: string[];
   caravanTitle?: string;
+  mustChangePassword?: boolean;
   exp: number;
 }
 
@@ -178,6 +179,9 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
   if (path.startsWith('/admin/') && !session) {
     return json({ error: 'نشست مدیریت معتبر نیست.' }, 401);
   }
+  if (path.startsWith('/admin/') && path !== '/admin/super-password' && session?.mustChangePassword) {
+    return json({ error: 'برای ادامه کار، ابتدا باید رمز عبور اولیه سوپر ادمین را تغییر دهید.', mustChangePassword: true }, 403);
+  }
 
   // ============================================================
   // Public routes
@@ -207,11 +211,12 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
       return json({ error: 'رمز عبور باید حداقل ۴ کاراکتر باشد.' }, 400);
     }
     const { salt, hash } = await hashSecret(passcode);
-    const newStore: StoreData = { ...store, adminAuth: { username, salt, hash } };
+    const mustChangePassword = Boolean(body?.mustChangePassword);
+    const newStore: StoreData = { ...store, adminAuth: { username, salt, hash, mustChangePassword } };
     await setStore(kv, newStore);
     const newSession: SessionPayload = {
       role: 'sadra_admin', username, name: 'سوپر ادمین صدرا گشت گیتی',
-      groupNumber: '*', permissions: [...ALL_PERMISSIONS], exp: Date.now() + 1000 * 60 * 60 * 12,
+      groupNumber: '*', permissions: [...ALL_PERMISSIONS], mustChangePassword, exp: Date.now() + 1000 * 60 * 60 * 12,
     };
     const token = await signToken(SESSION_SECRET, newSession);
     return json({ token, session: newSession });
@@ -227,6 +232,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     }
     let ok = false;
     let activeUsername = envInfo.adminUsername;
+    let mustChangePassword = false;
     if (envInfo.adminPasscode) {
       ok = await safeEqualString(username, envInfo.adminUsername) && await safeEqualString(passcode, toEnDigitsLocal(envInfo.adminPasscode).trim());
     } else {
@@ -234,10 +240,11 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
       activeUsername = store.adminAuth?.username || envInfo.adminUsername;
       if (store.adminAuth) {
         ok = await safeEqualString(username, store.adminAuth.username) && await verifySecret(passcode, store.adminAuth.salt, store.adminAuth.hash);
+        mustChangePassword = Boolean(store.adminAuth.mustChangePassword);
       }
     }
     if (!ok) return json({ error: 'نام کاربری یا رمز عبور سوپر ادمین نادرست است.' }, 401);
-    const newSession: SessionPayload = { role: 'sadra_admin', username: activeUsername, name: 'سوپر ادمین صدرا گشت گیتی', groupNumber: '*', permissions: [...ALL_PERMISSIONS], exp: Date.now() + 1000 * 60 * 60 * 12 };
+    const newSession: SessionPayload = { role: 'sadra_admin', username: activeUsername, name: 'سوپر ادمین صدرا گشت گیتی', groupNumber: '*', permissions: [...ALL_PERMISSIONS], mustChangePassword, exp: Date.now() + 1000 * 60 * 60 * 12 };
     const token = await signToken(SESSION_SECRET, newSession);
     return json({ token, session: newSession });
   }
@@ -368,11 +375,12 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     if (!store.adminAuth || !await verifySecret(currentPasscode, store.adminAuth.salt, store.adminAuth.hash)) {
       return json({ error: 'رمز عبور فعلی سوپر ادمین نادرست است.' }, 401);
     }
-    if (newPasscode.length < 4) return json({ error: 'رمز جدید باید حداقل ۴ کاراکتر باشد.' }, 400);
+    if (newPasscode.length < 6) return json({ error: 'رمز جدید باید حداقل ۶ کاراکتر باشد.' }, 400);
+    if (newPasscode === currentPasscode) return json({ error: 'رمز جدید باید با رمز فعلی متفاوت باشد.' }, 400);
     const { salt, hash } = await hashSecret(newPasscode);
-    const newStore: StoreData = { ...store, adminAuth: { username: nextUsername, salt, hash } };
+    const newStore: StoreData = { ...store, adminAuth: { username: nextUsername, salt, hash, mustChangePassword: false } };
     await setStore(kv, newStore);
-    const newSession: SessionPayload = { role: 'sadra_admin', username: nextUsername, name: 'سوپر ادمین صدرا گشت گیتی', groupNumber: '*', permissions: [...ALL_PERMISSIONS], exp: Date.now() + 1000 * 60 * 60 * 12 };
+    const newSession: SessionPayload = { role: 'sadra_admin', username: nextUsername, name: 'سوپر ادمین صدرا گشت گیتی', groupNumber: '*', permissions: [...ALL_PERMISSIONS], mustChangePassword: false, exp: Date.now() + 1000 * 60 * 60 * 12 };
     const token = await signToken(SESSION_SECRET, newSession);
     return json({ ok: true, token, session: newSession });
   }

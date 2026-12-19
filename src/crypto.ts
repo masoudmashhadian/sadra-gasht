@@ -56,7 +56,7 @@ export async function hashSecret(pass: string, salt?: string): Promise<{ salt: s
     },
     keyMaterial,
     { name: 'AES-GCM', length: 256 },
-    false,
+    true,
     ['encrypt', 'decrypt'],
   );
   const raw = await crypto.subtle.exportKey('raw', derived);

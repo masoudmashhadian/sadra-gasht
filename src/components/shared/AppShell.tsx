@@ -150,31 +150,16 @@ export function AppShell({
           </div>
         </div>
 
-        {/* Mode Switcher */}
-        <div className="flex items-center gap-0.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 shrink-0">
+        {/* Subtle contextual link instead of side-by-side mode switcher */}
+        {workspace === 'admin' ? (
           <button
             type="button"
             onClick={() => onWorkspaceChange('pilgrim')}
-            className={`px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold transition ${
-              workspace === 'pilgrim'
-                ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
           >
-            همیار زائر
+            بازگشت به صفحه زائر
           </button>
-          <button
-            type="button"
-            onClick={() => onWorkspaceChange('admin')}
-            className={`px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold transition ${
-              workspace === 'admin'
-                ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            مدیریت
-          </button>
-        </div>
+        ) : null}
 
         <div className="flex items-center gap-1.5 shrink-0">
           <PWAInstallButton variant="compact" />
@@ -298,7 +283,21 @@ export function AppShell({
         </aside>
 
         {/* Main Scrollable Content Area */}
-        <main className="flex-1 min-w-0 p-3 sm:p-6 pb-24 lg:pb-10">{children}</main>
+        <main className="flex-1 min-w-0 p-3 sm:p-6 pb-24 lg:pb-10">
+          {children}
+          {workspace === 'pilgrim' && (
+            <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
+              <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۵</span>
+              <button
+                type="button"
+                onClick={() => onWorkspaceChange('admin')}
+                className="text-slate-400/80 hover:text-teal-700 dark:hover:text-teal-400 transition underline-offset-4 hover:underline"
+              >
+                ورود مدیران
+              </button>
+            </div>
+          )}
+        </main>
       </div>
 
       {/* Mobile Bottom Navigation Bar (5 clean destinations) */}

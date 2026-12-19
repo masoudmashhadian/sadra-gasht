@@ -53,6 +53,7 @@ export async function loadStore(kv: KVNamespace): Promise<StoreData> {
               username: String(rawAuth.username || 'admin').trim().toLowerCase(),
               salt: rawAuth.salt,
               hash: rawAuth.hash,
+              mustChangePassword: Boolean(rawAuth.mustChangePassword),
             }
           : null,
       managers: rawManagers.map((m) => ({

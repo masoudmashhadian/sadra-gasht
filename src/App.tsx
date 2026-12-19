@@ -62,11 +62,28 @@ function computeAllowedAdminTabs(session: AdminSessionInfo | null): AdminTab[] |
   return tabs;
 }
 
+function readWorkspaceFromHash(): AppWorkspace {
+  if (typeof window === 'undefined') return 'pilgrim';
+  return window.location.hash.replace(/^#/, '').startsWith('/admin') ? 'admin' : 'pilgrim';
+}
+
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() =>
     safeReadStorage<ThemeMode>('sadra_theme', 'light')
   );
-  const [workspace, setWorkspace] = useState<AppWorkspace>('pilgrim');
+  const [workspace, setWorkspaceState] = useState<AppWorkspace>(() => readWorkspaceFromHash());
+  const setWorkspace = useCallback((next: AppWorkspace) => {
+    setWorkspaceState(next);
+    if (typeof window !== 'undefined') {
+      window.location.hash = next === 'admin' ? '#/admin' : '#/';
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => setWorkspaceState(readWorkspaceFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   const [pilgrimTab, setPilgrimTab] = useState<PilgrimTab>('home');
   const [adminTab, setAdminTab] = useState<AdminTab>('overview');
   const [adminSession, setAdminSession] = useState<AdminSessionInfo | null>(null);

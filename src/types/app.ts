@@ -322,6 +322,7 @@ export interface StoredAdminAuth {
   username: string;
   salt: string;
   hash: string;
+  mustChangePassword?: boolean;
 }
 
 export interface StoredManager {
