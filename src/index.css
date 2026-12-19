@@ -105,3 +105,19 @@ textarea {
     break-inside: avoid;
   }
 }
+
+
+/* Persian admin interface: force RTL text flow and Persian-capable typography. */
+.admin-workspace,
+.admin-workspace :where(h1,h2,h3,h4,p,span,label,button,input,select,textarea,th,td) {
+  font-family: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+}
+.admin-workspace {
+  direction: rtl;
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+.admin-workspace input[dir="ltr"] {
+  direction: ltr;
+  text-align: center;
+}
