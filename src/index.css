@@ -2,6 +2,30 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Keep Persian typography consistent in the admin panel and all form controls.
+   The system fallbacks ensure Persian glyphs remain available when Google Fonts
+   is blocked or the remote font has not finished loading. */
+:root {
+  --font-sans: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+}
+
+html,
+body,
+#root,
+button,
+input,
+select,
+textarea {
+  font-family: "Vazirmatn", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font-synthesis: none;
+}
+
 @layer base {
   html {
     font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
