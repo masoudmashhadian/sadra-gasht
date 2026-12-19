@@ -348,7 +348,7 @@ export function AdminWorkspace({
 
   if (!session || !token) {
     return (
-      <div className="max-w-md mx-auto mt-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
+      <div lang="fa" dir="rtl" className="admin-workspace font-sans max-w-md mx-auto mt-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-teal-700 text-white grid place-items-center shrink-0">
             <Lock className="w-5 h-5" />
@@ -541,7 +541,7 @@ export function AdminWorkspace({
   };
 
   return (
-    <div className="space-y-5">
+    <div lang="fa" dir="rtl" className="admin-workspace font-sans space-y-5">
       {/* Admin Session Header */}
       <div className="no-print rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 flex-wrap">
