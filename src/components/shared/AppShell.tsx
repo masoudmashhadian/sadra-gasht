@@ -81,7 +81,7 @@ export function AppShell({
 
   useEffect(() => {
     try {
-      setShowUpdateNotice(localStorage.getItem('sadra_seen_app_version') !== '1.0.4');
+      setShowUpdateNotice(localStorage.getItem('sadra_seen_app_version') !== '1.0.5');
     } catch {
       setShowUpdateNotice(true);
     }
@@ -89,7 +89,7 @@ export function AppShell({
 
   const dismissUpdateNotice = () => {
     try {
-      localStorage.setItem('sadra_seen_app_version', '1.0.4');
+      localStorage.setItem('sadra_seen_app_version', '1.0.5');
     } catch {
       // The notice can still be dismissed for this session when storage is unavailable.
     }
@@ -119,7 +119,7 @@ export function AppShell({
         >
           <div className="min-w-0">
             <p className="text-sm font-black text-teal-900 dark:text-teal-100">نسخه جدید همیار سفر صدرا گشت گیتی به‌روزرسانی شد.</p>
-            <p className="mt-1 text-xs text-teal-800 dark:text-teal-200">نسخه ۱.۰.۴ · بهبود نمایش فارسی پنل مدیریت و اصلاح کدگذاری پاسخ‌های سرور</p>
+            <p className="mt-1 text-xs text-teal-800 dark:text-teal-200">نسخه ۱.۰.۵ · یکپارچه‌سازی فونت فارسی در پنل مدیریت، فرم‌ها و پنجره‌ها</p>
           </div>
           <button
             type="button"

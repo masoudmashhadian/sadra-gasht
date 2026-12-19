@@ -131,3 +131,53 @@ textarea {
 .admin-workspace [class*="font-"]:not(.font-mono-num):not(.font-arabic) {
   font-family: "Vazirmatn", "Noto Sans Arabic UI", "Noto Naskh Arabic UI", Tahoma, Arial, sans-serif !important;
 }
+
+/* v1.0.5 — Reliable Persian typography, including nested controls and dialogs.
+   Keep the font stack local-first so the UI remains legible when Google Fonts is blocked/offline. */
+:root {
+  --sadra-persian-font: "Vazirmatn", "Noto Sans Arabic", "Noto Naskh Arabic",
+    "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  font-family: var(--sadra-persian-font);
+  font-synthesis: none;
+}
+
+body :where(*, *::before, *::after) {
+  font-family: inherit;
+}
+
+button,
+input,
+select,
+textarea,
+option {
+  font-family: inherit;
+  font-synthesis: none;
+}
+
+/* Admin views and their dialog/portal content must never inherit a Latin-only font. */
+.admin-workspace,
+.admin-workspace :where(*, *::before, *::after),
+body:has(.admin-workspace) :where(
+  [role="dialog"],
+  [role="dialog"] *,
+  [role="alertdialog"],
+  [role="alertdialog"] *,
+  [data-radix-portal],
+  [data-radix-portal] *
+) {
+  font-family: var(--sadra-persian-font) !important;
+  font-synthesis: none;
+}
+
+.admin-workspace .font-arabic {
+  font-family: "Amiri", var(--sadra-persian-font) !important;
+}
+
+.admin-workspace .font-mono-num {
+  font-family: "IBM Plex Mono", var(--sadra-persian-font) !important;
+}
