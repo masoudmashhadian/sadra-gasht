@@ -119,7 +119,7 @@ export function AppShell({
         >
           <div className="min-w-0">
             <p className="text-sm font-black text-teal-900 dark:text-teal-100">نسخه جدید همیار سفر صدرا گشت گیتی به‌روزرسانی شد.</p>
-            <p className="mt-1 text-xs text-teal-800 dark:text-teal-200">نسخه ۱.۰.۴ · اصلاحات نمایش فارسی پنل مدیریت و بهبود پاسخ‌دهی اطلاعات برنامه</p>
+            <p className="mt-1 text-xs text-teal-800 dark:text-teal-200">نسخه ۱.۰.۴ · بهبود نمایش فارسی پنل مدیریت و اصلاح کدگذاری پاسخ‌های سرور</p>
           </div>
           <button
             type="button"
