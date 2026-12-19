@@ -23,6 +23,7 @@ import {
   readMyPersonalDossier,
   saveMyPersonalDossier,
 } from '@/src/utils/cryptoAndStorage';
+import { apiUrl } from '@/src/utils/api';
 
 interface PilgrimDossierViewProps {
   onLookupSuccess: (payload: { groupNumber: string; approvedPlans?: PlanItem[] }) => void;
@@ -86,7 +87,7 @@ export function PilgrimDossierView({
 
     setLoading(true);
     try {
-      const res = await fetch('/api/pilgrim/lookup', {
+      const res = await fetch(apiUrl('/api/pilgrim/lookup'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

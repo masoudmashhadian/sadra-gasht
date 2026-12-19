@@ -124,7 +124,11 @@ function json(data: unknown, status = 200): Response {
 async function getEnv(kv: KVNamespace, env: any) {
   const adminUsername = (env.SADRA_ADMIN_USERNAME || await kv.get('ADMIN_USERNAME') || 'admin').toString().toLowerCase();
   const adminPasscode = env.SADRA_ADMIN_PASSCODE || await kv.get('ADMIN_PASSCODE');
-  const sessionSecret = env.SADRA_SESSION_SECRET || await kv.get('SESSION_SECRET') || randomBytesHex(32);
+  let sessionSecret = env.SADRA_SESSION_SECRET || await kv.get('SESSION_SECRET');
+  if (!sessionSecret) {
+    sessionSecret = randomBytesHex(32);
+    await kv.put('SESSION_SECRET', sessionSecret);
+  }
   return { adminUsername: adminUsername.toLowerCase(), adminPasscode, sessionSecret };
 }
 

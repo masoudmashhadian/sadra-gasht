@@ -10,6 +10,7 @@ import {
   playSoftAdhanChime,
 } from '@/src/utils/prayerTimes';
 import { OfflineIndicator } from '@/src/components/shared/OfflineIndicator';
+import { apiUrl } from '@/src/utils/api';
 import {
   AdminTab,
   AppWorkspace,
@@ -112,7 +113,7 @@ export default function App() {
   const fetchPublicPlans = useCallback(async (groupNum: string) => {
     try {
       const qs = groupNum ? `?groupNumber=${encodeURIComponent(groupNum)}` : '';
-      const res = await fetch(`/api/public/plans${qs}`);
+      const res = await fetch(apiUrl(`/api/public/plans${qs}`));
       const data = await res.json().catch(() => ({}));
       if (res.ok && Array.isArray(data.plans)) {
         setApprovedPlans(data.plans);
@@ -128,7 +129,7 @@ export default function App() {
       return;
     }
     try {
-      const res = await fetch('/api/tickets/mine', {
+      const res = await fetch(apiUrl('/api/tickets/mine'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids }),
@@ -256,7 +257,7 @@ export default function App() {
     t: Omit<SupportTicket, 'id' | 'status' | 'createdAt' | 'updatedAt'>
   ) => {
     try {
-      const res = await fetch('/api/tickets', {
+      const res = await fetch(apiUrl('/api/tickets'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(t),

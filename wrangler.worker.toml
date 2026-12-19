@@ -1,0 +1,13 @@
+name = "sadra-gasht"
+main = "worker-api.ts"
+compatibility_date = "2026-12-19"
+
+[[kv_namespaces]]
+binding = "SADRA_KV"
+id = "e60cca58229f4e3094cd4719aa3c90c2"
+
+[alias]
+"@/src/kv" = "./src/kv.ts"
+"@/src/crypto" = "./src/crypto.ts"
+"@/src/utils/jalali" = "./src/utils/jalali.ts"
+"@/src/types/app" = "./src/types/app.ts"

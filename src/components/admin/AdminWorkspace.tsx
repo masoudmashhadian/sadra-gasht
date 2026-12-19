@@ -22,6 +22,7 @@ import {
   TafwijState,
 } from '@/src/types/app';
 import { PlansAdminTab } from './PlansAdminTab';
+import { apiUrl } from '@/src/utils/api';
 import { TafwijWorkspace } from './TafwijWorkspace';
 import { PilgrimsAdminTab } from './PilgrimsAdminTab';
 import { InsuranceAdminTab } from './InsuranceAdminTab';
@@ -145,7 +146,7 @@ export function AdminWorkspace({
 
   useEffect(() => {
     let active = true;
-    fetch('/api/auth/status')
+    fetch(apiUrl('/api/auth/status'))
       .then((r) => r.json())
       .then((data) => {
         if (!active) return;
@@ -174,7 +175,7 @@ export function AdminWorkspace({
       if (init.body && !headers.has('Content-Type')) {
         headers.set('Content-Type', 'application/json');
       }
-      const res = await fetch(url, { ...init, headers });
+      const res = await fetch(apiUrl(url), { ...init, headers });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         applySession('', null);
@@ -195,7 +196,7 @@ export function AdminWorkspace({
       if (!activeTok) return;
       setLoadingDash(true);
       try {
-        const res = await fetch('/api/admin/dashboard', {
+        const res = await fetch(apiUrl('/api/admin/dashboard'), {
           headers: { Authorization: `Bearer ${activeTok}` },
         });
         const data = await res.json().catch(() => ({}));
@@ -239,7 +240,7 @@ export function AdminWorkspace({
     }
     setSubmittingAuth(true);
     try {
-      const res = await fetch('/api/auth/setup', {
+      const res = await fetch(apiUrl('/api/auth/setup'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, passcode: p1 }),
@@ -278,7 +279,7 @@ export function AdminWorkspace({
     }
     setSubmittingAuth(true);
     try {
-      const res = await fetch('/api/auth/admin-login', {
+      const res = await fetch(apiUrl('/api/auth/admin-login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, passcode: p }),
@@ -315,7 +316,7 @@ export function AdminWorkspace({
     }
     setSubmittingAuth(true);
     try {
-      const res = await fetch('/api/auth/manager-login', {
+      const res = await fetch(apiUrl('/api/auth/manager-login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: idVal, passcode: pVal }),
