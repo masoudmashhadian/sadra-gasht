@@ -33,6 +33,7 @@ interface AppShellProps {
   adminTab: AdminTab;
   onAdminTabChange: (t: AdminTab) => void;
   allowedAdminTabs?: AdminTab[];
+  adminAuthenticated?: boolean;
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenLostCard: () => void;
@@ -68,6 +69,7 @@ export function AppShell({
   adminTab,
   onAdminTabChange,
   allowedAdminTabs,
+  adminAuthenticated = false,
   theme,
   onToggleTheme,
   onOpenLostCard,
@@ -76,6 +78,7 @@ export function AppShell({
   const visibleAdminNav = allowedAdminTabs
     ? ADMIN_NAV.filter((n) => allowedAdminTabs.includes(n.id))
     : ADMIN_NAV;
+  const showNav = workspace === 'pilgrim' || adminAuthenticated;
   const [moreOpen, setMoreOpen] = useState(false);
   const [showUpdateNotice, setShowUpdateNotice] = useState(false);
 
@@ -184,6 +187,7 @@ export function AppShell({
 
       {/* Main Layout: Desktop RTL Sidebar + Fluid Content */}
       <div className="flex-1 w-full max-w-7xl mx-auto flex">
+        {showNav && (
         <aside className="no-print hidden lg:flex lg:flex-col lg:w-64 shrink-0 border-l border-slate-200/80 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 p-3.5 gap-4">
           {workspace === 'pilgrim' ? (
             <>
@@ -281,9 +285,10 @@ export function AppShell({
             </div>
           </div>
         </aside>
+        )}
 
         {/* Main Scrollable Content Area */}
-        <main className="flex-1 min-w-0 p-3 sm:p-6 pb-24 lg:pb-10">
+        <main className={`flex-1 min-w-0 p-3 sm:p-6 ${showNav ? 'pb-24 lg:pb-10' : 'pb-10'}`}>
           {children}
           {workspace === 'pilgrim' && (
             <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
@@ -301,6 +306,7 @@ export function AppShell({
       </div>
 
       {/* Mobile Bottom Navigation Bar (5 clean destinations) */}
+      {showNav && (
       <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]">
         {workspace === 'pilgrim' ? (
           <>
@@ -383,6 +389,7 @@ export function AppShell({
             )
         )}
       </nav>
+      )}
 
       {/* Mobile More Sheet */}
       {moreOpen && (

@@ -305,6 +305,7 @@ export default function App() {
         adminTab={adminTab}
         onAdminTabChange={setAdminTab}
         allowedAdminTabs={computeAllowedAdminTabs(adminSession)}
+        adminAuthenticated={Boolean(adminSession && !adminSession.mustChangePassword)}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         onOpenLostCard={() => {
