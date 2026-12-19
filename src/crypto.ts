@@ -112,7 +112,7 @@ export async function verifyToken(secret: string, token: string): Promise<unknow
     new TextEncoder().encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
-    ['verify'],
+    ['sign', 'verify'],
   );
   const expectedSig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
   const bufA = base64urlToBuffer(sig);
