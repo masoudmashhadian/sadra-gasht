@@ -166,14 +166,16 @@ export function AppShell({
 
         <div className="flex items-center gap-1.5 shrink-0">
           <PWAInstallButton variant="compact" />
-          <button
-            type="button"
-            onClick={onOpenLostCard}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition"
-          >
-            <ShieldAlert className="w-3.5 h-3.5" />
-            گم شده‌ام / قبله
-          </button>
+          {workspace === 'pilgrim' && (
+            <button
+              type="button"
+              onClick={onOpenLostCard}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              گم شده‌ام / قبله
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleTheme}
