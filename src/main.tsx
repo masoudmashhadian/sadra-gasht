@@ -12,7 +12,7 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
 
 // Keep the pilgrim and Admin installs separate while sharing the same application code.
 function syncAppManifest() {
-  const isAdmin = window.location.hash.replace(/^#/, '').startsWith('/admin');
+  const isAdmin = window.location.pathname.endsWith('/admin.html') || window.location.hash.replace(/^#/, '').startsWith('/admin');
   let manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
   if (!manifest) {
     manifest = document.createElement('link');
