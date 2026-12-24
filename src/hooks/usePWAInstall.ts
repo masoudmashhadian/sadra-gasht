@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -7,8 +7,6 @@ interface BeforeInstallPromptEvent extends Event {
 
 type PromptListener = (event: BeforeInstallPromptEvent | null) => void;
 
-// Capture the browser event as soon as this module loads. This prevents React
-// mounting timing from missing beforeinstallprompt.
 let pendingPrompt: BeforeInstallPromptEvent | null = null;
 const promptListeners = new Set<PromptListener>();
 
@@ -25,33 +23,44 @@ if (typeof window !== 'undefined') {
   });
 }
 
+function isRunningStandalone() {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
 export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(pendingPrompt);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(pendingPrompt);
+  const [isInstalled, setIsInstalled] = useState(isRunningStandalone);
+  const [isInstalling, setIsInstalling] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
-    const standaloneQuery = window.matchMedia('(display-mode: standalone)');
     const updateInstalled = () => {
-      setIsInstalled(
-        standaloneQuery.matches ||
-          (window.navigator as Navigator & { standalone?: boolean }).standalone === true,
-      );
+      if (isRunningStandalone()) {
+        setIsInstalled(true);
+        setIsInstalling(false);
+      }
     };
 
+    const standaloneQuery = window.matchMedia('(display-mode: standalone)');
     updateInstalled();
     standaloneQuery.addEventListener?.('change', updateInstalled);
+    window.addEventListener('pageshow', updateInstalled);
+    window.addEventListener('focus', updateInstalled);
 
-    setIsIOS(/iphone|ipad|ipod/i.test(navigator.userAgent));
+    const ua = navigator.userAgent;
+    setIsIOS(/iphone|ipad|ipod/i.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
     const receivePrompt: PromptListener = (event) => setDeferredPrompt(event);
     promptListeners.add(receivePrompt);
-    // Re-read after subscribing in case the event arrived just before effect.
     setDeferredPrompt(pendingPrompt);
 
     const handleAppInstalled = () => {
       setIsInstalled(true);
+      setIsInstalling(false);
       setDeferredPrompt(null);
     };
     window.addEventListener('appinstalled', handleAppInstalled);
@@ -59,13 +68,15 @@ export function usePWAInstall() {
     return () => {
       promptListeners.delete(receivePrompt);
       standaloneQuery.removeEventListener?.('change', updateInstalled);
+      window.removeEventListener('pageshow', updateInstalled);
+      window.removeEventListener('focus', updateInstalled);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 
-  const install = async () => {
+  const install = useCallback(async () => {
     const promptEvent = deferredPrompt ?? pendingPrompt;
-    if (!promptEvent) return false;
+    if (!promptEvent || isInstalling) return false;
 
     try {
       await promptEvent.prompt();
@@ -73,20 +84,28 @@ export function usePWAInstall() {
       pendingPrompt = null;
       promptListeners.forEach((listener) => listener(null));
 
-      if (outcome === 'accepted') {
-        setIsInstalled(true);
-        setDeferredPrompt(null);
-        return true;
-      }
-      return false;
+      if (outcome !== 'accepted') return false;
+
+      // Acceptance is not proof that installation has completed.
+      setIsInstalling(true);
+      window.setTimeout(() => {
+        if (isRunningStandalone()) {
+          setIsInstalled(true);
+        }
+        // If appinstalled was not delivered, return to the install/help state.
+        setIsInstalling(false);
+      }, 8000);
+      return true;
     } catch {
+      setIsInstalling(false);
       return false;
     }
-  };
+  }, [deferredPrompt, isInstalling]);
 
   return {
     isInstallable: !!deferredPrompt || !!pendingPrompt,
     isInstalled,
+    isInstalling,
     isIOS,
     install,
   };
