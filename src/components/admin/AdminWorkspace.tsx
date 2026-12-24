@@ -46,6 +46,7 @@ interface DashboardPayload {
   managers: CaravanManager[];
   tafwij: TafwijState;
   pilgrimGroups: GroupUploadSummary[];
+  pilgrims: PilgrimRecord[];
   insuranceGroups: GroupUploadSummary[];
   envManagedAdmin?: boolean;
 }
@@ -64,6 +65,7 @@ const EMPTY_DASHBOARD: DashboardPayload = {
   managers: [],
   tafwij: { hotels: [], rooms: [], plans: [], guests: [] },
   pilgrimGroups: [],
+  pilgrims: [],
   insuranceGroups: [],
   envManagedAdmin: false,
 };
@@ -216,6 +218,7 @@ export function AdminWorkspace({
           managers: Array.isArray(data.managers) ? data.managers : [],
           tafwij: data.tafwij || { hotels: [], rooms: [], plans: [], guests: [] },
           pilgrimGroups: Array.isArray(data.pilgrimGroups) ? data.pilgrimGroups : [],
+          pilgrims: Array.isArray(data.pilgrims) ? data.pilgrims : [],
           insuranceGroups: Array.isArray(data.insuranceGroups) ? data.insuranceGroups : [],
           envManagedAdmin: Boolean(data.envManagedAdmin),
         });
@@ -774,6 +777,7 @@ export function AdminWorkspace({
           {activeTab === 'pilgrims' && (
             <PilgrimsAdminTab
               groupSummaries={dashboard.pilgrimGroups}
+              pilgrims={dashboard.pilgrims}
               lockedGroupNumber={lockedGroup}
               onImportPilgrims={async (payload: {
                 groupNumber: string;
@@ -789,6 +793,7 @@ export function AdminWorkspace({
                     ...prev,
                     pilgrimGroups: data.pilgrimGroups || prev.pilgrimGroups,
                   }));
+                  await loadDashboard();
                 } catch (err) {
                   onToast(err instanceof Error ? err.message : 'خطا در ارسال فایل زائران', 'warn');
                 }
@@ -802,6 +807,7 @@ export function AdminWorkspace({
                   setDashboard((prev) => ({
                     ...prev,
                     pilgrimGroups: data.pilgrimGroups || [],
+                    pilgrims: prev.pilgrims.filter((p) => p.groupNumber !== groupNum),
                   }));
                   onToast(`اطلاعات گروه ${toFaDigits(groupNum)} پاک شد.`);
                 } catch (err) {

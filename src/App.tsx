@@ -71,6 +71,9 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() =>
     safeReadStorage<ThemeMode>('sadra_theme', 'light')
   );
+  const [installPromptEvent, setInstallPromptEvent] = useState<any>(null);
+  const [installHelpDismissed, setInstallHelpDismissed] = useState(false);
+  const [isAppInstalled, setIsAppInstalled] = useState(false);
   const [workspace, setWorkspaceState] = useState<AppWorkspace>(() => readWorkspaceFromHash());
   const setWorkspace = useCallback((next: AppWorkspace) => {
     setWorkspaceState(next);
@@ -83,6 +86,30 @@ export default function App() {
     const onHash = () => setWorkspaceState(readWorkspaceFromHash());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  useEffect(() => {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    if (standalone) setIsAppInstalled(true);
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPromptEvent(event as Event & {
+        prompt: () => Promise<void>;
+        userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+      });
+    };
+    const onInstalled = () => {
+      setIsAppInstalled(true);
+      setInstallPromptEvent(null);
+      setInstallHelpDismissed(true);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
   const [pilgrimTab, setPilgrimTab] = useState<PilgrimTab>('home');
   const [adminTab, setAdminTab] = useState<AdminTab>('overview');
@@ -295,8 +322,37 @@ export default function App() {
     }
   };
 
+  const handleInstallApp = async () => {
+    if (!installPromptEvent) return;
+    await installPromptEvent.prompt();
+    const choice = await installPromptEvent.userChoice;
+    setInstallPromptEvent(null);
+    if (choice.outcome === 'accepted') {
+      setIsAppInstalled(true);
+      setInstallHelpDismissed(true);
+    }
+  };
+
   return (
     <>
+      {!isAppInstalled && !installHelpDismissed && (
+        <div className="fixed bottom-3 inset-x-3 z-[100] mx-auto max-w-lg rounded-2xl border border-teal-200 dark:border-teal-800 bg-white dark:bg-slate-900 shadow-xl p-3 flex items-center gap-3" dir="rtl">
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-black text-slate-900 dark:text-white">نصب برنامه صدرا روی گوشی</div>
+            <p className="text-[11px] leading-5 text-slate-600 dark:text-slate-300">
+              {installPromptEvent
+                ? 'برای افزودن برنامه به صفحه اصلی، دکمه نصب را بزنید.'
+                : 'اگر داخل مرورگر بله هستید، صفحه را در Chrome باز کنید؛ سپس از منوی مرورگر گزینه «نصب برنامه» یا «افزودن به صفحه اصلی» را بزنید.'}
+            </p>
+          </div>
+          {installPromptEvent && (
+            <button type="button" onClick={handleInstallApp} className="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-xs font-black text-white">
+              نصب برنامه
+            </button>
+          )}
+          <button type="button" aria-label="بستن راهنمای نصب" onClick={() => setInstallHelpDismissed(true)} className="shrink-0 rounded-lg px-2 py-2 text-slate-500">×</button>
+        </div>
+      )}
       <AppShell
         workspace={workspace}
         onWorkspaceChange={setWorkspace}
