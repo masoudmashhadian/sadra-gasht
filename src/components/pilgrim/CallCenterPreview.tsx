@@ -172,7 +172,6 @@ export function CallCenterPreview({ open, onClose }: Props) {
               <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900 p-4 flex gap-3 text-xs leading-6 text-sky-900 dark:text-sky-100"><Info className="w-5 h-5 shrink-0 mt-0.5"/> این نسخه، صفحهٔ کامل مدیریت مخاطب و رابط تماس را دارد؛ تماس واقعی بین دو گوشی هنوز فعال نیست و برای آن باید سرور سیگنالینگ، توکن امن و سرویس WebRTC متصل شود. ذخیرهٔ فعلی مخاطبان فقط محلی است.</div>
               </div>
             </main>
-          </main>
         )}
         {notice && <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-auto sm:w-[min(560px,90vw)] z-[150] rounded-2xl bg-slate-900 text-white shadow-2xl border border-white/10 p-4 flex items-start gap-3"><Info className="w-5 h-5 text-teal-300 shrink-0"/><p className="text-sm leading-6 flex-1">{notice}</p><button onClick={() => setNotice('')} aria-label="بستن"><X className="w-4 h-4"/></button></div>}
       </section>
