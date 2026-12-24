@@ -50,7 +50,7 @@ const MY_TICKET_IDS_KEY = 'sadra_my_ticket_ids_v1';
 function computeAllowedAdminTabs(session: AdminSessionInfo | null): AdminTab[] | undefined {
   if (!session) return undefined;
   if (session.role === 'sadra_admin') {
-    return ['overview', 'tafwij', 'pilgrims', 'insurance', 'managers', 'support'];
+    return ['overview', 'tafwij', 'pilgrims', 'insurance', 'managers', 'support', 'announcements'];
   }
   const tabs: AdminTab[] = [];
   if (session.permissions.includes('plans_view') || session.permissions.includes('plans_approve')) {
