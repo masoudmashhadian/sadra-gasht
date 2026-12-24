@@ -411,6 +411,8 @@ export interface StoredTafwij {
   guests: any[];
 }
 
+export interface StoredAnnouncement { id: string; title: string; message: string; active: boolean; createdAt: string; }
+
 export interface StoreData {
   sessionSecret?: string;
   adminAuth: StoredAdminAuth | null;
@@ -419,5 +421,6 @@ export interface StoreData {
   insuranceCards: Record<string, StoredInsuranceCard>;
   plans: StoredPlan[];
   tickets: StoredTicket[];
+  announcements: StoredAnnouncement[];
   tafwij: StoredTafwij;
 }

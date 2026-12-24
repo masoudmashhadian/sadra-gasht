@@ -7,6 +7,7 @@ import type {
   StoredInsuranceCard,
   StoredPlan,
   StoredTicket,
+  StoredAnnouncement,
   StoredTafwij,
   AdminPermission,
 } from '@/src/types/app';
@@ -21,6 +22,7 @@ export function emptyStore(): StoreData {
     insuranceCards: {},
     plans: [],
     tickets: [],
+    announcements: [],
     tafwij: { hotels: [], rooms: [], plans: [], guests: [] },
   };
 }
@@ -70,6 +72,7 @@ export async function loadStore(kv: KVNamespace): Promise<StoreData> {
           : {},
       plans: Array.isArray(parsed.plans) ? parsed.plans : [],
       tickets: Array.isArray(parsed.tickets) ? parsed.tickets : [],
+      announcements: Array.isArray(parsed.announcements) ? parsed.announcements as StoredAnnouncement[] : [],
       tafwij: parsed.tafwij || { hotels: [], rooms: [], plans: [], guests: [] },
     };
   } catch {

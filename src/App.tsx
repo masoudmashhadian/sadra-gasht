@@ -19,6 +19,7 @@ import {
   MafatihItem,
   PilgrimTab,
   PlanItem,
+  StoredAnnouncement,
   SosContacts,
   SupportTicket,
   ThemeMode,
@@ -123,10 +124,15 @@ export default function App() {
 
   // Server-backed public approved plans (scoped to activeGroupNumber) & pilgrim's own tickets
   const [approvedPlans, setApprovedPlans] = useState<PlanItem[]>([]);
+  const [announcements, setAnnouncements] = useState<StoredAnnouncement[]>([]);
   const [myTicketIds, setMyTicketIds] = useState<string[]>(() =>
     safeReadStorage<string[]>(MY_TICKET_IDS_KEY, [])
   );
   const [myTickets, setMyTickets] = useState<SupportTicket[]>([]);
+
+  const fetchAnnouncements = useCallback(async () => {
+    try { const res = await fetch(apiUrl('/api/public/announcements')); const data = await res.json().catch(() => ({})); if (res.ok && Array.isArray(data.announcements)) setAnnouncements(data.announcements); } catch { /* keep last known announcements */ }
+  }, []);
 
   const fetchPublicPlans = useCallback(async (groupNum: string) => {
     try {
@@ -165,6 +171,12 @@ export default function App() {
   useEffect(() => {
     wipeLegacyBulkSensitiveStores();
   }, []);
+
+  useEffect(() => {
+    fetchAnnouncements();
+    const id = window.setInterval(fetchAnnouncements, 30000);
+    return () => window.clearInterval(id);
+  }, [fetchAnnouncements]);
 
   useEffect(() => {
     fetchPublicPlans(activeGroupNumber);
@@ -321,6 +333,7 @@ export default function App() {
                 hotelInfo={hotelInfo}
                 flightGroup={flightGroup}
                 approvedPlans={approvedPlans}
+                announcements={announcements}
                 onNavigate={setPilgrimTab}
                 onOpenLostCard={(tab) => {
                   setLostModalTab(tab);

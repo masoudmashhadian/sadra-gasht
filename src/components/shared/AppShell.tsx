@@ -290,11 +290,6 @@ export function AppShell({
 
         {/* Main Scrollable Content Area */}
         <main className={`flex-1 min-w-0 p-3 sm:p-6 ${showNav ? 'pb-24 lg:pb-10' : 'pb-10'}`}>
-          <div className="no-print mb-4 rounded-2xl border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/30 p-3 sm:p-4">
-            <div className="mb-2 text-center text-sm font-black text-teal-900 dark:text-teal-100">همیار سفر را روی گوشی خود نصب کنید</div>
-            <PWAInstallButton variant="banner" />
-            <p className="mt-2 text-center text-[11px] leading-5 text-teal-800 dark:text-teal-200">قابل افزودن به صفحه اصلی آیفون و اندروید</p>
-          </div>
           {children}
           {workspace === 'pilgrim' && (
             <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">

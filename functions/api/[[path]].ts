@@ -21,6 +21,7 @@ import type {
   StoredPilgrim,
   StoredInsuranceCard,
   StoredTicket,
+  StoredAnnouncement,
   StoredPlan,
   AdminPermission,
 } from '@/src/types/app';
@@ -278,6 +279,12 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     return json({ token, session: newSession });
   }
 
+  // ---------- Public announcements ----------
+  if (path === '/public/announcements' && method === 'GET') {
+    const store = await getStore(kv);
+    return json({ announcements: (store.announcements || []).filter((a) => a.active).sort((a,b) => b.createdAt.localeCompare(a.createdAt)) });
+  }
+
   // ---------- Public plans ----------
   if (path === '/public/plans' && method === 'GET') {
     const groupNumber = normalizeGroup(url.searchParams.get('groupNumber'));
@@ -357,6 +364,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     return json({
       plans: canPlans ? (allGroups ? store.plans : store.plans.filter((p) => normalizeGroup(p.groupNumber) === mgrGroup)) : [],
       tickets: canSupport ? (allGroups ? store.tickets : store.tickets.filter((t) => normalizeGroup(t.groupNumber) === mgrGroup)) : [],
+      announcements: user.role === 'sadra_admin' ? (store.announcements || []) : [],
       pilgrims: canPilgrims ? (allGroups
         ? Object.values(store.pilgrims)
         : Object.values(store.pilgrims).filter((p) => normalizeGroup(p.groupNumber) === mgrGroup)) : [],
@@ -393,6 +401,32 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     const newSession: SessionPayload = { role: 'sadra_admin', username: nextUsername, name: 'سوپر ادمین صدرا گشت گیتی', groupNumber: '*', permissions: [...ALL_PERMISSIONS], mustChangePassword: false, exp: Date.now() + 1000 * 60 * 60 * 12 };
     const token = await signToken(SESSION_SECRET, newSession);
     return json({ ok: true, token, session: newSession });
+  }
+
+  // ---------- Super admin announcements ----------
+  if (path === '/admin/announcements' && method === 'POST') {
+    if (session!.role !== 'sadra_admin') return json({ error: 'فقط سوپر ادمین مجاز به مدیریت اطلاعیه‌هاست.' }, 403);
+    const body = await parseBody(request);
+    const title = String(body?.title || '').trim().slice(0, 120);
+    const message = String(body?.message || '').trim().slice(0, 1200);
+    if (!title || !message) return json({ error: 'عنوان و متن اطلاعیه الزامی است.' }, 400);
+    const store = await getStore(kv);
+    const announcement: StoredAnnouncement = { id: 'ann-' + Date.now() + '-' + randomBytesHex(3), title, message, active: body?.active !== false, createdAt: new Date().toISOString() };
+    await setStore(kv, { ...store, announcements: [announcement, ...(store.announcements || [])].slice(0, 50) });
+    return json({ announcement });
+  }
+  if (path.match(/^\\/admin\\/announcements\\/.+$/) && method === 'PATCH') {
+    if (session!.role !== 'sadra_admin') return json({ error: 'فقط سوپر ادمین مجاز به مدیریت اطلاعیه‌هاست.' }, 403);
+    const id = path.split('/').pop()!; const body = await parseBody(request); const store = await getStore(kv);
+    const found = (store.announcements || []).some((a) => a.id === id);
+    if (!found) return json({ error: 'اطلاعیه یافت نشد.' }, 404);
+    const announcements = (store.announcements || []).map((a) => a.id === id ? { ...a, ...(typeof body?.active === 'boolean' ? { active: body.active } : {}), ...(typeof body?.title === 'string' ? { title: body.title.trim().slice(0,120) } : {}), ...(typeof body?.message === 'string' ? { message: body.message.trim().slice(0,1200) } : {}) } : a);
+    await setStore(kv, { ...store, announcements }); return json({ ok: true, announcements });
+  }
+  if (path.match(/^\\/admin\\/announcements\\/.+$/) && method === 'DELETE') {
+    if (session!.role !== 'sadra_admin') return json({ error: 'فقط سوپر ادمین مجاز به مدیریت اطلاعیه‌هاست.' }, 403);
+    const id = path.split('/').pop()!; const store = await getStore(kv);
+    await setStore(kv, { ...store, announcements: (store.announcements || []).filter((a) => a.id !== id) }); return json({ ok: true });
   }
 
   // ---------- Admin plans ----------

@@ -20,6 +20,7 @@ import {
   PlanItem,
   SupportTicket,
   TafwijState,
+  StoredAnnouncement,
 } from '@/src/types/app';
 import { PlansAdminTab } from './PlansAdminTab';
 import { apiUrl } from '@/src/utils/api';
@@ -43,6 +44,7 @@ export interface AdminSessionInfo {
 interface DashboardPayload {
   plans: PlanItem[];
   tickets: SupportTicket[];
+  announcements: StoredAnnouncement[];
   managers: CaravanManager[];
   tafwij: TafwijState;
   pilgrimGroups: GroupUploadSummary[];
@@ -62,6 +64,7 @@ interface AdminWorkspaceProps {
 const EMPTY_DASHBOARD: DashboardPayload = {
   plans: [],
   tickets: [],
+  announcements: [],
   managers: [],
   tafwij: { hotels: [], rooms: [], plans: [], guests: [] },
   pilgrimGroups: [],
@@ -215,6 +218,7 @@ export function AdminWorkspace({
         setDashboard({
           plans: Array.isArray(data.plans) ? data.plans : [],
           tickets: Array.isArray(data.tickets) ? data.tickets : [],
+          announcements: Array.isArray(data.announcements) ? data.announcements : [],
           managers: Array.isArray(data.managers) ? data.managers : [],
           tafwij: data.tafwij || { hotels: [], rooms: [], plans: [], guests: [] },
           pilgrimGroups: Array.isArray(data.pilgrimGroups) ? data.pilgrimGroups : [],
@@ -703,6 +707,13 @@ export function AdminWorkspace({
         </div>
       ) : (
         <>
+          {activeTab === 'overview' && isSuperAdmin && (
+            <section className="rounded-2xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-4 space-y-3">
+              <div><h2 className="font-black text-sm">مدیریت اطلاعیه‌های عمومی</h2><p className="text-xs text-slate-500 mt-1">اطلاعیه‌های فعال برای همه زائران نمایش داده می‌شوند.</p></div>
+              <AnnouncementEditor onSave={async (title, message) => { try { const d = await authFetch('/api/admin/announcements',{method:'POST',body:JSON.stringify({title,message})}); setDashboard(p=>({...p,announcements:[d.announcement,...p.announcements]})); onToast('اطلاعیه برای همه زائران منتشر شد.','ok'); return true; } catch(e) { onToast(e instanceof Error?e.message:'خطا در ثبت اطلاعیه','warn'); return false; } }} />
+              <div className="space-y-2">{dashboard.announcements.map(a=><div key={a.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-wrap items-start gap-2"><div className="flex-1 min-w-0"><div className="font-bold text-xs">{a.title} <span className={a.active?'text-emerald-600':'text-slate-400'}>· {a.active?'فعال':'غیرفعال'}</span></div><p className="text-xs text-slate-500 mt-1 whitespace-pre-wrap">{a.message}</p></div><button type="button" onClick={async()=>{try{const d=await authFetch('/api/admin/announcements/'+encodeURIComponent(a.id),{method:'PATCH',body:JSON.stringify({active:!a.active})});setDashboard(p=>({...p,announcements:d.announcements||p.announcements}));onToast('وضعیت اطلاعیه تغییر کرد.','ok');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border text-[11px] font-bold">{a.active?'غیرفعال‌کردن':'فعال‌کردن'}</button><button type="button" onClick={async()=>{if(!window.confirm('این اطلاعیه حذف شود؟'))return;try{await authFetch('/api/admin/announcements/'+encodeURIComponent(a.id),{method:'DELETE'});setDashboard(p=>({...p,announcements:p.announcements.filter(x=>x.id!==a.id)}));onToast('اطلاعیه حذف شد.');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-bold">حذف</button></div>)}</div>
+            </section>
+          )}
           {activeTab === 'overview' && (
             <PlansAdminTab
               plans={dashboard.plans}
@@ -972,4 +983,14 @@ export function AdminWorkspace({
       )}
     </div>
   );
+}
+
+
+function AnnouncementEditor({ onSave }: { onSave: (title: string, message: string) => Promise<boolean> }) {
+  const [title,setTitle]=useState(''); const [message,setMessage]=useState(''); const [saving,setSaving]=useState(false);
+  return <form className="space-y-2" onSubmit={async(e)=>{e.preventDefault();if(!title.trim()||!message.trim()||saving)return;setSaving(true);const ok=await onSave(title.trim(),message.trim());setSaving(false);if(ok){setTitle('');setMessage('');}}}>
+    <input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="عنوان اطلاعیه" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs" />
+    <textarea value={message} onChange={e=>setMessage(e.target.value)} maxLength={1200} rows={3} placeholder="متن اطلاعیه برای همه زائران" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs leading-6" />
+    <button disabled={saving||!title.trim()||!message.trim()} className="rounded-xl bg-teal-700 text-white px-4 py-2.5 text-xs font-black disabled:opacity-50">{saving?'در حال انتشار...':'انتشار اطلاعیه برای همه زائران'}</button>
+  </form>;
 }

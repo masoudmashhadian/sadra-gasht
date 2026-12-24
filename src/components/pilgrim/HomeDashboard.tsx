@@ -28,7 +28,7 @@ import {
   DAILY_ZEKRS,
   IRAQ_CITIES,
 } from '@/src/data/pilgrimageData';
-import { FlightGroup, HotelCardInfo, PilgrimTab, PlanItem } from '@/src/types/app';
+import { FlightGroup, HotelCardInfo, PilgrimTab, PlanItem, StoredAnnouncement } from '@/src/types/app';
 import {
   getTodayJalali,
   jalaliDaysBetween,
@@ -48,6 +48,7 @@ interface HomeDashboardProps {
   hotelInfo: HotelCardInfo;
   flightGroup: FlightGroup | null;
   approvedPlans: PlanItem[];
+  announcements: StoredAnnouncement[];
   onNavigate: (tab: PilgrimTab) => void;
   onOpenLostCard: (tab: 'card' | 'compass') => void;
   onOpenTravelKit: () => void;
@@ -87,11 +88,15 @@ export function HomeDashboard({
   hotelInfo,
   flightGroup,
   approvedPlans,
+  announcements,
   onNavigate,
   onOpenLostCard,
   onOpenTravelKit,
   onToast,
 }: HomeDashboardProps) {
+  const [announcementIndex, setAnnouncementIndex] = useState(0);
+  useEffect(() => { if (announcements.length < 2) { setAnnouncementIndex(0); return; } const id = window.setInterval(() => setAnnouncementIndex((i) => (i + 1) % announcements.length), 1000); return () => window.clearInterval(id); }, [announcements.length]);
+
   const [cityId, setCityId] = useState<'najaf' | 'karbala' | 'kazemain' | 'samarra'>(() => {
     const saved = safeReadStorage<{ cityId?: string }>('sadra_adhan_prefs_v1', {});
     if (
@@ -337,6 +342,13 @@ export function HomeDashboard({
       <div className="flex justify-center" dir="rtl">
         <PWAInstallButton />
       </div>
+      {announcements.length > 0 && (() => { const item = announcements[announcementIndex % announcements.length]; return (
+        <section dir="rtl" aria-live="polite" className="rounded-2xl border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/30 p-4 sm:p-5 space-y-2">
+          <div className="flex items-center gap-2 text-teal-800 dark:text-teal-200"><Megaphone className="w-5 h-5"/><h2 className="font-black text-sm sm:text-base">اطلاعیه‌های صدرا گشت</h2><span className="mr-auto text-[10px] text-teal-700 dark:text-teal-300">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span></div>
+          <div key={item.id} className="min-h-[72px] rounded-xl bg-white dark:bg-slate-900 border border-teal-100 dark:border-teal-900 p-3 animate-in fade-in duration-300"><h3 className="font-black text-sm mb-1">{item.title}</h3><p className="text-xs sm:text-sm leading-7 text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{item.message}</p></div>
+          {announcements.length > 1 && <div className="flex justify-center gap-1.5">{announcements.map((a,i)=><button key={a.id} type="button" aria-label={`اطلاعیه ${i+1}`} onClick={()=>setAnnouncementIndex(i)} className={`h-1.5 rounded-full transition-all ${i===announcementIndex ? 'w-6 bg-teal-700' : 'w-1.5 bg-teal-300 dark:bg-teal-800'}`} />)}</div>}
+        </section>
+      ); })()}
       {/* Top Hero Row: Next Prayer + Dual Clocks + Trip Countdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <section className="lg:col-span-7 rounded-2xl border border-teal-800/20 bg-gradient-to-bl from-teal-900 via-teal-800 to-slate-900 text-white p-5 flex flex-col justify-between gap-4">
