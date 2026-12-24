@@ -342,23 +342,33 @@ export function HomeDashboard({
       <div className="flex justify-center" dir="rtl">
         <PWAInstallButton />
       </div>
-      {announcements.length > 0 && (() => { const item = announcements[announcementIndex % announcements.length]; return (
-        <section dir="rtl" aria-live="polite" className="rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5">
-          <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
-            <Megaphone className="w-4 h-4 shrink-0" />
-            <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
-            <span className="mr-auto text-[10px] font-bold tabular-nums">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span>
-          </div>
-          <article key={item.id} className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-3 space-y-1.5 animate-in fade-in duration-300">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <strong className="font-black text-slate-900 dark:text-slate-100">{item.title}</strong>
-              <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tabular-nums">{toFaDigits(new Date(item.createdAt).toLocaleDateString('fa-IR'))}</span>
+      {(() => {
+        const hasAnnouncements = announcements.length > 0;
+        const item = hasAnnouncements ? announcements[announcementIndex % announcements.length] : null;
+        return (
+          <section dir="rtl" aria-live="polite" className="rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5">
+            <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
+              <Megaphone className="w-4 h-4 shrink-0" />
+              <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
+              {hasAnnouncements && <span className="mr-auto text-[10px] font-bold tabular-nums">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span>}
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{item.message}</p>
-          </article>
-          {announcements.length > 1 && <div className="flex justify-center gap-1.5 pt-0.5">{announcements.map((a,i)=><button key={a.id} type="button" aria-label={`اطلاعیه ${i+1}`} onClick={()=>setAnnouncementIndex(i)} className={`h-1.5 rounded-full transition-all ${i===announcementIndex ? 'w-6 bg-emerald-700' : 'w-1.5 bg-emerald-300 dark:bg-emerald-800'}`} />)}</div>}
-        </section>
-      ); })()}
+            {item ? (
+              <article key={item.id} className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-3 space-y-1.5 animate-in fade-in duration-300">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <strong className="font-black text-slate-900 dark:text-slate-100">{item.title}</strong>
+                  <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tabular-nums">{toFaDigits(new Date(item.createdAt).toLocaleDateString('fa-IR'))}</span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{item.message}</p>
+              </article>
+            ) : (
+              <div className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                در حال حاضر اطلاعیه‌ای ثبت نشده است.
+              </div>
+            )}
+            {announcements.length > 1 && <div className="flex justify-center gap-1.5 pt-0.5">{announcements.map((a,i)=><button key={a.id} type="button" aria-label={`اطلاعیه ${i+1}`} onClick={()=>setAnnouncementIndex(i)} className={`h-1.5 rounded-full transition-all ${i===announcementIndex ? 'w-6 bg-emerald-700' : 'w-1.5 bg-emerald-300 dark:bg-emerald-800'}`} />)}</div>}
+          </section>
+        );
+      })()}
       {/* Top Hero Row: Next Prayer + Dual Clocks + Trip Countdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <section className="lg:col-span-7 rounded-2xl border border-teal-800/20 bg-gradient-to-bl from-teal-900 via-teal-800 to-slate-900 text-white p-5 flex flex-col justify-between gap-4">
