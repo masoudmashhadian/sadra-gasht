@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Share, Smartphone, MonitorDown, X, ExternalLink } from 'lucide-react';
+import { Download, Share, Smartphone, X, ExternalLink } from 'lucide-react';
 import { usePWAInstall } from '@/src/hooks/usePWAInstall';
 
 const appBase = import.meta.env.BASE_URL;
