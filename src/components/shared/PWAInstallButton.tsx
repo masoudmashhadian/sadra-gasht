@@ -18,13 +18,9 @@ export function PWAInstallButton() {
       return;
     }
 
-    const ua = navigator.userAgent;
-    const isAndroid = /Android/i.test(ua);
-    const isEmbedded = /; wv\\)|ChatGPT|FBAN|FBAV|Instagram|Bale/i.test(ua);
-
-    // Embedded browsers cannot show the native PWA install prompt.
-    // Open the same HTTPS page in Chrome so Android can offer installation.
-    if (isAndroid && isEmbedded) {
+    // A native install prompt is only available when the browser has decided
+    // the PWA is eligible. Embedded browsers cannot display that prompt.
+    if (/Android/i.test(navigator.userAgent)) {
       openChrome();
     }
   };
