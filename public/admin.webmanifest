@@ -3,7 +3,7 @@
   "name": "Admin",
   "short_name": "Admin",
   "description": "پنل مدیریت صدرا گشت گیتی",
-  "start_url": "/sadra-gasht/#/admin",
+  "start_url": "/sadra-gasht/admin.html#/admin",
   "scope": "/sadra-gasht/",
   "display": "standalone",
   "orientation": "portrait",
@@ -14,7 +14,7 @@
   "icons": [
     {
       "src": "admin-icon.svg",
-      "sizes": "any",
+      "sizes": "192x192 512x512",
       "type": "image/svg+xml",
       "purpose": "any"
     }
