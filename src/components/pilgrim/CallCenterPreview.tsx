@@ -9,7 +9,7 @@ type CallState = 'idle' | 'calling' | 'incoming' | 'active';
 
 interface Props { open: boolean; onClose: () => void; }
 
-const family = [
+interface Contact { id: string; name: string; detail: string; initials: string; color: string; }\n\nconst family: Contact[] = [
   { id: 'wife', name: 'همسر', detail: 'شماره تأییدشده · ۰۹۱۲ *** ۴۵۶۷', initials: 'هـ', color: 'from-rose-400 to-orange-500' },
   { id: 'son', name: 'فرزند', detail: 'شماره تأییدشده · ۰۹۳۵ *** ۱۲۳۴', initials: 'ف', color: 'from-sky-400 to-blue-600' },
 ];
@@ -18,7 +18,7 @@ export function CallCenterPreview({ open, onClose }: Props) {
   const [direction, setDirection] = useState<'family' | 'pilgrim'>('family');
   const [callState, setCallState] = useState<CallState>('idle');
   const [mode, setMode] = useState<CallMode>('voice');
-  const [contact, setContact] = useState(family[0]);
+  const [contact, setContact] = useState<Contact>(family[0]);
   const [seconds, setSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(true);
