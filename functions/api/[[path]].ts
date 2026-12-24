@@ -179,7 +179,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     return json({ error: 'نشست مدیریت معتبر نیست.' }, 401);
   }
   if (path.startsWith('/admin/') && session?.role === 'caravan_manager' &&
-      (!normalizeGroup(session.groupNumber) || session.groupNumber === '*')) {
+      (!normalizeGroup(session.groupNumber) || normalizeGroup(session.groupNumber) === '*')) {
     return json({ error: 'حساب مدیر راهنما به گروه معتبری اختصاص داده نشده است.' }, 403);
   }
   if (path.startsWith('/admin/') && path !== '/admin/super-password' && session?.mustChangePassword) {
@@ -267,7 +267,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     if (!mgr) return json({ error: 'حساب مدیر راهنما با این مشخصات یافت نشد.' }, 401);
     if (!mgr.active) return json({ error: 'دسترسی این مدیر راهنما توسط سوپر ادمین تعلیق شده است.' }, 403);
     const assignedGroup = normalizeGroup(mgr.groupNumber);
-    if (!assignedGroup || mgr.groupNumber === '*') return json({ error: 'برای این مدیر راهنما فقط باید یک گروه مشخص تعریف شود.' }, 403);
+    if (!assignedGroup || assignedGroup === '*') return json({ error: 'برای این مدیر راهنما فقط باید یک گروه مشخص تعریف شود.' }, 403);
     if (!await verifySecret(passcode, mgr.salt, mgr.passwordHash)) return json({ error: 'رمز عبور نادرست است.' }, 401);
     const newSession: SessionPayload = {
       role: 'caravan_manager', username: mgr.username, name: mgr.fullName,
@@ -357,6 +357,9 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     return json({
       plans: canPlans ? (allGroups ? store.plans : store.plans.filter((p) => normalizeGroup(p.groupNumber) === mgrGroup)) : [],
       tickets: canSupport ? (allGroups ? store.tickets : store.tickets.filter((t) => normalizeGroup(t.groupNumber) === mgrGroup)) : [],
+      pilgrims: canPilgrims ? (allGroups
+        ? Object.values(store.pilgrims)
+        : Object.values(store.pilgrims).filter((p) => normalizeGroup(p.groupNumber) === mgrGroup)) : [],
       managers: user.role === 'sadra_admin' ? store.managers.map(({ passwordHash: _ph, salt: _s, ...safe }) => safe) : [],
       tafwij: canTafwij ? (allGroups ? store.tafwij : {
         hotels: store.tafwij.hotels.filter((h) => normalizeGroup(h.groupNumber) === mgrGroup),
