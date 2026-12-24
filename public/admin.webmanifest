@@ -1,0 +1,22 @@
+{
+  "id": "/sadra-gasht/admin-app",
+  "name": "Admin",
+  "short_name": "Admin",
+  "description": "پنل مدیریت صدرا گشت گیتی",
+  "start_url": "/sadra-gasht/#/admin",
+  "scope": "/sadra-gasht/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0f766e",
+  "background_color": "#ffffff",
+  "dir": "rtl",
+  "lang": "fa",
+  "icons": [
+    {
+      "src": "admin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

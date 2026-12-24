@@ -30,6 +30,7 @@ import { InsuranceAdminTab } from './InsuranceAdminTab';
 import { ManagersAdminTab } from './ManagersAdminTab';
 import { SupportDeskTab } from './SupportDeskTab';
 import { toEnDigits, toFaDigits } from '@/src/utils/jalali';
+import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 
 export interface AdminSessionInfo {
   role: 'sadra_admin' | 'caravan_manager';
@@ -506,6 +507,7 @@ export function AdminWorkspace({
                 ورود امن سوپر ادمین و مدیران راهنما
               </p>
               <p className="text-[10px] text-slate-400 mt-1" dir="ltr">v1.0.5</p>
+              <div className="mt-3"><PWAInstallButton variant="banner" appName="Admin" /></div>
             </div>
           </div>
 

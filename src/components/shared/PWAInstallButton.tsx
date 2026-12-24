@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Download, X, Share, MoreVertical, Smartphone, LoaderCircle } from 'lucide-react';
 import { usePWAInstall } from '@/src/hooks/usePWAInstall';
 
-interface PWAInstallButtonProps { variant?: 'compact' | 'banner' }
+interface PWAInstallButtonProps { variant?: 'compact' | 'banner'; appName?: string }
 
-export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps) {
+export function PWAInstallButton({ variant = 'compact', appName = 'همیار سفر صدرا' }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isInstalling, install, isIOS } = usePWAInstall();
   const [showHelp, setShowHelp] = useState(false);
   const isAndroid = /Android/i.test(navigator.userAgent);
@@ -33,14 +33,14 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
         type="button"
         onClick={handleInstall}
         disabled={isInstalling}
-        aria-label="نصب اپلیکیشن"
+        aria-label={`نصب اپلیکیشن ${appName}`}
         aria-live="polite"
         className={buttonClass}
       >
         {isInstalling
           ? <LoaderCircle className="w-5 h-5 shrink-0 animate-spin" />
           : <Download className="w-5 h-5 shrink-0" />}
-        <span>{isInstalling ? 'در حال نصب…' : 'نصب اپلیکیشن'}</span>
+        <span>{isInstalling ? 'در حال نصب…' : `نصب ${appName}`}</span>
       </button>
 
       {showHelp && (
@@ -49,7 +49,7 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300 grid place-items-center"><Smartphone className="w-5 h-5" /></span>
-                <h2 id="install-help-title" className="font-black text-base">نصب همیار سفر صدرا</h2>
+                <h2 id="install-help-title" className="font-black text-base">نصب {appName}</h2>
               </div>
               <button type="button" onClick={() => setShowHelp(false)} aria-label="بستن" className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></button>
             </div>
@@ -57,7 +57,7 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
             {isInstalled ? (
               <div className="text-sm leading-7">
                 <p className="font-bold text-teal-700 dark:text-teal-300">این برنامه روی دستگاه شما نصب شده است.</p>
-                <p>برای استفاده، آیکون «همیار سفر با صدرا گشت» را از صفحه اصلی گوشی باز کنید.</p>
+                <p>برای استفاده، آیکون «{appName}» را از صفحه اصلی گوشی باز کنید.</p>
               </div>
             ) : isIOS ? (
               <div className="space-y-3 text-sm leading-7">
