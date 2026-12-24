@@ -41,6 +41,7 @@ import {
 } from '@/src/utils/prayerTimes';
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
+import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 
 interface HomeDashboardProps {
   hotelInfo: HotelCardInfo;
@@ -874,6 +875,15 @@ export function HomeDashboard({
           </div>
         </section>
       </div>
+
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex items-center gap-3">
+        <img src={`${import.meta.env.BASE_URL}pwa-192x192.png`} alt="نشان صدرا گشت" className="w-14 h-14 rounded-2xl shrink-0" />
+        <div className="flex-1 min-w-0">
+          <h3 className="text-sm font-black">نصب اپلیکیشن صدرا گشت</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-5">برای دسترسی سریع، برنامه را با نشان رسمی صدرا به صفحهٔ اصلی گوشی اضافه کن.</p>
+        </div>
+        <PWAInstallButton />
+      </section>
 
       <section className="rounded-3xl border border-teal-200 dark:border-teal-900 bg-gradient-to-l from-teal-800 via-teal-700 to-cyan-800 text-white p-4 sm:p-5 shadow-lg shadow-teal-900/10">
         <div className="flex items-center justify-between gap-3">
