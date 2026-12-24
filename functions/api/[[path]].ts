@@ -415,7 +415,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     await setStore(kv, { ...store, announcements: [announcement, ...(store.announcements || [])].slice(0, 50) });
     return json({ announcement });
   }
-  if (path.match(/^\\/admin\\/announcements\\/.+$/) && method === 'PATCH') {
+  if (path.match(/^\/admin\/announcements\/.+$/) && method === 'PATCH') {
     if (session!.role !== 'sadra_admin') return json({ error: 'فقط سوپر ادمین مجاز به مدیریت اطلاعیه‌هاست.' }, 403);
     const id = path.split('/').pop()!; const body = await parseBody(request); const store = await getStore(kv);
     const found = (store.announcements || []).some((a) => a.id === id);
@@ -423,7 +423,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     const announcements = (store.announcements || []).map((a) => a.id === id ? { ...a, ...(typeof body?.active === 'boolean' ? { active: body.active } : {}), ...(typeof body?.title === 'string' ? { title: body.title.trim().slice(0,120) } : {}), ...(typeof body?.message === 'string' ? { message: body.message.trim().slice(0,1200) } : {}) } : a);
     await setStore(kv, { ...store, announcements }); return json({ ok: true, announcements });
   }
-  if (path.match(/^\\/admin\\/announcements\\/.+$/) && method === 'DELETE') {
+  if (path.match(/^\/admin\/announcements\/.+$/) && method === 'DELETE') {
     if (session!.role !== 'sadra_admin') return json({ error: 'فقط سوپر ادمین مجاز به مدیریت اطلاعیه‌هاست.' }, 403);
     const id = path.split('/').pop()!; const store = await getStore(kv);
     await setStore(kv, { ...store, announcements: (store.announcements || []).filter((a) => a.id !== id) }); return json({ ok: true });
