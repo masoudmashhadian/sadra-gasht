@@ -323,34 +323,64 @@ export default function App() {
   };
 
   const handleInstallApp = async () => {
-    if (!installPromptEvent) return;
-    await installPromptEvent.prompt();
-    const choice = await installPromptEvent.userChoice;
-    setInstallPromptEvent(null);
-    if (choice.outcome === 'accepted') {
-      setIsAppInstalled(true);
-      setInstallHelpDismissed(true);
+    if (!installPromptEvent) {
+      const ua = navigator.userAgent || '';
+      const instructions = /iPhone|iPad|iPod/i.test(ua)
+        ? 'در iPhone یا iPad: صفحه را در Safari باز کنید، دکمه اشتراک‌گذاری را بزنید و «Add to Home Screen / افزودن به صفحه اصلی» را انتخاب کنید.'
+        : /Android/i.test(ua)
+          ? 'در Android: صفحه را در Chrome یا Samsung Internet باز کنید؛ از منوی سه‌نقطه گزینه «Install app / نصب برنامه» یا «Add to Home screen / افزودن به صفحه اصلی» را انتخاب کنید. اگر این گزینه را نمی‌بینید، ابتدا صفحه را در مرورگر اصلی باز کنید، نه مرورگر داخل برنامه‌ها.'
+          : 'در رایانه: در Chrome یا Edge از منوی مرورگر گزینه Install page as app / نصب این صفحه به‌عنوان برنامه را انتخاب کنید.';
+      window.alert(instructions);
+      return;
     }
+    try {
+      await installPromptEvent.prompt();
+      const choice = await installPromptEvent.userChoice;
+      setInstallPromptEvent(null);
+      if (choice.outcome === 'accepted') {
+        setIsAppInstalled(true);
+        setInstallHelpDismissed(true);
+        showToast('درخواست نصب تأیید شد.', 'ok');
+      } else {
+        showToast('نصب تأیید نشد. می‌توانید از راهنمای نصب استفاده کنید.', 'info');
+      }
+    } catch {
+      setInstallPromptEvent(null);
+      showToast('مرورگر نصب مستقیم را نپذیرفت؛ راهنمای نصب را باز کنید.', 'warn');
+    }
+  };
+
+  const handleOpenChrome = () => {
+    const url = window.location.href.split('#')[0];
+    const intentUrl = `intent://${window.location.host}${window.location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
+    window.location.href = intentUrl;
   };
 
   return (
     <>
       {!isAppInstalled && !installHelpDismissed && (
-        <div className="fixed bottom-3 inset-x-3 z-[100] mx-auto max-w-lg rounded-2xl border border-teal-200 dark:border-teal-800 bg-white dark:bg-slate-900 shadow-xl p-3 flex items-center gap-3" dir="rtl">
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-black text-slate-900 dark:text-white">نصب برنامه صدرا روی گوشی</div>
-            <p className="text-[11px] leading-5 text-slate-600 dark:text-slate-300">
-              {installPromptEvent
-                ? 'برای افزودن برنامه به صفحه اصلی، دکمه نصب را بزنید.'
-                : 'اگر داخل مرورگر بله هستید، صفحه را در Chrome باز کنید؛ سپس از منوی مرورگر گزینه «نصب برنامه» یا «افزودن به صفحه اصلی» را بزنید.'}
-            </p>
+        <div className="fixed bottom-3 inset-x-3 z-[100] mx-auto max-w-lg rounded-2xl border border-teal-200 dark:border-teal-800 bg-white dark:bg-slate-900 shadow-xl p-3" dir="rtl">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-black text-slate-900 dark:text-white">نصب برنامه صدرا روی گوشی</div>
+              <p className="mt-1 text-[11px] leading-5 text-slate-600 dark:text-slate-300">
+                {installPromptEvent
+                  ? 'مرورگر شما نصب مستقیم را پشتیبانی می‌کند؛ دکمه نصب را بزنید.'
+                  : 'در بعضی مرورگرها نصب مستقیم در دسترس نیست. راهنمای نصب را ببینید یا صفحه را در Chrome باز کنید.'}
+              </p>
+            </div>
+            <button type="button" aria-label="بستن راهنمای نصب" onClick={() => setInstallHelpDismissed(true)} className="shrink-0 rounded-lg px-2 py-1 text-slate-500">×</button>
           </div>
-          {installPromptEvent && (
-            <button type="button" onClick={handleInstallApp} className="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-xs font-black text-white">
-              نصب برنامه
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" onClick={handleInstallApp} className="rounded-xl bg-teal-700 px-3 py-2 text-xs font-black text-white">
+              {installPromptEvent ? 'نصب برنامه' : 'راهنمای نصب'}
             </button>
-          )}
-          <button type="button" aria-label="بستن راهنمای نصب" onClick={() => setInstallHelpDismissed(true)} className="shrink-0 rounded-lg px-2 py-2 text-slate-500">×</button>
+            {/Android/i.test(navigator.userAgent) && (
+              <button type="button" onClick={handleOpenChrome} className="rounded-xl border border-teal-700 px-3 py-2 text-xs font-bold text-teal-800 dark:text-teal-300">
+                باز کردن در Chrome
+              </button>
+            )}
+          </div>
         </div>
       )}
       <AppShell
