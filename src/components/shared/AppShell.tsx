@@ -138,13 +138,13 @@ export function AppShell({
         <div className="flex items-center gap-2 min-w-0">
           <img
             src={`${import.meta.env.BASE_URL}pwa-192x192.png`}
-            alt="صدرا همسفر"
+            alt="همیار سفر با صدرا گشت"
             className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 border border-teal-700/20"
           />
           <div className="min-w-0">
             <h1 className="text-xs sm:text-sm font-black truncate leading-tight">
-              <span className="sm:hidden">صدرا همسفر</span>
-              <span className="hidden sm:inline">همیار سفر صدرا گشت گیتی</span>
+              <span className="sm:hidden">همیار سفر با صدرا گشت</span>
+              <span className="hidden sm:inline">همیار سفر با صدرا گشت</span>
             </h1>
             <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
               {todayLabel} · عراق {toFaDigits(iraqClock.slice(0, 5))}
