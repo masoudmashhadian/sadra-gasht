@@ -41,6 +41,7 @@ import {
 } from '@/src/utils/prayerTimes';
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
+import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
 
 interface HomeDashboardProps {
   hotelInfo: HotelCardInfo;
@@ -127,6 +128,7 @@ export function HomeDashboard({
   });
 
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
+  const [callCenterOpen, setCallCenterOpen] = useState(false);
   const [dailyReminder, setDailyReminder] = useState<DailyReminderPrefs>(() =>
     safeReadStorage<DailyReminderPrefs>('sadra_daily_reminder', {
       enabled: false,
@@ -877,6 +879,23 @@ export function HomeDashboard({
         </section>
       </div>
 
+      <section className="rounded-3xl border border-teal-200 dark:border-teal-900 bg-gradient-to-l from-teal-800 via-teal-700 to-cyan-800 text-white p-4 sm:p-5 shadow-lg shadow-teal-900/10">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-teal-100">ارتباط مستقیم داخل همیار سفر</div>
+            <h3 className="text-lg font-black mt-1">تماس با خانواده و زائر</h3>
+            <p className="text-xs text-teal-50/80 mt-1 leading-5">تماس صوتی و تصویری از داخل خود پنل صدرا</p>
+          </div>
+          <div className="w-14 h-14 shrink-0 rounded-2xl bg-white/15 grid place-items-center">
+            <Phone className="w-7 h-7" />
+          </div>
+        </div>
+        <button type="button" onClick={() => setCallCenterOpen(true)} className="mt-4 w-full rounded-2xl bg-white text-teal-800 py-3.5 font-black text-sm flex items-center justify-center gap-2 shadow-md active:scale-[.99] transition">
+          <Phone className="w-4 h-4" />
+          ورود به بخش تماس‌ها
+        </button>
+      </section>
+
       {/* Daily Reminder Time Picker Modal */}
       {reminderModalOpen && (
         <div
@@ -924,6 +943,7 @@ export function HomeDashboard({
           </div>
         </div>
       )}
+      <CallCenterPreview open={callCenterOpen} onClose={() => setCallCenterOpen(false)} />
     </div>
   );
 }
