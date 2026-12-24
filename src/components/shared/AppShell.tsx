@@ -144,7 +144,8 @@ export function AppShell({
           />
           <div className="min-w-0">
             <h1 className="text-xs sm:text-sm font-black truncate leading-tight">
-              {workspace === 'admin' ? 'Admin' : 'همیار سفر با صدرا گشت'}
+              <span className="sm:hidden">همیار سفر با صدرا گشت</span>
+              <span className="hidden sm:inline">همیار سفر با صدرا گشت</span>
             </h1>
             <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
               {todayLabel} · عراق {toFaDigits(iraqClock.slice(0, 5))}
@@ -164,10 +165,6 @@ export function AppShell({
         ) : null}
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <PWAInstallButton
-            variant="compact"
-            appName={workspace === 'admin' ? 'Admin' : 'همیار سفر'}
-          />
           {workspace === 'pilgrim' && (
             <button
               type="button"
