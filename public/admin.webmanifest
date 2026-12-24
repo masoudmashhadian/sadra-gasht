@@ -6,6 +6,9 @@
   "start_url": "/sadra-gasht/admin.html#/admin",
   "scope": "/sadra-gasht/",
   "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
   "orientation": "portrait",
   "theme_color": "#0f766e",
   "background_color": "#ffffff",
@@ -13,10 +16,22 @@
   "lang": "fa",
   "icons": [
     {
-      "src": "admin-icon.svg",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
+      "src": "pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
