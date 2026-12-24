@@ -143,11 +143,23 @@ export function CallCenterPreview({ open, onClose }: Props) {
             <div className="flex flex-col items-center text-center gap-4 my-5">
               <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full border-4 border-white/15 bg-gradient-to-br from-teal-500 to-cyan-800 shadow-2xl grid place-items-center text-5xl sm:text-6xl font-black">{selected?.initials || '؟'}</div>
               <div className="text-2xl sm:text-3xl font-black">{selected?.name || 'مخاطب'}</div>
-              <div className="text-sm text-slate-300">{selected?.relation} · {selected?.phone}</div>
-              <div className="rounded-full bg-white/10 border border-white/10 px-5 py-2 text-sm">{formatDuration(seconds)}</div>
-              <div className="max-w-lg text-sm text-amber-100/90 leading-7 bg-amber-400/10 border border-amber-300/20 rounded-2xl p-4">
-                این صفحه و کنترل‌های تماس آماده شده‌اند؛ اما تماس زنده هنوز برقرار نمی‌شود، چون سرور صدرا توکن و سیگنالینگ تماس ندارد. با زدن دکمهٔ تماس، فقط مجوز دستگاه بررسی می‌شود و صدای مخاطب وصل نخواهد شد.
-              </div>
+              {screen === 'incoming' ? (
+                <>
+                  <div className="text-sm text-slate-300">درخواست تماس {mode === 'video' ? 'تصویری' : 'صوتی'} · از کشور عراق</div>
+                  <div className="max-w-lg text-sm text-teal-50 leading-7 bg-white/10 border border-white/15 rounded-2xl p-4">با سلام و احترام؛ {selected?.name || 'یکی از زائران صدرا گشت گیتی'} که در حال حاضر در کشور عراق حضور دارد، درخواست برقراری تماس با شما را ثبت کرده است. در صورت تمایل، درخواست را بپذیرید.</div>
+                  <div className="flex gap-3 w-full max-w-sm">
+                    <button onClick={() => setNotice('درخواست دریافت شد؛ تماس زنده در نسخهٔ آزمایشی هنوز فعال نشده است.')} className="flex-1 rounded-2xl bg-emerald-600 py-4 font-black">پذیرش درخواست</button>
+                    <button onClick={() => { window.history.replaceState({}, '', window.location.pathname + window.location.hash); onClose(); }} className="flex-1 rounded-2xl bg-rose-600 py-4 font-black">رد درخواست</button>
+                  </div>
+                  <div className="text-xs text-amber-200">در این نسخه فقط نمایش و ارسال لینک آزمایش می‌شود؛ تماس صوتی/تصویری هنوز متصل نشده است.</div>
+                </>
+              ) : (
+                <>
+                  <div className="text-sm text-slate-300">{selected?.relation} · {selected?.phone}</div>
+                  <div className="rounded-full bg-white/10 border border-white/10 px-5 py-2 text-sm">{formatDuration(seconds)}</div>
+                  <div className="max-w-lg text-sm text-amber-100/90 leading-7 bg-amber-400/10 border border-amber-300/20 rounded-2xl p-4">این صفحه و کنترل‌های تماس آماده شده‌اند؛ اما تماس زنده هنوز برقرار نمی‌شود، چون سرور صدرا توکن و سیگنالینگ تماس ندارد.</div>
+                </>
+              )}
             </div>
             {mode === 'video' && <div className="w-full max-w-3xl min-h-28 rounded-3xl border border-white/10 bg-black/20 flex items-center justify-center gap-2 text-sm text-slate-400"><Video className="w-5 h-5"/> تصویر مخاطب پس از اتصال سرویس تماس نمایش داده می‌شود.</div>}
             <div className="w-full max-w-xl grid grid-cols-4 gap-3 mt-5">
