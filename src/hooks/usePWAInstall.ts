@@ -78,23 +78,24 @@ export function usePWAInstall() {
     const promptEvent = deferredPrompt ?? pendingPrompt;
     if (!promptEvent || isInstalling) return false;
 
+    // Show the loading state immediately after the user taps the single install button.
+    setIsInstalling(true);
     try {
       await promptEvent.prompt();
       const { outcome } = await promptEvent.userChoice;
       pendingPrompt = null;
       promptListeners.forEach((listener) => listener(null));
 
-      if (outcome !== 'accepted') return false;
-
-      // Acceptance is not proof that installation has completed.
-      setIsInstalling(true);
-      window.setTimeout(() => {
-        if (isRunningStandalone()) {
-          setIsInstalled(true);
-        }
-        // If appinstalled was not delivered, return to the install/help state.
+      if (outcome !== 'accepted') {
         setIsInstalling(false);
-      }, 8000);
+        return false;
+      }
+
+      // Keep the loading state until appinstalled fires, with a safe fallback.
+      window.setTimeout(() => {
+        if (isRunningStandalone()) setIsInstalled(true);
+        setIsInstalling(false);
+      }, 12000);
       return true;
     } catch {
       setIsInstalling(false);
