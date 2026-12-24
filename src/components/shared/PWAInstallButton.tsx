@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Download, X, Share, MoreVertical, Smartphone } from 'lucide-react';
 import { usePWAInstall } from '@/src/hooks/usePWAInstall';
 
-export function PWAInstallButton() {
+interface PWAInstallButtonProps { variant?: 'compact' | 'banner' }
+
+export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, install, isIOS } = usePWAInstall();
   const [showHelp, setShowHelp] = useState(false);
 
@@ -25,7 +27,7 @@ export function PWAInstallButton() {
         type="button"
         onClick={handleInstall}
         aria-label="نصب اپلیکیشن"
-        className="w-full max-w-sm inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-teal-700 text-white text-sm font-black shadow-md hover:bg-teal-800 active:scale-[.99] transition"
+        className={variant === "compact" ? "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] sm:text-xs font-black shadow-sm hover:bg-teal-800 active:scale-[.99] transition whitespace-nowrap" : "w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-teal-700 text-white text-sm font-black shadow-md hover:bg-teal-800 active:scale-[.99] transition"}
       >
         <Download className="w-5 h-5 shrink-0" />
         <span>نصب اپلیکیشن</span>
