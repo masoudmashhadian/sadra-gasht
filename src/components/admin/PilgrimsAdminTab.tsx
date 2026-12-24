@@ -14,6 +14,7 @@ import {
 
 interface PilgrimsAdminTabProps {
   groupSummaries: GroupUploadSummary[];
+  pilgrims: PilgrimRecord[];
   lockedGroupNumber?: string;
   onImportPilgrims: (payload: {
     groupNumber: string;
@@ -26,6 +27,7 @@ interface PilgrimsAdminTabProps {
 
 export function PilgrimsAdminTab({
   groupSummaries,
+  pilgrims,
   lockedGroupNumber,
   onImportPilgrims,
   onDeleteGroup,
@@ -415,7 +417,39 @@ export function PilgrimsAdminTab({
         )}
       </section>
 
-      {/* Privacy-Preserving Group Summary (NO pilgrim PII table rendered or stored locally) */}
+      {/* Authenticated, server-scoped pilgrim list */}
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-black">فهرست زائران مجاز برای این حساب</h3>
+          <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300">{toFaDigits(pilgrims.length)} نفر</span>
+        </div>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          {lockedGroupNumber
+            ? `فقط زائران گروه اختصاص‌یافته ${toFaDigits(lockedGroupNumber)} نمایش داده می‌شوند.`
+            : 'فهرست همه گروه‌ها فقط برای سوپرادمین نمایش داده می‌شود.'}
+          {' '}اطلاعات از سرور و پس از احراز هویت دریافت می‌شود.
+        </p>
+        {pilgrims.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-5 text-center text-xs text-slate-500">هنوز زائری برای این محدوده ثبت نشده است.</div>
+        ) : (
+          <div className="max-h-[520px] overflow-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {pilgrims.map((p) => (
+                <div key={p.id || `${p.groupNumber}__${p.nationalCode}`} className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                  <div className="font-black">{p.fullName}</div>
+                  <div className="font-mono-num text-slate-600 dark:text-slate-300">کد ملی: {toFaDigits(p.nationalCode)}</div>
+                  {p.mobile && <div className="text-slate-600 dark:text-slate-300">همراه: {toFaDigits(p.mobile)}</div>}
+                  {p.fatherName && <div className="text-slate-600 dark:text-slate-300">نام پدر: {p.fatherName}</div>}
+                  <div className="text-slate-600 dark:text-slate-300">گروه: {toFaDigits(p.groupNumber)} · اعزام: {toFaDigits(p.departureDate || 'ثبت‌نشده')}</div>
+                  {(p.roomNumber || p.flightInfo) && <div className="text-slate-600 dark:text-slate-300">{p.roomNumber ? `اتاق ${toFaDigits(p.roomNumber)}` : ''}{p.roomNumber && p.flightInfo ? ' · ' : ''}{p.flightInfo || ''}</div>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Group summary and import controls */}
       <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-600" />
@@ -424,7 +458,7 @@ export function PilgrimsAdminTab({
           </h3>
         </div>
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          برای حفظ محرمانگی زائران، فهرست مشخصات و شماره‌های زائران در پنل نمایش داده نمی‌شود و هر زائر فقط پرونده شماره گروه خود را می‌بیند.
+          مدیر راهنما فقط خلاصه و فهرست زائران گروه اختصاص‌یافته خود را می‌بیند؛ سوپرادمین امکان مشاهده همه گروه‌ها را دارد.
         </p>
 
         {groupSummaries.length === 0 ? (
