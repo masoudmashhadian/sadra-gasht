@@ -23,7 +23,6 @@ import {
 import { AdminTab, AppWorkspace, PilgrimTab, ThemeMode } from '@/src/types/app';
 import { getTodayJalali, JALALI_MONTHS, toFaDigits } from '@/src/utils/jalali';
 import { getTimeInTimeZone } from '@/src/utils/prayerTimes';
-import { PWAInstallButton } from './PWAInstallButton';
 
 interface AppShellProps {
   workspace: AppWorkspace;
@@ -165,7 +164,6 @@ export function AppShell({
         ) : null}
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <PWAInstallButton variant="compact" />
           {workspace === 'pilgrim' && (
             <button
               type="button"
