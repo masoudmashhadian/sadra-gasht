@@ -51,7 +51,7 @@ export function CallCenterPreview({ open, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-[130] bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center" dir="rtl">
-      <section className="w-full sm:max-w-lg h-[min(92dvh,780px)] sm:h-[ min(86vh,760px)] rounded-t-[28px] sm:rounded-[28px] overflow-hidden bg-[#f7faf9] dark:bg-slate-950 shadow-2xl flex flex-col">
+      <section className="w-full sm:max-w-lg h-[min(92dvh,780px)] sm:h-[min(86vh,760px)] rounded-t-[28px] sm:rounded-[28px] overflow-hidden bg-[#f7faf9] dark:bg-slate-950 shadow-2xl flex flex-col">
         <header className="px-5 pt-4 pb-3 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button onClick={onClose} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 grid place-items-center" aria-label="بستن"><ArrowRight className="w-4 h-4"/></button>
