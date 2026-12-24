@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Share, PlusSquare, X, Smartphone, Chrome, Globe } from 'lucide-react';
+import { Download, Share, Smartphone, MonitorDown, X, ExternalLink } from 'lucide-react';
 import { usePWAInstall } from '@/src/hooks/usePWAInstall';
 
 const appBase = import.meta.env.BASE_URL;
@@ -10,13 +10,28 @@ export function PWAInstallButton() {
 
   if (isInstalled) return null;
 
+  const openChrome = () => {
+    const cleanUrl = window.location.href.split('#')[0];
+    const intent = `intent://${window.location.host}${window.location.pathname}${window.location.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(cleanUrl)};end`;
+    window.location.href = intent;
+  };
+
   const handleTrigger = async () => {
     if (isInstallable) {
       const accepted = await install();
       if (!accepted) setShowGuide(true);
       return;
     }
+    if (/Android/i.test(navigator.userAgent) && !/; wv\)/i.test(navigator.userAgent)) {
+      setShowGuide(true);
+      return;
+    }
     setShowGuide(true);
+  };
+
+  const handleDirectInstall = async () => {
+    const accepted = await install();
+    if (!accepted) setShowGuide(true);
   };
 
   return (
@@ -24,11 +39,11 @@ export function PWAInstallButton() {
       <button
         type="button"
         onClick={handleTrigger}
-        aria-label="نصب برنامه صدرا روی گوشی یا رایانه"
-        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 text-[11px] font-extrabold hover:bg-teal-100 dark:hover:bg-teal-900/60 transition"
+        aria-label="نصب برنامه صدرا روی صفحه اصلی"
+        className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-teal-700 text-white text-sm font-black shadow-md hover:bg-teal-800 transition"
       >
-        <Download className="w-4 h-4 shrink-0" />
-        <span>نصب برنامه</span>
+        <Download className="w-5 h-5 shrink-0" />
+        <span>نصب اپ روی صفحه اصلی</span>
       </button>
 
       {showGuide && (
@@ -42,41 +57,40 @@ export function PWAInstallButton() {
                 <img src={`${appBase}pwa-192x192.png`} alt="آیکون صدرا همسفر" className="w-11 h-11 rounded-xl" />
                 <div>
                   <h3 className="text-sm font-black">نصب همیار سفر صدرا</h3>
-                  <p className="text-[11px] text-slate-500">راهنمای نصب برای همهٔ گوشی‌ها و مرورگرها</p>
+                  <p className="text-[11px] text-slate-500">افزودن آیکون برنامه به صفحهٔ اصلی گوشی</p>
                 </div>
               </div>
-              <button type="button" onClick={() => setShowGuide(false)} aria-label="بستن" className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 grid place-items-center">
-                <X className="w-4 h-4" />
-              </button>
+              <button type="button" onClick={() => setShowGuide(false)} aria-label="بستن" className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 grid place-items-center"><X className="w-4 h-4" /></button>
             </div>
 
             {isInstallable && (
-              <button type="button" onClick={handleTrigger} className="w-full flex items-center justify-center gap-2 rounded-xl bg-teal-700 py-3 text-sm font-black text-white">
+              <button type="button" onClick={handleDirectInstall} className="w-full flex items-center justify-center gap-2 rounded-xl bg-teal-700 py-3 text-sm font-black text-white">
                 <Download className="w-4 h-4" /> نصب مستقیم برنامه
               </button>
             )}
 
-            <div className="space-y-2.5 text-xs leading-6 text-slate-700 dark:text-slate-300 max-h-[55vh] overflow-y-auto">
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
-                <div className="flex items-center gap-2 font-black mb-1"><Smartphone className="w-4 h-4 text-teal-600" /> اندروید: سامسونگ، شیائومی، نوکیا، هواوی و سایر برندها</div>
-                <p>در Chrome: منوی سه‌نقطه ← «Install app / نصب برنامه» یا «Add to Home screen / افزودن به صفحهٔ اصلی».</p>
-                <p>در Samsung Internet: منو ← «Add page to» ← «Home screen».</p>
-                <p>در مرورگر شیائومی یا هواوی: منو یا گزینهٔ ابزارها ← «Add to Home screen / افزودن به صفحهٔ اصلی». در صورت نبودن گزینه، همین نشانی را در Chrome باز کنید.</p>
-                <p>در Firefox اندروید: منوی سه‌نقطه ← «Install» یا «Add to Home screen».</p>
+            {isIOS ? (
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-xs leading-6">
+                <div className="font-black mb-1"><Share className="inline w-4 h-4 ml-1" /> آیفون و آیپد</div>
+                در Safari دکمهٔ اشتراک‌گذاری را بزنید، «Add to Home Screen / افزودن به صفحهٔ اصلی» و سپس «Add / افزودن» را انتخاب کنید.
               </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
-                <div className="flex items-center gap-2 font-black mb-1"><Share className="w-4 h-4 text-sky-600" /> آیفون و آیپد</div>
-                <p>صفحه را در Safari باز کنید ← دکمهٔ اشتراک‌گذاری ← «Add to Home Screen / افزودن به صفحهٔ اصلی» ← «Add / افزودن».</p>
-                <p>در iOS نصب از منوی اشتراک‌گذاری انجام می‌شود؛ دکمهٔ نصب مستقیم ممکن است در دسترس نباشد.</p>
+            ) : (
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-xs leading-6">
+                <div className="font-black mb-1"><Smartphone className="inline w-4 h-4 ml-1" /> اندروید (از جمله سامسونگ)</div>
+                اگر نصب مستقیم نمایش داده نشد، صفحه را در Chrome یا Samsung Internet باز کنید. در Chrome: منوی سه‌نقطه ← «Install app / نصب برنامه» یا «Add to Home screen / افزودن به صفحهٔ اصلی». در Samsung Internet: منو ← «Add page to» ← «Home screen».
               </div>
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
-                <div className="flex items-center gap-2 font-black mb-1"><Globe className="w-4 h-4 text-indigo-600" /> رایانه: ویندوز، مک و لینوکس</div>
-                <p>در Chrome یا Edge، نماد نصب کنار نوار نشانی یا منوی مرورگر ← «Install this site as an app / نصب این سایت به‌عنوان برنامه».</p>
-              </div>
-              <p className="text-[11px] text-slate-500">پس از نصب، آیکون «صدرا همسفر» روی صفحهٔ اصلی یا فهرست برنامه‌ها قرار می‌گیرد. اگر برنامه را حذف کردید، دوباره سایت را باز کنید و همین مراحل را انجام دهید.</p>
-            </div>
+            )}
 
-            <button type="button" onClick={() => setShowGuide(false)} className="w-full py-2.5 rounded-xl bg-teal-700 text-white text-xs font-black">متوجه شدم</button>
+            {/Android/i.test(navigator.userAgent) && (
+              <button type="button" onClick={openChrome} className="w-full flex items-center justify-center gap-2 rounded-xl border border-teal-700 py-3 text-xs font-black text-teal-800 dark:text-teal-200">
+                <ExternalLink className="w-4 h-4" /> باز کردن همین صفحه در Chrome
+              </button>
+            )}
+
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 p-3 text-[11px] leading-5 text-amber-800 dark:text-amber-200">
+              مرورگرها اجازهٔ نصب اجباری و بی‌اجازه نمی‌دهند؛ با زدن دکمهٔ نصب، پنجرهٔ رسمی خود گوشی/مرورگر باز می‌شود. پس از تأیید، آیکون صدرا روی صفحهٔ اصلی قرار می‌گیرد.
+            </div>
+            <button type="button" onClick={() => setShowGuide(false)} className="w-full py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-black">بستن راهنما</button>
           </section>
         </div>
       )}
