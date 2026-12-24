@@ -403,7 +403,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     return json({ ok: true, token, session: newSession });
   }
 
-  // ---------- Super admin announcements ----------
+  // ---------- Super admin announcements (persisted in shared KV for all pilgrims) ----------
   if (path === '/admin/announcements' && method === 'POST') {
     if (session!.role !== 'sadra_admin') return json({ error: 'فقط سوپر ادمین مجاز به مدیریت اطلاعیه‌هاست.' }, 403);
     const body = await parseBody(request);
