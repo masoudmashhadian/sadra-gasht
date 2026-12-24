@@ -607,6 +607,13 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     const store = await getStore(kv);
     const exists = store.managers.some((m) => m.id === id);
     if (!exists) return json({ error: 'مدیر یافت نشد.' }, 404);
+    if (body?.allowAllGroups === true || body?.groupNumber === '*') {
+      return json({ error: 'هر مدیر راهنما فقط می‌تواند به یک گروه مشخص دسترسی داشته باشد.' }, 400);
+    }
+    const requestedGroup = typeof body?.groupNumber === 'string' ? normalizeGroup(body.groupNumber) : undefined;
+    if (typeof body?.groupNumber === 'string' && !requestedGroup) {
+      return json({ error: 'شماره گروه معتبر الزامی است.' }, 400);
+    }
     const newManagers = await Promise.all(store.managers.map(async (m) => {
       if (m.id !== id) return m;
       const updated = { ...m };
@@ -614,14 +621,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
       if (typeof body?.fullName === 'string' && body.fullName.trim()) updated.fullName = body.fullName.trim();
       if (typeof body?.caravanTitle === 'string' && body.caravanTitle.trim()) updated.caravanTitle = body.caravanTitle.trim();
       if (typeof body?.mobile === 'string') updated.mobile = body.mobile.trim();
-      if (body?.allowAllGroups === true || body?.groupNumber === '*') {
-        throw new Error('هر مدیر راهنما فقط می‌تواند به یک گروه مشخص دسترسی داشته باشد.');
-      }
-      if (typeof body?.groupNumber === 'string') {
-        const nextGroup = normalizeGroup(body.groupNumber);
-        if (!nextGroup) throw new Error('شماره گروه معتبر الزامی است.');
-        updated.groupNumber = nextGroup;
-      }
+      if (requestedGroup) updated.groupNumber = requestedGroup;
       if (Array.isArray(body?.permissions)) updated.permissions = normalizePermissionsList(body.permissions) as AdminPermission[];
       if (typeof body?.newPass === 'string' && toEnDigitsLocal(body.newPass).trim().length >= 4) {
         const { salt, hash } = await hashSecret(toEnDigitsLocal(body.newPass).trim());
