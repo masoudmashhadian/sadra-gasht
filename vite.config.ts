@@ -9,15 +9,7 @@ export default defineConfig(() => {
   const base = process.env.VITE_BASE || '/';
   return {
     base,
-    build: {
-      rollupOptions: {
-        input: {
-          main: path.resolve(import.meta.dirname, 'index.html'),
-          admin: path.resolve(import.meta.dirname, 'admin.html'),
-        },
-      },
-    },
-    plugins: [
+plugins: [
       react(),
       tailwindcss(),
       VitePWA({
