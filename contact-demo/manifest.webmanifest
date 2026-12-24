@@ -1,0 +1,20 @@
+{
+  "name": "تماس با خانواده | صدرا گشت",
+  "short_name": "تماس صدرا",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f6f8",
+  "theme_color": "#102c45",
+  "description": "پیش‌نمایش تماس خصوصی زائر و خانواده",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
