@@ -19,7 +19,8 @@ export type AdminTab =
   | 'pilgrims'
   | 'insurance'
   | 'managers'
-  | 'support';
+  | 'support'
+  | 'announcements';
 
 export interface PrayerTimes {
   imsak: string;
