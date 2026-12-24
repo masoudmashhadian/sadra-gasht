@@ -1,124 +1,179 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, Phone, Video, Mic, MicOff, Volume2, VolumeX,
-  PhoneOff, ShieldCheck, VideoOff, Users, UserRound,
+  ArrowRight, Phone, Video, Mic, MicOff, Volume2, VolumeX, PhoneOff,
+  ShieldCheck, VideoOff, Users, UserRound, Plus, Search, Clock3,
+  PhoneIncoming, PhoneOutgoing, PhoneMissed, ContactRound, Wifi,
+  Signal, X, Smartphone, Headphones, Info, CircleHelp,
 } from 'lucide-react';
 
 type CallMode = 'voice' | 'video';
-type CallState = 'idle' | 'calling' | 'incoming' | 'active';
+type Screen = 'contacts' | 'dialer' | 'history' | 'active' | 'incoming';
+type Contact = { id: string; name: string; relation: string; phone: string; initials: string; };
 interface Props { open: boolean; onClose: () => void; }
-interface Contact { id: string; name: string; detail: string; initials: string; color: string; }
 
-const family: Contact[] = [
-  { id: 'family-1', name: 'عضو خانواده', detail: 'شماره تأییدشده', initials: 'خ', color: 'from-rose-400 to-orange-500' },
-  { id: 'family-2', name: 'عضو خانواده', detail: 'شماره تأییدشده', initials: 'خ', color: 'from-sky-400 to-blue-600' },
-];
-const pilgrims: Contact[] = [
-  { id: 'pilgrim-1', name: 'زائر مجاز', detail: 'مخاطب مرتبط با کاروان شما', initials: 'ز', color: 'from-teal-400 to-emerald-600' },
-];
+const STORAGE_KEY = 'sadra_call_contacts_v1';
+const readContacts = (): Contact[] => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) as Contact[] : [];
+  } catch { return []; }
+};
+const formatDuration = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 
 export function CallCenterPreview({ open, onClose }: Props) {
-  const [direction, setDirection] = useState<'family' | 'pilgrim'>('family');
-  const [callState, setCallState] = useState<CallState>('idle');
+  const [screen, setScreen] = useState<Screen>('contacts');
+  const [contacts, setContacts] = useState<Contact[]>(readContacts);
+  const [selected, setSelected] = useState<Contact | null>(null);
   const [mode, setMode] = useState<CallMode>('voice');
-  const [contact, setContact] = useState<Contact>(family[0]);
   const [seconds, setSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(false);
   const [camera, setCamera] = useState(true);
+  const [query, setQuery] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newRelation, setNewRelation] = useState('مادر');
+  const [newPhone, setNewPhone] = useState('');
+  const [notice, setNotice] = useState('');
+  const [permission, setPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
 
   useEffect(() => {
-    if (callState !== 'active') return;
-    const timer = window.setInterval(() => setSeconds(value => value + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, [callState]);
+    if (screen !== 'active') return;
+    const id = window.setInterval(() => setSeconds(v => v + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [screen]);
 
   useEffect(() => {
-    if (!open) { setCallState('idle'); setSeconds(0); }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(contacts)); } catch { /* storage may be unavailable */ }
+  }, [contacts]);
+
+  useEffect(() => {
+    if (!open) {
+      setScreen('contacts');
+      setSeconds(0);
+      setNotice('');
+    }
   }, [open]);
 
+  const visibleContacts = useMemo(() => contacts.filter(c =>
+    (c.name + ' ' + c.relation + ' ' + c.phone).includes(query.trim())
+  ), [contacts, query]);
+
   if (!open) return null;
-  const duration = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-  const startCall = (person: Contact, callMode: CallMode) => {
-    setContact(person);
-    setMode(callMode);
-    setCallState('calling');
-    setSeconds(0);
+
+  const closeCall = () => { setScreen('contacts'); setSeconds(0); setMuted(false); setSpeaker(false); };
+  const requestMedia = async (videoCall: boolean) => {
+    try {
+      const stream = await navigator.mediaDevices?.getUserMedia({ audio: true, video: videoCall });
+      stream?.getTracks().forEach(track => track.stop());
+      setPermission('granted');
+      setNotice('دسترسی میکروفن و دوربین تأیید شد؛ برای تماس واقعی، سرویس تماس صدرا باید به سرور متصل شود.');
+    } catch {
+      setPermission('denied');
+      setNotice('دسترسی میکروفن یا دوربین داده نشد. از تنظیمات مرورگر مجوز را فعال کنید.');
+    }
   };
-  const endCall = () => { setCallState('idle'); setSeconds(0); };
+  const startCall = async (person: Contact, callMode: CallMode) => {
+    setSelected(person);
+    setMode(callMode);
+    setSeconds(0);
+    await requestMedia(callMode === 'video');
+    setScreen('active');
+  };
+  const addContact = () => {
+    const name = newName.trim();
+    const phone = newPhone.replace(/[^0-9+]/g, '');
+    if (!name || phone.length < 8) { setNotice('نام و شماره تلفن معتبر را وارد کنید.'); return; }
+    setContacts(old => [{ id: crypto.randomUUID(), name, relation: newRelation, phone, initials: name.slice(0, 1) }, ...old]);
+    setNewName(''); setNewPhone(''); setShowAdd(false); setNotice('مخاطب روی همین دستگاه ذخیره شد. تأیید شماره و همگام‌سازی حساب هنوز به سرویس مرکزی نیاز دارد.');
+  };
+
+  const header = (
+    <header className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-7 py-4 border-b border-white/10 bg-[#101d2b] text-white">
+      <div className="flex items-center gap-3 min-w-0">
+        <button onClick={screen === 'active' || screen === 'incoming' ? closeCall : onClose} className="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/15 grid place-items-center" aria-label="بازگشت"><ArrowRight className="w-5 h-5"/></button>
+        <div className="min-w-0"><div className="font-black text-base sm:text-lg">مرکز تماس صدرا</div><div className="text-xs text-slate-300 mt-1 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400"/>{screen === 'active' ? 'صفحه تماس' : 'تماس اینترنتی و خانوادگی'}</div></div>
+      </div>
+      <div className="flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-3 py-2 text-[11px] text-slate-300"><ShieldCheck className="w-4 h-4 text-emerald-400"/> ارتباط امن</div>
+    </header>
+  );
 
   return (
-    <div className="fixed inset-0 z-[130] bg-slate-950/70 backdrop-blur-md flex items-end sm:items-center justify-center" dir="rtl">
-      <section className="w-full sm:max-w-lg h-[min(94dvh,820px)] sm:h-[min(88vh,780px)] rounded-t-[30px] sm:rounded-[30px] overflow-hidden bg-[#f6f8fc] dark:bg-slate-950 shadow-2xl flex flex-col">
-        <header className="px-5 pt-4 pb-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={onClose} className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 grid place-items-center" aria-label="بازگشت"><ArrowRight className="w-5 h-5"/></button>
-            <div><div className="font-black text-base">تماس‌های صدرا</div><div className="text-[11px] text-emerald-600 flex items-center gap-1 mt-1"><span className="w-2 h-2 rounded-full bg-emerald-500"/> ارتباط درون‌برنامه‌ای</div></div>
-          </div>
-          <div className="w-10 h-10 rounded-2xl bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 grid place-items-center"><ShieldCheck className="w-5 h-5"/></div>
-        </header>
-
-        {callState !== 'idle' ? (
-          <div className="relative flex-1 flex flex-col items-center justify-between px-6 py-9 text-white bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-teal-800 via-[#102f39] to-[#0b1422]">
-            <div className="absolute top-6 left-6 flex gap-2 opacity-70"><span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"/><span className="text-[10px]">صدرا کال</span></div>
-            <div className="text-center space-y-3 mt-7">
-              <div className="text-xs text-teal-100/75">{callState === 'incoming' ? 'تماس ورودی' : callState === 'calling' ? 'در حال برقراری تماس…' : mode === 'video' ? 'تماس تصویری' : 'تماس صوتی'}</div>
-              <div className={'mx-auto w-32 h-32 rounded-full p-[3px] bg-gradient-to-br ' + contact.color + ' shadow-2xl shadow-black/30'}>
-                <div className="w-full h-full rounded-full bg-slate-800 grid place-items-center text-5xl font-black">{contact.initials}</div>
+    <div className="fixed inset-0 z-[130] bg-[#08111d] text-white flex flex-col" dir="rtl">
+      <section className="w-full h-full flex flex-col overflow-hidden">
+        {header}
+        {screen === 'active' || screen === 'incoming' ? (
+          <main className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-between px-5 py-7 sm:py-10 bg-[radial-gradient(ellipse_at_50%_0%,_#145b61_0%,_#102b3b_38%,_#08111d_78%)]">
+            <div className="w-full max-w-3xl flex items-center justify-between text-xs text-slate-300">
+              <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"/> آماده‌سازی تماس اینترنتی</span>
+              <span className="flex items-center gap-2"><Signal className="w-4 h-4"/> صدرا کال</span>
+            </div>
+            <div className="flex flex-col items-center text-center gap-4 my-5">
+              <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full border-4 border-white/15 bg-gradient-to-br from-teal-500 to-cyan-800 shadow-2xl grid place-items-center text-5xl sm:text-6xl font-black">{selected?.initials || '؟'}</div>
+              <div className="text-2xl sm:text-3xl font-black">{selected?.name || 'مخاطب'}</div>
+              <div className="text-sm text-slate-300">{selected?.relation} · {selected?.phone}</div>
+              <div className="rounded-full bg-white/10 border border-white/10 px-5 py-2 text-sm">{formatDuration(seconds)}</div>
+              <div className="max-w-lg text-sm text-amber-100/90 leading-7 bg-amber-400/10 border border-amber-300/20 rounded-2xl p-4">
+                این صفحه و کنترل‌های تماس آماده شده‌اند؛ اما تماس زنده هنوز برقرار نمی‌شود، چون سرور صدرا توکن و سیگنالینگ تماس ندارد. با زدن دکمهٔ تماس، فقط مجوز دستگاه بررسی می‌شود و صدای مخاطب وصل نخواهد شد.
               </div>
-              <div className="text-2xl font-black">{contact.name}</div>
-              <div className="text-sm text-teal-100/75">{callState === 'active' ? duration : callState === 'incoming' ? 'برای پاسخ دادن، دکمه سبز را بزنید' : 'منتظر پاسخ مخاطب…'}</div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs"><span className="w-2 h-2 rounded-full bg-emerald-400"/>{mode === 'video' ? 'تماس تصویری' : 'تماس صوتی'}</div>
             </div>
-            {mode === 'video' && <div className="w-full max-w-sm aspect-[4/3] rounded-[28px] border border-white/15 bg-white/5 backdrop-blur flex flex-col items-center justify-center gap-3"><Video className="w-10 h-10 text-teal-200"/><span className="text-xs text-white/65">پیش‌نمایش تصویر در نسخه متصل به تماس زنده</span></div>}
-            <div className="w-full max-w-sm">
-              {callState === 'incoming' ? (
-                <div className="flex items-center justify-around">
-                  <button onClick={endCall} className="flex flex-col items-center gap-2"><span className="w-[68px] h-[68px] rounded-full bg-rose-600 grid place-items-center shadow-lg shadow-rose-950/40"><PhoneOff className="w-7 h-7"/></span><span className="text-xs">رد تماس</span></button>
-                  <button onClick={() => setCallState('active')} className="flex flex-col items-center gap-2"><span className="w-[68px] h-[68px] rounded-full bg-emerald-500 grid place-items-center shadow-lg shadow-emerald-950/40"><Phone className="w-7 h-7"/></span><span className="text-xs">پاسخ</span></button>
-                </div>
-              ) : callState === 'active' ? (
-                <div className="grid grid-cols-4 gap-2">
-                  <button onClick={() => setMuted(!muted)} className="rounded-2xl py-3 bg-white/10 flex flex-col items-center gap-2 text-[10px]">{muted ? <MicOff/> : <Mic/>}{muted ? 'میکروفن خاموش' : 'میکروفن'}</button>
-                  <button onClick={() => setSpeaker(!speaker)} className="rounded-2xl py-3 bg-white/10 flex flex-col items-center gap-2 text-[10px]">{speaker ? <Volume2/> : <VolumeX/>}بلندگو</button>
-                  {mode === 'video' && <button onClick={() => setCamera(!camera)} className="rounded-2xl py-3 bg-white/10 flex flex-col items-center gap-2 text-[10px]">{camera ? <Video/> : <VideoOff/>}دوربین</button>}
-                  <button onClick={endCall} className="rounded-2xl py-3 bg-rose-600 flex flex-col items-center gap-2 text-[10px]"><PhoneOff/>پایان تماس</button>
-                </div>
-              ) : (
-                <button onClick={endCall} className="mx-auto flex flex-col items-center gap-2"><span className="w-[68px] h-[68px] rounded-full bg-rose-600 grid place-items-center shadow-lg"><PhoneOff className="w-7 h-7"/></span><span className="text-xs">لغو تماس</span></button>
-              )}
+            {mode === 'video' && <div className="w-full max-w-3xl min-h-28 rounded-3xl border border-white/10 bg-black/20 flex items-center justify-center gap-2 text-sm text-slate-400"><Video className="w-5 h-5"/> تصویر مخاطب پس از اتصال سرویس تماس نمایش داده می‌شود.</div>}
+            <div className="w-full max-w-xl grid grid-cols-4 gap-3 mt-5">
+              <button onClick={() => setMuted(v => !v)} className="rounded-2xl bg-white/10 py-4 flex flex-col items-center gap-2 text-xs"><span className="w-11 h-11 rounded-full bg-white/10 grid place-items-center">{muted ? <MicOff/> : <Mic/>}</span>{muted ? 'میکروفن خاموش' : 'میکروفن'}</button>
+              <button onClick={() => setSpeaker(v => !v)} className="rounded-2xl bg-white/10 py-4 flex flex-col items-center gap-2 text-xs"><span className="w-11 h-11 rounded-full bg-white/10 grid place-items-center">{speaker ? <Volume2/> : <VolumeX/>}</span>بلندگو</button>
+              <button onClick={() => setCamera(v => !v)} className="rounded-2xl bg-white/10 py-4 flex flex-col items-center gap-2 text-xs"><span className="w-11 h-11 rounded-full bg-white/10 grid place-items-center">{camera ? <Video/> : <VideoOff/>}</span>دوربین</button>
+              <button onClick={closeCall} className="rounded-2xl bg-rose-600 hover:bg-rose-500 py-4 flex flex-col items-center gap-2 text-xs"><span className="w-11 h-11 rounded-full bg-rose-700 grid place-items-center"><PhoneOff/></span>قطع تماس</button>
             </div>
-          </div>
+          </main>
         ) : (
-          <div className="flex-1 overflow-y-auto p-5 space-y-5">
-            <div className="relative overflow-hidden rounded-[28px] p-5 text-white bg-gradient-to-br from-[#073f45] via-[#087e78] to-[#0e9b9a] shadow-xl shadow-teal-900/15">
-              <div className="absolute -left-8 -top-10 w-40 h-40 rounded-full border-[22px] border-white/5"/>
-              <div className="relative flex items-center justify-between">
-                <div><div className="text-xs text-teal-100">همیشه نزدیک، حتی از راه دور</div><div className="font-black text-xl mt-2">صدای عزیزانت را بشنو</div><p className="text-xs text-teal-50/80 mt-2 leading-6">تماس امن با خانواده و زائر، از داخل پنل صدرا</p></div>
-                <div className="w-16 h-16 rounded-[22px] bg-white/15 border border-white/15 grid place-items-center"><Phone className="w-8 h-8"/></div>
-              </div>
-              <div className="relative flex items-center gap-2 mt-4 text-[10px] text-teal-50/80"><ShieldCheck className="w-4 h-4"/> فقط مخاطبان مجاز و تأییدشده</div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-800">
-              <button onClick={() => setDirection('family')} className={'py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 transition ' + (direction === 'family' ? 'bg-white dark:bg-slate-700 shadow text-teal-700 dark:text-teal-200' : 'text-slate-500')}><Users className="w-4 h-4"/> تماس با خانواده</button>
-              <button onClick={() => setDirection('pilgrim')} className={'py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 transition ' + (direction === 'pilgrim' ? 'bg-white dark:bg-slate-700 shadow text-teal-700 dark:text-teal-200' : 'text-slate-500')}><UserRound className="w-4 h-4"/> تماس با زائر</button>
-            </div>
-
-            <div className="flex items-center justify-between px-1"><div className="font-black text-sm">{direction === 'family' ? 'اعضای خانواده' : 'زائران مرتبط'}</div><span className="text-[10px] text-slate-400">انتخاب نوع تماس با آیکن</span></div>
-            {(direction === 'family' ? family : pilgrims).map(person => (
-              <div key={person.id} className="flex items-center gap-3 p-3.5 rounded-[22px] border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-                <div className={'w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br ' + person.color + ' text-white grid place-items-center text-xl font-black shadow-md'}>{person.initials}</div>
-                <div className="flex-1 min-w-0"><div className="font-black text-sm">{person.name}</div><div className="text-[11px] text-slate-500 mt-1">{person.detail}</div></div>
-                <div className="flex items-center gap-2">
-                  <button title="تماس صوتی" aria-label={'تماس صوتی با ' + person.name} onClick={() => startCall(person, 'voice')} className="w-10 h-10 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 grid place-items-center hover:scale-105 active:scale-95 transition"><Phone className="w-[18px] h-[18px]"/></button>
-                  <button title="تماس تصویری" aria-label={'تماس تصویری با ' + person.name} onClick={() => startCall(person, 'video')} className="w-10 h-10 rounded-full bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 grid place-items-center hover:scale-105 active:scale-95 transition"><Video className="w-[18px] h-[18px]"/></button>
+          <main className="flex-1 min-h-0 overflow-y-auto bg-[#f2f6fa] text-slate-900 dark:bg-slate-950 dark:text-white">
+            <div className="max-w-5xl mx-auto p-4 sm:p-7 space-y-5">
+              <div className="rounded-[28px] p-5 sm:p-7 bg-gradient-to-l from-[#075b60] via-[#087e82] to-[#123a55] text-white shadow-xl">
+                <div className="flex items-center justify-between gap-4">
+                  <div><div className="text-xs text-teal-100">ارتباط امن با عزیزان</div><h2 className="text-2xl sm:text-3xl font-black mt-2">همیشه در دسترس خانواده</h2><p className="text-sm text-teal-50/80 mt-2 leading-7">مخاطبان خانوادگی را ثبت کن و از همین بخش تماس بگیر.</p></div>
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-white/15 grid place-items-center shrink-0"><Phone className="w-9 h-9"/></div>
+                </div>
+                <div className="grid grid-cols-2 gap-3 mt-5">
+                  <div className="rounded-2xl bg-black/15 p-3"><div className="text-xs text-teal-100">مخاطبان ثبت‌شده</div><div className="text-2xl font-black mt-1">{contacts.length.toLocaleString('fa-IR')}</div></div>
+                  <div className="rounded-2xl bg-black/15 p-3"><div className="text-xs text-teal-100">وضعیت سرویس زنده</div><div className="text-sm font-bold mt-2 text-amber-200">در انتظار اتصال سرور</div></div>
                 </div>
               </div>
-            ))}
-            <div className="rounded-2xl bg-slate-100 dark:bg-slate-900/80 p-3 flex gap-2 text-[10px] leading-5 text-slate-500"><ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-teal-600"/> با انتخاب آیکن تلفن تماس صوتی و با انتخاب آیکن دوربین تماس تصویری شروع می‌شود؛ دیگر منوی انتخاب جداگانه نمایش داده نمی‌شود.</div>
-          </div>
+
+              <div className="grid grid-cols-3 gap-2 bg-slate-200 dark:bg-slate-900 p-1.5 rounded-2xl">
+                <button onClick={() => setScreen('contacts')} className="rounded-xl py-3 text-sm font-bold bg-white dark:bg-slate-800 shadow text-teal-700 dark:text-teal-300 flex justify-center gap-2"><Users className="w-4 h-4"/> مخاطبان</button>
+                <button onClick={() => setScreen('history')} className="rounded-xl py-3 text-sm font-bold text-slate-500 flex justify-center gap-2"><Clock3 className="w-4 h-4"/> تاریخچه</button>
+                <button onClick={() => setScreen('dialer')} className="rounded-xl py-3 text-sm font-bold text-slate-500 flex justify-center gap-2"><Phone className="w-4 h-4"/> شماره‌گیر</button>
+              </div>
+
+              {screen === 'contacts' && <>
+                <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+                  <div><h3 className="font-black text-lg">خانواده من</h3><p className="text-xs text-slate-500 mt-1">شماره‌ها فعلاً روی همین دستگاه ذخیره می‌شوند.</p></div>
+                  <button onClick={() => setShowAdd(v => !v)} className="rounded-2xl bg-teal-700 text-white px-5 py-3 font-bold text-sm flex items-center justify-center gap-2"><Plus className="w-4 h-4"/> افزودن مخاطب</button>
+                </div>
+                {showAdd && <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
+                  <h4 className="font-black">ثبت عضو خانواده</h4>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="نام و نام خانوادگی" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3 outline-none"/>
+                    <select value={newRelation} onChange={e => setNewRelation(e.target.value)} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3"><option>مادر</option><option>پدر</option><option>همسر</option><option>خواهر</option><option>برادر</option><option>فرزند</option><option>سایر</option></select>
+                    <input value={newPhone} onChange={e => setNewPhone(e.target.value)} inputMode="tel" placeholder="شماره موبایل با پیش‌شماره" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3 outline-none sm:col-span-2"/>
+                  </div>
+                  <div className="flex gap-2"><button onClick={addContact} className="rounded-xl bg-teal-700 text-white px-5 py-3 text-sm font-bold">ذخیره مخاطب</button><button onClick={() => setShowAdd(false)} className="rounded-xl bg-slate-100 dark:bg-slate-800 px-5 py-3 text-sm">انصراف</button></div>
+                </div>}
+                <div className="relative"><Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="جست‌وجوی نام یا شماره" className="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 pr-11 pl-4 py-4 outline-none"/></div>
+                {visibleContacts.length ? <div className="grid sm:grid-cols-2 gap-3">{visibleContacts.map(person => <article key={person.id} className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-800 text-white grid place-items-center text-2xl font-black shrink-0">{person.initials}</div>
+                  <div className="flex-1 min-w-0"><div className="font-black">{person.name}</div><div className="text-xs text-slate-500 mt-1">{person.relation} · {person.phone}</div><div className="text-[10px] text-amber-600 mt-2">تأیید شماره انجام نشده</div></div>
+                  <div className="flex gap-2"><button onClick={() => startCall(person, 'voice')} title="تماس صوتی" className="w-11 h-11 rounded-full bg-emerald-100 text-emerald-800 grid place-items-center"><Phone className="w-5 h-5"/></button><button onClick={() => startCall(person, 'video')} title="تماس تصویری" className="w-11 h-11 rounded-full bg-sky-100 text-sky-800 grid place-items-center"><Video className="w-5 h-5"/></button></div>
+                </article>)}</div> : <div className="rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-10 text-center"><ContactRound className="w-10 h-10 mx-auto text-slate-400"/><div className="font-bold mt-3">هنوز مخاطبی ثبت نشده</div><p className="text-xs text-slate-500 mt-2">با دکمهٔ افزودن مخاطب، پدر، مادر یا سایر اعضای خانواده را وارد کن.</p></div>}
+              </>}
+
+              {screen === 'history' && <div className="rounded-3xl bg-white dark:bg-slate-900 p-8 text-center border border-slate-200 dark:border-slate-800"><Clock3 className="w-10 h-10 mx-auto text-slate-400"/><h3 className="font-black mt-3">تاریخچه تماس‌ها</h3><p className="text-sm text-slate-500 mt-2">پس از راه‌اندازی سرویس تماس، تماس‌های ورودی و خروجی اینجا ثبت می‌شوند.</p></div>}
+              {screen === 'dialer' && <div className="rounded-3xl bg-white dark:bg-slate-900 p-6 border border-slate-200 dark:border-slate-800 max-w-md mx-auto"><h3 className="font-black text-center">شماره‌گیر</h3><input value={newPhone} onChange={e => setNewPhone(e.target.value)} inputMode="tel" placeholder="شماره مقصد ایران" className="w-full text-center text-xl tracking-wider rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-4 mt-4"/><button onClick={() => setNotice('تماس با شماره‌گیری مستقیم پس از اتصال سرویس مرکزی فعال می‌شود.')} className="w-full rounded-2xl bg-emerald-600 text-white py-4 font-black mt-4 flex items-center justify-center gap-2"><Phone className="w-5 h-5"/> تماس</button></div>}
+              <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900 p-4 flex gap-3 text-xs leading-6 text-sky-900 dark:text-sky-100"><Info className="w-5 h-5 shrink-0 mt-0.5"/> این نسخه، صفحهٔ کامل مدیریت مخاطب و رابط تماس را دارد؛ تماس واقعی بین دو گوشی هنوز فعال نیست و برای آن باید سرور سیگنالینگ، توکن امن و سرویس WebRTC متصل شود. ذخیرهٔ فعلی مخاطبان فقط محلی است.</div>
+            </main>
+          </main>
         )}
+        {notice && <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-auto sm:w-[min(560px,90vw)] z-[150] rounded-2xl bg-slate-900 text-white shadow-2xl border border-white/10 p-4 flex items-start gap-3"><Info className="w-5 h-5 text-teal-300 shrink-0"/><p className="text-sm leading-6 flex-1">{notice}</p><button onClick={() => setNotice('')} aria-label="بستن"><X className="w-4 h-4"/></button></div>}
       </section>
     </div>
   );
