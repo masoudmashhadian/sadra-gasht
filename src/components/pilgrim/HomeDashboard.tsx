@@ -20,6 +20,7 @@ import {
   CalendarClock,
   Megaphone,
   X,
+  Download,
 } from 'lucide-react';
 import {
   DAILY_LEVELS,
@@ -41,7 +42,6 @@ import {
 } from '@/src/utils/prayerTimes';
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
-import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 
 interface HomeDashboardProps {
@@ -334,6 +334,22 @@ export function HomeDashboard({
 
   return (
     <div className="space-y-5">
+      <section className="relative overflow-hidden rounded-2xl border-2 border-teal-500 bg-gradient-to-l from-teal-950 via-teal-800 to-cyan-800 p-4 sm:p-5 text-white shadow-lg" dir="rtl">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 grid place-items-center shrink-0">
+              <Download className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-base sm:text-lg font-black">نصب اپلیکیشن صدرا گشت</div>
+              <p className="text-xs sm:text-sm text-teal-50 mt-1 leading-5">برنامه را روی صفحهٔ اصلی گوشی اضافه کنید تا مثل یک اپلیکیشن مستقل باز شود.</p>
+            </div>
+          </div>
+          <div className="shrink-0">
+            <PWAInstallButton />
+          </div>
+        </div>
+      </section>
       {/* Top Hero Row: Next Prayer + Dual Clocks + Trip Countdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <section className="lg:col-span-7 rounded-2xl border border-teal-800/20 bg-gradient-to-bl from-teal-900 via-teal-800 to-slate-900 text-white p-5 flex flex-col justify-between gap-4">
@@ -878,15 +894,6 @@ export function HomeDashboard({
           </div>
         </section>
       </div>
-
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex items-center gap-3">
-        <img src={`${import.meta.env.BASE_URL}pwa-192x192.png`} alt="نشان صدرا گشت" className="w-14 h-14 rounded-2xl shrink-0" />
-        <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-black">نصب اپلیکیشن صدرا گشت</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-5">برای دسترسی سریع، برنامه را با نشان رسمی صدرا به صفحهٔ اصلی گوشی اضافه کن.</p>
-        </div>
-        <PWAInstallButton />
-      </section>
 
       <section className="rounded-3xl border border-teal-200 dark:border-teal-900 bg-gradient-to-l from-teal-800 via-teal-700 to-cyan-800 text-white p-4 sm:p-5 shadow-lg shadow-teal-900/10">
         <div className="flex items-center justify-between gap-3">
