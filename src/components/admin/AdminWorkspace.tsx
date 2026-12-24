@@ -122,7 +122,6 @@ export function AdminWorkspace({
   const [session, setSession] = useState<AdminSessionInfo | null>(null);
   const [adminConfigured, setAdminConfigured] = useState<boolean>(true);
   const [checkingStatus, setCheckingStatus] = useState<boolean>(true);
-  const [statusError, setStatusError] = useState<string>('');
   const [loadingDash, setLoadingDash] = useState<boolean>(false);
   const [dashboard, setDashboard] = useState<DashboardPayload>(EMPTY_DASHBOARD);
 
@@ -159,15 +158,8 @@ export function AdminWorkspace({
 
   useEffect(() => {
     let active = true;
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
-
-    fetch(apiUrl('/api/auth/status'), { signal: controller.signal, cache: 'no-store' })
-      .then(async (r) => {
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(data?.error || 'سرور وضعیت ورود را تأیید نکرد.');
-        return data;
-      })
+    fetch(apiUrl('/api/auth/status'))
+      .then((r) => r.json())
       .then((data) => {
         if (!active) return;
         if (typeof data?.adminConfigured === 'boolean') {
@@ -176,25 +168,15 @@ export function AdminWorkspace({
         if (typeof data?.adminUsername === 'string') {
           setSetupUser(data.adminUsername);
         }
-        setStatusError('');
       })
-      .catch((err) => {
-        if (!active) return;
-        setStatusError(
-          err?.name === 'AbortError'
-            ? 'پاسخ سرور بیش از ۸ ثانیه طول کشید. اتصال سرور را بررسی کنید؛ می‌توانید ورود را دوباره امتحان کنید.'
-            : 'ارتباط با سرور برقرار نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.'
-        );
+      .catch(() => {
+        // ignore network status error
       })
       .finally(() => {
-        window.clearTimeout(timeoutId);
         if (active) setCheckingStatus(false);
       });
-
     return () => {
       active = false;
-      window.clearTimeout(timeoutId);
-      controller.abort();
     };
   }, []);
 
@@ -562,12 +544,6 @@ export function AdminWorkspace({
           <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-3 flex items-center gap-2 text-xs font-bold text-rose-700 dark:text-rose-200">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{loginError}</span>
-          </div>
-        )}
-
-        {statusError && (
-          <div role="status" className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 text-xs font-bold text-amber-800 dark:text-amber-200 leading-6">
-            {statusError}
           </div>
         )}
 
