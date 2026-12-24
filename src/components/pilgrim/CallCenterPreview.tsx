@@ -101,9 +101,9 @@ export function CallCenterPreview({ open, onClose }: Props) {
   return (
     <div className="fixed inset-0 z-[130] bg-[#08111d] text-white flex flex-col" dir="rtl">
       <section className="w-full h-full flex flex-col overflow-hidden">
-        {header}
+        {(screen === 'active' || screen === 'incoming') ? null : header}
         {screen === 'active' || screen === 'incoming' ? (
-          <main className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-between px-5 py-7 sm:py-10 bg-[radial-gradient(ellipse_at_50%_0%,_#145b61_0%,_#102b3b_38%,_#08111d_78%)]">
+          <main className="flex-1 min-h-0 h-[100dvh] overflow-y-auto flex flex-col items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(env(safe-area-inset-bottom)+1.5rem)] bg-[radial-gradient(ellipse_at_50%_0%,_#145b61_0%,_#102b3b_38%,_#08111d_78%)]">
             <div className="w-full max-w-3xl flex items-center justify-between text-xs text-slate-300">
               <span className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"/> آماده‌سازی تماس اینترنتی</span>
               <span className="flex items-center gap-2"><Signal className="w-4 h-4"/> صدرا کال</span>
@@ -126,7 +126,7 @@ export function CallCenterPreview({ open, onClose }: Props) {
             </div>
           </main>
         ) : (
-          <main className="flex-1 min-h-0 overflow-y-auto bg-[#f2f6fa] text-slate-900 dark:bg-slate-950 dark:text-white">
+          <main className="flex-1 min-h-0 overflow-y-auto bg-[#08111d] text-white">
             <div className="max-w-5xl mx-auto p-4 sm:p-7 space-y-5">
               <div className="rounded-[28px] p-5 sm:p-7 bg-gradient-to-l from-[#075b60] via-[#087e82] to-[#123a55] text-white shadow-xl">
                 <div className="flex items-center justify-between gap-4">
@@ -139,27 +139,27 @@ export function CallCenterPreview({ open, onClose }: Props) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 bg-slate-200 dark:bg-slate-900 p-1.5 rounded-2xl">
-                <button onClick={() => setScreen('contacts')} className="rounded-xl py-3 text-sm font-bold bg-white dark:bg-slate-800 shadow text-teal-700 dark:text-teal-300 flex justify-center gap-2"><Users className="w-4 h-4"/> مخاطبان</button>
+              <div className="grid grid-cols-3 gap-2 bg-[#142335] p-1.5 rounded-2xl">
+                <button onClick={() => setScreen('contacts')} className="rounded-xl py-3 text-sm font-bold bg-[#1b2b3d] shadow text-teal-700 dark:text-teal-300 flex justify-center gap-2"><Users className="w-4 h-4"/> مخاطبان</button>
                 <button onClick={() => setScreen('history')} className="rounded-xl py-3 text-sm font-bold text-slate-500 flex justify-center gap-2"><Clock3 className="w-4 h-4"/> تاریخچه</button>
                 <button onClick={() => setScreen('dialer')} className="rounded-xl py-3 text-sm font-bold text-slate-500 flex justify-center gap-2"><Phone className="w-4 h-4"/> شماره‌گیر</button>
               </div>
 
               {screen === 'contacts' && <>
                 <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-                  <div><h3 className="font-black text-lg">خانواده من</h3><p className="text-xs text-slate-500 mt-1">شماره‌ها فعلاً روی همین دستگاه ذخیره می‌شوند.</p></div>
+                  <div><h3 className="font-black text-lg">خانواده من</h3><p className="text-xs text-slate-500 mt-1">می‌توانی چندین شماره از اعضای خانواده را جداگانه ثبت کنی؛ هر مخاطب با نام، نسبت و شماره خودش نمایش داده می‌شود.</p></div>
                   <button onClick={() => setShowAdd(v => !v)} className="rounded-2xl bg-teal-700 text-white px-5 py-3 font-bold text-sm flex items-center justify-center gap-2"><Plus className="w-4 h-4"/> افزودن مخاطب</button>
                 </div>
-                {showAdd && <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
-                  <h4 className="font-black">ثبت عضو خانواده</h4>
+                {showAdd && <div className="rounded-3xl bg-[#111d2b] border border-slate-700 p-4 sm:p-5 space-y-3">
+                  <h4 className="font-black">ثبت عضو خانواده</h4><p className="text-xs text-slate-400">برای ثبت نفر بعدی دوباره «افزودن مخاطب» را بزن؛ محدودیتی برای دو یا سه شماره وجود ندارد.</p>
                   <div className="grid sm:grid-cols-2 gap-3">
-                    <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="نام و نام خانوادگی" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3 outline-none"/>
+                    <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="نام و نام خانوادگی" className="w-full rounded-xl border border-slate-700 dark:border-slate-700 bg-transparent px-4 py-3 outline-none"/>
                     <select value={newRelation} onChange={e => setNewRelation(e.target.value)} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3"><option>مادر</option><option>پدر</option><option>همسر</option><option>خواهر</option><option>برادر</option><option>فرزند</option><option>سایر</option></select>
                     <input value={newPhone} onChange={e => setNewPhone(e.target.value)} inputMode="tel" placeholder="شماره موبایل با پیش‌شماره" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3 outline-none sm:col-span-2"/>
                   </div>
-                  <div className="flex gap-2"><button onClick={addContact} className="rounded-xl bg-teal-700 text-white px-5 py-3 text-sm font-bold">ذخیره مخاطب</button><button onClick={() => setShowAdd(false)} className="rounded-xl bg-slate-100 dark:bg-slate-800 px-5 py-3 text-sm">انصراف</button></div>
+                  <div className="flex gap-2"><button onClick={addContact} className="rounded-xl bg-teal-700 text-white px-5 py-3 text-sm font-bold">ذخیره مخاطب</button><button onClick={() => setShowAdd(false)} className="rounded-xl bg-[#1b2b3d] px-5 py-3 text-sm">انصراف</button></div>
                 </div>}
-                <div className="relative"><Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="جست‌وجوی نام یا شماره" className="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 pr-11 pl-4 py-4 outline-none"/></div>
+                <div className="relative"><Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="جست‌وجوی نام یا شماره" className="w-full rounded-2xl bg-[#111d2b] border border-slate-200 dark:border-slate-800 pr-11 pl-4 py-4 outline-none"/></div>
                 {visibleContacts.length ? <div className="grid sm:grid-cols-2 gap-3">{visibleContacts.map(person => <article key={person.id} className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3">
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-800 text-white grid place-items-center text-2xl font-black shrink-0">{person.initials}</div>
                   <div className="flex-1 min-w-0"><div className="font-black">{person.name}</div><div className="text-xs text-slate-500 mt-1">{person.relation} · {person.phone}</div><div className="text-[10px] text-amber-600 mt-2">تأیید شماره انجام نشده</div></div>
