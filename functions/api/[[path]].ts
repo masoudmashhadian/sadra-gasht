@@ -73,8 +73,7 @@ function hasPermission(user: SessionPayload | null, perm: string): boolean {
 }
 
 function isAllGroups(user: SessionPayload | null): boolean {
-  if (!user) return false;
-  return user.role === 'sadra_admin' || user.groupNumber === '*';
+  return user?.role === 'sadra_admin';
 }
 
 function buildPilgrimGroupSummary(store: StoreData, filterGroup?: string) {
@@ -176,8 +175,12 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
   }
 
   // Middleware: check auth for admin routes
-  if (path.startsWith('/admin/') && !session) {
+  if (path.startsWith('/admin/') && (!session || !['sadra_admin', 'caravan_manager'].includes(session.role))) {
     return json({ error: 'نشست مدیریت معتبر نیست.' }, 401);
+  }
+  if (path.startsWith('/admin/') && session?.role === 'caravan_manager' &&
+      (!normalizeGroup(session.groupNumber) || session.groupNumber === '*')) {
+    return json({ error: 'حساب مدیر راهنما به گروه معتبری اختصاص داده نشده است.' }, 403);
   }
   if (path.startsWith('/admin/') && path !== '/admin/super-password' && session?.mustChangePassword) {
     return json({ error: 'برای ادامه کار، ابتدا باید رمز عبور اولیه سوپر ادمین را تغییر دهید.', mustChangePassword: true }, 403);
@@ -263,10 +266,12 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     );
     if (!mgr) return json({ error: 'حساب مدیر راهنما با این مشخصات یافت نشد.' }, 401);
     if (!mgr.active) return json({ error: 'دسترسی این مدیر راهنما توسط سوپر ادمین تعلیق شده است.' }, 403);
+    const assignedGroup = normalizeGroup(mgr.groupNumber);
+    if (!assignedGroup || mgr.groupNumber === '*') return json({ error: 'برای این مدیر راهنما فقط باید یک گروه مشخص تعریف شود.' }, 403);
     if (!await verifySecret(passcode, mgr.salt, mgr.passwordHash)) return json({ error: 'رمز عبور نادرست است.' }, 401);
     const newSession: SessionPayload = {
       role: 'caravan_manager', username: mgr.username, name: mgr.fullName,
-      groupNumber: mgr.groupNumber, permissions: mgr.permissions?.length ? mgr.permissions : [...DEFAULT_GUIDE_PERMISSIONS], caravanTitle: mgr.caravanTitle,
+      groupNumber: assignedGroup, permissions: mgr.permissions?.length ? mgr.permissions : [...DEFAULT_GUIDE_PERMISSIONS], caravanTitle: mgr.caravanTitle,
       exp: Date.now() + 1000 * 60 * 60 * 12,
     };
     const token = await signToken(SESSION_SECRET, newSession);
@@ -293,12 +298,14 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     const depDate = body?.departureDate ? normalizeJalali(body.departureDate) : '';
     const store = await getStore(kv);
     if (!isValidNationalId(nationalCode)) return json({ error: 'کد ملی واردشده ۱۰ رقمی و معتبر نیست.' }, 400);
-    if (!groupNumber) return json({ error: 'شماره گروه را وارد کنید تا فقط اطلاعات کاروان خودتان نمایش داده شود.' }, 400);
+    if (!groupNumber) return json({ error: 'شماره گروه خود را وارد کنید.' }, 400);
+    if (!depDate) return json({ error: 'تاریخ اعزام برای احراز پرونده الزامی است.' }, 400);
     const key = `${groupNumber}__${nationalCode}`;
     const pilgrim = store.pilgrims[key] || null;
+    if (!pilgrim || !pilgrim.departureDate || normalizeJalali(pilgrim.departureDate) !== depDate) {
+      return json({ error: 'اطلاعات واردشده با پرونده زائر مطابقت ندارد.' }, 404);
+    }
     const insuranceCard = store.insuranceCards[key] || null;
-    if (!pilgrim && !insuranceCard) return json({ error: 'پرونده یا کارت بیمه‌ای با این کد ملی در این شماره گروه یافت نشد.' }, 404);
-    if (pilgrim && depDate && normalizeJalali(pilgrim.departureDate) !== depDate) return json({ error: 'کد ملی و شماره گروه با تاریخ اعزام واردشده مطابقت ندارد.' }, 404);
     const approvedPlans = store.plans.filter((p) => p.status === 'approved' && (!p.groupNumber || normalizeGroup(p.groupNumber) === groupNumber));
     return json({ pilgrim, insuranceCard, approvedPlans });
   }
@@ -561,8 +568,10 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     if (session!.role !== 'sadra_admin') return json({ error: 'فقط سوپر ادمین مجاز به تعریف مدیر راهنما و سطح دسترسی است.' }, 403);
     const body = await parseBody(request);
     const store = await getStore(kv);
-    const allowAllGroups = Boolean(body?.allowAllGroups) || body?.groupNumber === '*';
-    const groupNumber = allowAllGroups ? '*' : normalizeGroup(body?.groupNumber);
+    if (body?.allowAllGroups === true || body?.groupNumber === '*') {
+      return json({ error: 'هر مدیر راهنما فقط می‌تواند به یک گروه مشخص دسترسی داشته باشد.' }, 400);
+    }
+    const groupNumber = normalizeGroup(body?.groupNumber);
     const username = normalizeUsername(body?.username || body?.nationalCode);
     const rawNid = body?.nationalCode ? normalizeNationalId(body.nationalCode) : '';
     const nationalCode = rawNid && isValidNationalId(rawNid) ? rawNid : undefined;
@@ -570,7 +579,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     const passcode = toEnDigitsLocal(body?.passcode || '').trim();
     const permissions = normalizePermissionsList(body?.permissions) as AdminPermission[];
     if (!groupNumber || !fullName || !username || username.length < 3 || passcode.length < 4) {
-      return json({ error: 'شماره گروه (یا دسترسی همه گروه‌ها)، نام، نام کاربری/کد ملی معتبر و رمز حداقل ۴ کاراکتری الزامی است.' }, 400);
+      return json({ error: 'شماره گروه مشخص، نام، نام کاربری معتبر و رمز حداقل ۴ کاراکتری الزامی است.' }, 400);
     }
     if (username === (store.adminAuth?.username || envInfo.adminUsername)) {
       return json({ error: 'این نام کاربری متعلق به سوپر ادمین است.' }, 409);
@@ -582,7 +591,7 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     const mgr: StoredManager = {
       id: `mgr-${Date.now()}`, groupNumber, username, nationalCode, fullName,
       mobile: String(body?.mobile || '').trim(),
-      caravanTitle: String(body?.caravanTitle || '').trim() || (groupNumber === '*' ? 'مدیر عملیات همه گروه‌ها' : `کاروان گروه ${groupNumber}`),
+      caravanTitle: String(body?.caravanTitle || '').trim() || `کاروان گروه ${groupNumber}`,
       passwordHash: hash, salt, permissions, active: true, createdAt: new Date().toISOString(),
     };
     const newStore: StoreData = { ...store, managers: [mgr, ...store.managers] };
@@ -605,9 +614,13 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
       if (typeof body?.fullName === 'string' && body.fullName.trim()) updated.fullName = body.fullName.trim();
       if (typeof body?.caravanTitle === 'string' && body.caravanTitle.trim()) updated.caravanTitle = body.caravanTitle.trim();
       if (typeof body?.mobile === 'string') updated.mobile = body.mobile.trim();
-      if (typeof body?.allowAllGroups === 'boolean' || typeof body?.groupNumber === 'string') {
-        const nextGroup = body?.allowAllGroups ? '*' : normalizeGroup(body?.groupNumber || updated.groupNumber);
-        if (nextGroup) updated.groupNumber = nextGroup;
+      if (body?.allowAllGroups === true || body?.groupNumber === '*') {
+        throw new Error('هر مدیر راهنما فقط می‌تواند به یک گروه مشخص دسترسی داشته باشد.');
+      }
+      if (typeof body?.groupNumber === 'string') {
+        const nextGroup = normalizeGroup(body.groupNumber);
+        if (!nextGroup) throw new Error('شماره گروه معتبر الزامی است.');
+        updated.groupNumber = nextGroup;
       }
       if (Array.isArray(body?.permissions)) updated.permissions = normalizePermissionsList(body.permissions) as AdminPermission[];
       if (typeof body?.newPass === 'string' && toEnDigitsLocal(body.newPass).trim().length >= 4) {
