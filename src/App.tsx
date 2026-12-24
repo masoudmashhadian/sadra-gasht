@@ -65,7 +65,7 @@ function computeAllowedAdminTabs(session: AdminSessionInfo | null): AdminTab[] |
 
 function readWorkspaceFromHash(): AppWorkspace {
   if (typeof window === 'undefined') return 'pilgrim';
-  return window.location.hash.replace(/^#/, '').startsWith('/admin') ? 'admin' : 'pilgrim';
+  return window.location.pathname.endsWith('/admin.html') || window.location.hash.replace(/^#/, '').startsWith('/admin') ? 'admin' : 'pilgrim';
 }
 
 export default function App() {
@@ -76,7 +76,11 @@ export default function App() {
   const setWorkspace = useCallback((next: AppWorkspace) => {
     setWorkspaceState(next);
     if (typeof window !== 'undefined') {
-      window.location.hash = next === 'admin' ? '#/admin' : '#/';
+      if (window.location.pathname.endsWith('/admin.html')) {
+        window.location.hash = next === 'admin' ? '#/admin' : '#/';
+      } else {
+        window.location.hash = next === 'admin' ? '#/admin' : '#/';
+      }
     }
   }, []);
 
