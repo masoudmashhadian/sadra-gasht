@@ -5,9 +5,8 @@
   "description": "پنل مدیریت صدرا گشت گیتی",
   "start_url": "/sadra-gasht/admin.html#/admin",
   "scope": "/sadra-gasht/",
-  "display": "fullscreen",
+  "display": "standalone",
   "display_override": [
-    "fullscreen",
     "standalone"
   ],
   "orientation": "portrait",
