@@ -343,10 +343,20 @@ export function HomeDashboard({
         <PWAInstallButton />
       </div>
       {announcements.length > 0 && (() => { const item = announcements[announcementIndex % announcements.length]; return (
-        <section dir="rtl" aria-live="polite" className="rounded-2xl border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/30 p-4 sm:p-5 space-y-2">
-          <div className="flex items-center gap-2 text-teal-800 dark:text-teal-200"><Megaphone className="w-5 h-5"/><h2 className="font-black text-sm sm:text-base">اطلاعیه‌های صدرا گشت</h2><span className="mr-auto text-[10px] text-teal-700 dark:text-teal-300">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span></div>
-          <div key={item.id} className="min-h-[72px] rounded-xl bg-white dark:bg-slate-900 border border-teal-100 dark:border-teal-900 p-3 animate-in fade-in duration-300"><h3 className="font-black text-sm mb-1">{item.title}</h3><p className="text-xs sm:text-sm leading-7 text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{item.message}</p></div>
-          {announcements.length > 1 && <div className="flex justify-center gap-1.5">{announcements.map((a,i)=><button key={a.id} type="button" aria-label={`اطلاعیه ${i+1}`} onClick={()=>setAnnouncementIndex(i)} className={`h-1.5 rounded-full transition-all ${i===announcementIndex ? 'w-6 bg-teal-700' : 'w-1.5 bg-teal-300 dark:bg-teal-800'}`} />)}</div>}
+        <section dir="rtl" aria-live="polite" className="rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5">
+          <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
+            <Megaphone className="w-4 h-4 shrink-0" />
+            <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
+            <span className="mr-auto text-[10px] font-bold tabular-nums">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span>
+          </div>
+          <article key={item.id} className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-3 space-y-1.5 animate-in fade-in duration-300">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <strong className="font-black text-slate-900 dark:text-slate-100">{item.title}</strong>
+              <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tabular-nums">{toFaDigits(new Date(item.createdAt).toLocaleDateString('fa-IR'))}</span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{item.message}</p>
+          </article>
+          {announcements.length > 1 && <div className="flex justify-center gap-1.5 pt-0.5">{announcements.map((a,i)=><button key={a.id} type="button" aria-label={`اطلاعیه ${i+1}`} onClick={()=>setAnnouncementIndex(i)} className={`h-1.5 rounded-full transition-all ${i===announcementIndex ? 'w-6 bg-emerald-700' : 'w-1.5 bg-emerald-300 dark:bg-emerald-800'}`} />)}</div>}
         </section>
       ); })()}
       {/* Top Hero Row: Next Prayer + Dual Clocks + Trip Countdown */}
