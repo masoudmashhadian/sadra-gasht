@@ -683,6 +683,7 @@ export function AdminWorkspace({
         </div>
 
         <div className="flex items-center gap-2">
+          <PWAInstallButton variant="compact" appName="Admin" />
           <button
             type="button"
             onClick={() => loadDashboard()}
