@@ -152,17 +152,6 @@ export function AppShell({
           </div>
         </div>
 
-        {/* Subtle contextual link instead of side-by-side mode switcher */}
-        {workspace === 'admin' ? (
-          <button
-            type="button"
-            onClick={() => onWorkspaceChange('pilgrim')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
-          >
-            بازگشت به صفحه زائر
-          </button>
-        ) : null}
-
         <div className="flex items-center gap-1.5 shrink-0">
           <PWAInstallButton
             variant="compact"
