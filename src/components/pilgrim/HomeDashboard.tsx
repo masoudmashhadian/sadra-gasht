@@ -20,6 +20,7 @@ import {
   CalendarClock,
   Megaphone,
   X,
+  Download,
 } from 'lucide-react';
 import {
   DAILY_LEVELS,
@@ -41,6 +42,7 @@ import {
 } from '@/src/utils/prayerTimes';
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
+import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 
 interface HomeDashboardProps {
   hotelInfo: HotelCardInfo;
@@ -337,6 +339,9 @@ export function HomeDashboard({
 
   return (
     <div className="space-y-5">
+      <div className="flex justify-center" dir="rtl">
+        <PWAInstallButton />
+      </div>
       {(() => {
         const hasAnnouncements = announcements.length > 0;
         const item = hasAnnouncements ? announcements[announcementIndex % announcements.length] : null;
