@@ -39,11 +39,11 @@ export function PWAInstallButton() {
       <button
         type="button"
         onClick={handleTrigger}
-        aria-label="نصب برنامه صدرا روی صفحه اصلی"
+        aria-label="نصب اپلیکیشن"
         className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-teal-700 text-white text-sm font-black shadow-md hover:bg-teal-800 transition"
       >
         <Download className="w-5 h-5 shrink-0" />
-        <span>نصب اپ روی صفحه اصلی</span>
+        <span>نصب اپلیکیشن</span>
       </button>
 
       {showGuide && (
