@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Download, Smartphone, Share, PlusSquare, X } from 'lucide-react';
 import { usePWAInstall } from '@/src/hooks/usePWAInstall';
 
+const appBase = import.meta.env.BASE_URL;
+
 interface PWAInstallButtonProps {
   variant?: 'compact' | 'banner';
 }
@@ -28,7 +30,7 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
         <div className="rounded-2xl border border-teal-200 dark:border-teal-900/70 bg-gradient-to-l from-teal-50 via-white to-amber-50/40 dark:from-teal-950/40 dark:via-slate-900 dark:to-slate-900 p-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <img
-              src="/pwa-192x192.png"
+              src={`${appBase}pwa-192x192.png`}
               alt="نشان همیار سفر صدرا"
               className="w-11 h-11 rounded-xl shrink-0 border border-slate-200 dark:border-slate-700"
             />
@@ -54,10 +56,10 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
         <button
           type="button"
           onClick={handleTrigger}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 text-[11px] font-extrabold hover:bg-teal-100 dark:hover:bg-teal-900/60 transition"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-800 dark:text-teal-200 text-[11px] font-extrabold hover:bg-teal-100 dark:hover:bg-teal-900/60 transition"
         >
-          <Smartphone className="w-3.5 h-3.5 shrink-0" />
-          <span className="hidden sm:inline">نصب اپ</span>
+          <Download className="w-3.5 h-3.5 shrink-0" />
+          <span>نصب برنامه</span>
         </button>
       )}
 
