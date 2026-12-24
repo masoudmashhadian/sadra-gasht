@@ -79,9 +79,9 @@ export function PilgrimDossierView({
     }
 
     const normDate = departureDate.trim() ? normalizeJalaliDate(departureDate) : '';
-    if (departureDate.trim() && !normDate) {
+    if (!normDate) {
       setStatusTone('err');
-      setStatusMessage('فرمت تاریخ اعزام باید به شکل ۱۴۰۴/۰۲/۱۵ باشد.');
+      setStatusMessage('برای مشاهده پرونده شخصی، تاریخ اعزام را هم وارد کنید.');
       return;
     }
 
