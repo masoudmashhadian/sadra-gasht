@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, X, Share, MoreVertical, Smartphone, CheckCircle2, LoaderCircle } from 'lucide-react';
+import { Download, X, Share, MoreVertical, Smartphone, LoaderCircle } from 'lucide-react';
 import { usePWAInstall } from '@/src/hooks/usePWAInstall';
 
 interface PWAInstallButtonProps { variant?: 'compact' | 'banner' }
@@ -10,7 +10,11 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
   const isAndroid = /Android/i.test(navigator.userAgent);
 
   const handleInstall = async () => {
-    if (isInstalled || isInstalling) return;
+    if (isInstalling) return;
+    if (isInstalled) {
+      setShowHelp(true);
+      return;
+    }
     if (isInstallable) {
       const accepted = await install();
       if (!accepted) setShowHelp(true);
@@ -28,15 +32,15 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
       <button
         type="button"
         onClick={handleInstall}
-        disabled={isInstalled || isInstalling}
-        aria-label={isInstalled ? 'اپلیکیشن نصب شده است' : 'نصب اپلیکیشن'}
+        disabled={isInstalling}
+        aria-label="نصب اپلیکیشن"
         aria-live="polite"
         className={buttonClass}
       >
-        {isInstalled ? <CheckCircle2 className="w-5 h-5 shrink-0" /> :
-          isInstalling ? <LoaderCircle className="w-5 h-5 shrink-0 animate-spin" /> :
-          <Download className="w-5 h-5 shrink-0" />}
-        <span>{isInstalled ? 'نصب شد' : isInstalling ? 'در حال نصب…' : 'نصب اپلیکیشن'}</span>
+        {isInstalling
+          ? <LoaderCircle className="w-5 h-5 shrink-0 animate-spin" />
+          : <Download className="w-5 h-5 shrink-0" />}
+        <span>{isInstalling ? 'در حال نصب…' : 'نصب اپلیکیشن'}</span>
       </button>
 
       {showHelp && (
@@ -50,7 +54,12 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
               <button type="button" onClick={() => setShowHelp(false)} aria-label="بستن" className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><X className="w-5 h-5" /></button>
             </div>
 
-            {isIOS ? (
+            {isInstalled ? (
+              <div className="text-sm leading-7">
+                <p className="font-bold text-teal-700 dark:text-teal-300">این برنامه روی دستگاه شما نصب شده است.</p>
+                <p>برای استفاده، آیکون «همیار سفر با صدرا گشت» را از صفحه اصلی گوشی باز کنید.</p>
+              </div>
+            ) : isIOS ? (
               <div className="space-y-3 text-sm leading-7">
                 <p className="font-bold text-teal-700 dark:text-teal-300">نصب روی آیفون و آیپد</p>
                 <ol className="list-decimal pr-5 space-y-2">
@@ -63,16 +72,12 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
             ) : isAndroid ? (
               <div className="space-y-3 text-sm leading-7">
                 <p className="font-bold text-teal-700 dark:text-teal-300">نصب روی اندروید</p>
-                {isInstallable ? (
-                  <p>دکمه نصب را دوباره بزنید تا پنجره رسمی نصب مرورگر باز شود و سپس «نصب» را تأیید کنید.</p>
-                ) : (
-                  <ol className="list-decimal pr-5 space-y-2">
-                    <li>صفحه را در <b>Google Chrome</b> باز کنید.</li>
-                    <li>منوی سه‌نقطه <MoreVertical className="inline w-4 h-4 align-middle" /> را بزنید.</li>
-                    <li><b>Install app</b> یا «نصب برنامه» را انتخاب کنید؛ اگر نبود «Add to Home screen» را بزنید.</li>
-                    <li>در پیام مرورگر، «Install» یا «نصب» را تأیید کنید.</li>
-                  </ol>
-                )}
+                <ol className="list-decimal pr-5 space-y-2">
+                  <li>صفحه را در <b>Google Chrome</b> باز کنید.</li>
+                  <li>منوی سه‌نقطه <MoreVertical className="inline w-4 h-4 align-middle" /> را بزنید.</li>
+                  <li><b>Install app</b> یا «نصب برنامه» را انتخاب کنید؛ اگر نبود «Add to Home screen» را بزنید.</li>
+                  <li>در پیام مرورگر، «Install» یا «نصب» را تأیید کنید.</li>
+                </ol>
                 <p className="text-xs text-slate-500 dark:text-slate-400">اگر صفحه داخل بله یا برنامه دیگری باز شده، نشانی را در Chrome باز کنید.</p>
               </div>
             ) : (
