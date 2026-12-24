@@ -42,6 +42,7 @@ import {
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
+import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 
 interface HomeDashboardProps {
   hotelInfo: HotelCardInfo;
