@@ -128,7 +128,9 @@ export function HomeDashboard({
   });
 
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
-  const [callCenterOpen, setCallCenterOpen] = useState(false);
+  const [callCenterOpen, setCallCenterOpen] = useState(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('callInvite') === '1'
+  );
   const [dailyReminder, setDailyReminder] = useState<DailyReminderPrefs>(() =>
     safeReadStorage<DailyReminderPrefs>('sadra_daily_reminder', {
       enabled: false,
