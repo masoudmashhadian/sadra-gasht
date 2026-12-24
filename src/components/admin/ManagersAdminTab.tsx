@@ -32,7 +32,6 @@ interface ManagersAdminTabProps {
   }) => Promise<boolean>;
   onCreateManager: (payload: {
     groupNumber: string;
-    allowAllGroups: boolean;
     username: string;
     nationalCode?: string;
     fullName: string;
@@ -48,7 +47,6 @@ interface ManagersAdminTabProps {
       newPass?: string;
       permissions?: AdminPermission[];
       groupNumber?: string;
-      allowAllGroups?: boolean;
     }
   ) => Promise<boolean>;
   onDeleteManager: (id: string) => Promise<void>;
@@ -72,7 +70,6 @@ export function ManagersAdminTab({
   const [confirmSuperPass, setConfirmSuperPass] = useState('');
 
   // Create Guide / Manager Form
-  const [allowAllGroups, setAllowAllGroups] = useState(false);
   const [groupNumber, setGroupNumber] = useState('');
   const [fullName, setFullName] = useState('');
   const [loginId, setLoginId] = useState('');
@@ -90,7 +87,6 @@ export function ManagersAdminTab({
   const [editPermsId, setEditPermsId] = useState<string>('');
   const [draftPerms, setDraftPerms] = useState<AdminPermission[]>([]);
   const [draftGroup, setDraftGroup] = useState('');
-  const [draftAllGroups, setDraftAllGroups] = useState(false);
 
   const toggleCreatePerm = (perm: AdminPermission) => {
     setPermissions((prev) =>
@@ -133,8 +129,8 @@ export function ManagersAdminTab({
   const handleAdd = async () => {
     const cleanGroup = toEnDigits(groupNumber).trim();
     const cleanId = toEnDigits(loginId).trim().toLowerCase().replace(/\s+/g, '');
-    if (!allowAllGroups && !cleanGroup) {
-      onToast('شماره گروه تحت پوشش را وارد کنید یا دسترسی همه گروه‌ها را فعال نمایید.', 'warn');
+    if (!cleanGroup || cleanGroup === '*') {
+      onToast('شماره گروه مشخص مدیر راهنما را وارد کنید.', 'warn');
       return;
     }
     if (!fullName.trim() || cleanId.length < 3) {
@@ -151,20 +147,16 @@ export function ManagersAdminTab({
     }
     const maybeDigits = cleanId.replace(/\D/g, '');
     const ok = await onCreateManager({
-      groupNumber: allowAllGroups ? '*' : cleanGroup,
-      allowAllGroups,
+      groupNumber: cleanGroup,
       username: cleanId,
       nationalCode: maybeDigits.length === 10 ? maybeDigits : undefined,
       fullName: fullName.trim(),
       mobile: mobile.trim(),
-      caravanTitle:
-        caravanTitle.trim() ||
-        (allowAllGroups ? 'مدیر عملیات همه گروه‌ها' : `کاروان گروه ${cleanGroup}`),
+      caravanTitle: caravanTitle.trim() || `کاروان گروه ${cleanGroup}`,
       passcode: passcode.trim(),
       permissions,
     });
     if (ok) {
-      setAllowAllGroups(false);
       setGroupNumber('');
       setFullName('');
       setLoginId('');
@@ -200,13 +192,12 @@ export function ManagersAdminTab({
         ? m.permissions
         : [...DEFAULT_GUIDE_PERMISSIONS]
     );
-    setDraftAllGroups(m.groupNumber === '*');
     setDraftGroup(m.groupNumber === '*' ? '' : m.groupNumber);
   };
 
   const handleSavePerms = async (id: string) => {
-    if (!draftAllGroups && !toEnDigits(draftGroup).trim()) {
-      onToast('شماره گروه را وارد کنید یا تیک همه گروه‌ها را بزنید.', 'warn');
+    if (!toEnDigits(draftGroup).trim() || toEnDigits(draftGroup).trim() === '*') {
+      onToast('شماره گروه مشخص را وارد کنید.', 'warn');
       return;
     }
     if (!draftPerms.length) {
@@ -215,8 +206,7 @@ export function ManagersAdminTab({
     }
     const ok = await onUpdateManager(id, {
       permissions: draftPerms,
-      allowAllGroups: draftAllGroups,
-      groupNumber: draftAllGroups ? '*' : toEnDigits(draftGroup).trim(),
+      groupNumber: toEnDigits(draftGroup).trim(),
     });
     if (ok) {
       setEditPermsId('');
@@ -298,24 +288,13 @@ export function ManagersAdminTab({
           </p>
 
           <div className="space-y-2">
-            <label className="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={allowAllGroups}
-                onChange={(e) => setAllowAllGroups(e.target.checked)}
-                className="rounded accent-teal-700 w-4 h-4"
-              />
-              <span>دسترسی به همه گروه‌های اعزام (بدون محدودیت شماره گروه)</span>
-            </label>
-
             <div className="grid grid-cols-2 gap-2">
               <input
                 dir="ltr"
-                disabled={allowAllGroups}
-                value={allowAllGroups ? 'ALL' : groupNumber}
+                value={groupNumber}
                 onChange={(e) => setGroupNumber(e.target.value)}
                 placeholder="شماره گروه (مثلاً 401) *"
-                className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono-num text-center disabled:opacity-50"
+                className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono-num text-center"
               />
               <input
                 value={caravanTitle}
@@ -521,24 +500,14 @@ export function ManagersAdminTab({
                     {editPermsId === m.id && (
                       <div className="rounded-xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-3 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={draftAllGroups}
-                              onChange={(e) => setDraftAllGroups(e.target.checked)}
-                              className="rounded accent-teal-700 w-4 h-4"
-                            />
-                            <span>دسترسی به همه گروه‌ها</span>
-                          </label>
-                          {!draftAllGroups && (
-                            <input
-                              dir="ltr"
-                              value={draftGroup}
-                              onChange={(e) => setDraftGroup(e.target.value)}
-                              placeholder="شماره گروه"
-                              className="w-28 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono-num text-center"
-                            />
-                          )}
+                          <label className="text-xs font-bold">گروه اختصاص‌یافته</label>
+                          <input
+                            dir="ltr"
+                            value={draftGroup}
+                            onChange={(e) => setDraftGroup(e.target.value)}
+                            placeholder="شماره گروه"
+                            className="w-28 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono-num text-center"
+                          />
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
