@@ -40,7 +40,6 @@ import {
   playSoftAdhanChime,
 } from '@/src/utils/prayerTimes';
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
-import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
 
 interface HomeDashboardProps {
@@ -331,9 +330,6 @@ export function HomeDashboard({
 
   return (
     <div className="space-y-5">
-      {/* PWA Install Prompt Banner on Mobile/Browser (auto-hides once installed) */}
-      <PWAInstallButton variant="banner" />
-
       {/* Top Hero Row: Next Prayer + Dual Clocks + Trip Countdown */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <section className="lg:col-span-7 rounded-2xl border border-teal-800/20 bg-gradient-to-bl from-teal-900 via-teal-800 to-slate-900 text-white p-5 flex flex-col justify-between gap-4">
