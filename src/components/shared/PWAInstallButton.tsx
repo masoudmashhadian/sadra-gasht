@@ -1,18 +1,16 @@
 import { useState } from 'react';
-import { Download, X, Share, MoreVertical, Smartphone } from 'lucide-react';
+import { Download, X, Share, MoreVertical, Smartphone, CheckCircle2, LoaderCircle } from 'lucide-react';
 import { usePWAInstall } from '@/src/hooks/usePWAInstall';
 
 interface PWAInstallButtonProps { variant?: 'compact' | 'banner' }
 
 export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps) {
-  const { isInstallable, isInstalled, install, isIOS } = usePWAInstall();
+  const { isInstallable, isInstalled, isInstalling, install, isIOS } = usePWAInstall();
   const [showHelp, setShowHelp] = useState(false);
-
-  if (isInstalled) return null;
-
   const isAndroid = /Android/i.test(navigator.userAgent);
 
   const handleInstall = async () => {
+    if (isInstalled || isInstalling) return;
     if (isInstallable) {
       const accepted = await install();
       if (!accepted) setShowHelp(true);
@@ -21,16 +19,24 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
     setShowHelp(true);
   };
 
+  const buttonClass = variant === 'compact'
+    ? 'inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] sm:text-xs font-black shadow-sm hover:bg-teal-800 active:scale-[.99] transition whitespace-nowrap disabled:opacity-90'
+    : 'w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-teal-700 text-white text-sm font-black shadow-md hover:bg-teal-800 active:scale-[.99] transition disabled:opacity-90';
+
   return (
     <>
       <button
         type="button"
         onClick={handleInstall}
-        aria-label="نصب اپلیکیشن"
-        className={variant === "compact" ? "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-teal-700 text-white text-[11px] sm:text-xs font-black shadow-sm hover:bg-teal-800 active:scale-[.99] transition whitespace-nowrap" : "w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-teal-700 text-white text-sm font-black shadow-md hover:bg-teal-800 active:scale-[.99] transition"}
+        disabled={isInstalled || isInstalling}
+        aria-label={isInstalled ? 'اپلیکیشن نصب شده است' : 'نصب اپلیکیشن'}
+        aria-live="polite"
+        className={buttonClass}
       >
-        <Download className="w-5 h-5 shrink-0" />
-        <span>نصب اپلیکیشن</span>
+        {isInstalled ? <CheckCircle2 className="w-5 h-5 shrink-0" /> :
+          isInstalling ? <LoaderCircle className="w-5 h-5 shrink-0 animate-spin" /> :
+          <Download className="w-5 h-5 shrink-0" />}
+        <span>{isInstalled ? 'نصب شد' : isInstalling ? 'در حال نصب…' : 'نصب اپلیکیشن'}</span>
       </button>
 
       {showHelp && (
@@ -46,30 +52,32 @@ export function PWAInstallButton({ variant = 'compact' }: PWAInstallButtonProps)
 
             {isIOS ? (
               <div className="space-y-3 text-sm leading-7">
-                <p className="font-bold text-teal-700 dark:text-teal-300">برای آیفون و آیپد (در مرورگر Safari)</p>
+                <p className="font-bold text-teal-700 dark:text-teal-300">نصب روی آیفون و آیپد</p>
                 <ol className="list-decimal pr-5 space-y-2">
-                  <li>صفحه را در مرورگر <b>Safari</b> باز کنید.</li>
-                  <li>دکمه <b>اشتراک‌گذاری</b> <Share className="inline w-4 h-4 align-middle" /> را بزنید.</li>
-                  <li>گزینه <b>Add to Home Screen</b> یا «افزودن به صفحهٔ اصلی» را انتخاب کنید.</li>
+                  <li>این صفحه را در مرورگر <b>Safari</b> باز کنید.</li>
+                  <li>دکمه <b>Share</b> یا «اشتراک‌گذاری» را بزنید.</li>
+                  <li><b>Add to Home Screen</b> یا «افزودن به صفحهٔ اصلی» را انتخاب کنید.</li>
                   <li>بالا روی <b>Add</b> یا «افزودن» بزنید.</li>
                 </ol>
-                <p className="text-xs text-slate-500 dark:text-slate-400">در مرورگرهای دیگر آیفون، ابتدا همین نشانی را در Safari باز کنید.</p>
               </div>
             ) : isAndroid ? (
               <div className="space-y-3 text-sm leading-7">
-                <p className="font-bold text-teal-700 dark:text-teal-300">برای اندروید</p>
-                <ol className="list-decimal pr-5 space-y-2">
-                  <li>این صفحه را در <b>Google Chrome</b> باز کنید.</li>
-                  <li>منوی سه‌نقطه <MoreVertical className="inline w-4 h-4 align-middle" /> بالای صفحه را بزنید.</li>
-                  <li>گزینه <b>Install app</b> یا «نصب برنامه» را انتخاب کنید. اگر این گزینه نبود، <b>Add to Home screen</b> یا «افزودن به صفحهٔ اصلی» را بزنید.</li>
-                  <li>در پیام تأیید، <b>Install</b> یا «نصب» را انتخاب کنید.</li>
-                </ol>
-                <p className="text-xs text-slate-500 dark:text-slate-400">اگر صفحه داخل بله یا برنامهٔ دیگری باز شده، نشانی را کپی کنید و مستقیم در Chrome باز کنید.</p>
+                <p className="font-bold text-teal-700 dark:text-teal-300">نصب روی اندروید</p>
+                {isInstallable ? (
+                  <p>دکمه نصب را دوباره بزنید تا پنجره رسمی نصب مرورگر باز شود و سپس «نصب» را تأیید کنید.</p>
+                ) : (
+                  <ol className="list-decimal pr-5 space-y-2">
+                    <li>صفحه را در <b>Google Chrome</b> باز کنید.</li>
+                    <li>منوی سه‌نقطه <MoreVertical className="inline w-4 h-4 align-middle" /> را بزنید.</li>
+                    <li><b>Install app</b> یا «نصب برنامه» را انتخاب کنید؛ اگر نبود «Add to Home screen» را بزنید.</li>
+                    <li>در پیام مرورگر، «Install» یا «نصب» را تأیید کنید.</li>
+                  </ol>
+                )}
+                <p className="text-xs text-slate-500 dark:text-slate-400">اگر صفحه داخل بله یا برنامه دیگری باز شده، نشانی را در Chrome باز کنید.</p>
               </div>
             ) : (
               <div className="text-sm leading-7 space-y-2">
-                <p>برای نصب، این نشانی را در مرورگر اصلی گوشی باز کنید و از منوی مرورگر گزینهٔ «نصب برنامه» یا «افزودن به صفحهٔ اصلی» را انتخاب کنید.</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">در آیفون از Safari و در اندروید از Chrome استفاده کنید.</p>
+                <p>صفحه را در مرورگر اصلی دستگاه باز کنید و از منوی مرورگر گزینه «نصب برنامه» یا «افزودن به صفحه اصلی» را انتخاب کنید.</p>
               </div>
             )}
 
