@@ -3,7 +3,7 @@ import {
   ArrowRight, Phone, Video, Mic, MicOff, Volume2, VolumeX, PhoneOff,
   ShieldCheck, VideoOff, Users, UserRound, Plus, Search, Clock3,
   PhoneIncoming, PhoneOutgoing, PhoneMissed, ContactRound, Wifi,
-  Signal, X, Smartphone, Headphones, Info, CircleHelp,
+  Signal, X, Smartphone, Headphones, Info, CircleHelp, Pencil, Trash2,
 } from 'lucide-react';
 
 type CallMode = 'voice' | 'video';
@@ -31,6 +31,7 @@ export function CallCenterPreview({ open, onClose }: Props) {
   const [camera, setCamera] = useState(true);
   const [query, setQuery] = useState('');
   const [showAdd, setShowAdd] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const [newRelation, setNewRelation] = useState('مادر');
   const [newPhone, setNewPhone] = useState('');
@@ -112,12 +113,44 @@ export function CallCenterPreview({ open, onClose }: Props) {
     try { await navigator.clipboard.writeText(inviteLink); setNotice('لینک دعوت کپی شد.'); }
     catch { window.prompt('لینک دعوت را کپی کنید:', inviteLink); }
   };
+  const resetContactForm = () => {
+    setNewName('');
+    setNewRelation('مادر');
+    setNewPhone('');
+    setEditingId(null);
+    setShowAdd(false);
+  };
   const addContact = () => {
     const name = newName.trim();
     const phone = newPhone.replace(/[^0-9+]/g, '');
     if (!name || phone.length < 8) { setNotice('نام و شماره تلفن معتبر را وارد کنید.'); return; }
+    if (editingId) {
+      setContacts(old => old.map(c => c.id === editingId
+        ? { ...c, name, relation: newRelation, phone, initials: name.slice(0, 1) }
+        : c
+      ));
+      resetContactForm();
+      setNotice('اطلاعات مخاطب ویرایش و ذخیره شد.');
+      return;
+    }
     setContacts(old => [{ id: crypto.randomUUID(), name, relation: newRelation, phone, initials: name.slice(0, 1) }, ...old]);
-    setNewName(''); setNewPhone(''); setShowAdd(false); setNotice('مخاطب روی همین دستگاه ذخیره شد. تأیید شماره و همگام‌سازی حساب هنوز به سرویس مرکزی نیاز دارد.');
+    resetContactForm();
+    setNotice('مخاطب روی همین دستگاه ذخیره شد. تأیید شماره و همگام‌سازی حساب هنوز به سرویس مرکزی نیاز دارد.');
+  };
+  const editContact = (person: Contact) => {
+    setNewName(person.name);
+    setNewRelation(person.relation);
+    setNewPhone(person.phone);
+    setEditingId(person.id);
+    setShowAdd(true);
+    setNotice('');
+  };
+  const deleteContact = (person: Contact) => {
+    if (!window.confirm('مخاطب «' + person.name + '» حذف شود؟')) return;
+    setContacts(old => old.filter(c => c.id !== person.id));
+    if (editingId === person.id) resetContactForm();
+    if (selected?.id === person.id) setSelected(null);
+    setNotice('مخاطب حذف شد.');
   };
 
   const header = (
@@ -192,22 +225,22 @@ export function CallCenterPreview({ open, onClose }: Props) {
               {screen === 'contacts' && <>
                 <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
                   <div><h3 className="font-black text-lg">خانواده من</h3><p className="text-xs text-slate-500 mt-1">می‌توانی چندین شماره از اعضای خانواده را جداگانه ثبت کنی؛ هر مخاطب با نام، نسبت و شماره خودش نمایش داده می‌شود.</p></div>
-                  <button onClick={() => setShowAdd(v => !v)} className="rounded-2xl bg-teal-700 text-white px-5 py-3 font-bold text-sm flex items-center justify-center gap-2"><Plus className="w-4 h-4"/> افزودن مخاطب</button>
+                  <button onClick={() => { if (showAdd) resetContactForm(); else { setEditingId(null); setNewName(''); setNewRelation('مادر'); setNewPhone(''); setShowAdd(true); } }} className="rounded-2xl bg-teal-700 text-white px-5 py-3 font-bold text-sm flex items-center justify-center gap-2"><Plus className="w-4 h-4"/> افزودن مخاطب</button>
                 </div>
                 {showAdd && <div className="rounded-3xl bg-[#111d2b] border border-slate-700 p-4 sm:p-5 space-y-3">
-                  <h4 className="font-black">ثبت عضو خانواده</h4><p className="text-xs text-slate-400">برای ثبت نفر بعدی دوباره «افزودن مخاطب» را بزن؛ محدودیتی برای دو یا سه شماره وجود ندارد.</p>
+                  <h4 className="font-black">{editingId ? 'ویرایش مخاطب' : 'ثبت عضو خانواده'}</h4><p className="text-xs text-slate-400">برای ثبت نفر بعدی دوباره «افزودن مخاطب» را بزن؛ محدودیتی برای دو یا سه شماره وجود ندارد.</p>
                   <div className="grid sm:grid-cols-2 gap-3">
                     <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="نام و نام خانوادگی" className="w-full rounded-xl border border-slate-700 dark:border-slate-700 bg-transparent px-4 py-3 outline-none"/>
                     <select value={newRelation} onChange={e => setNewRelation(e.target.value)} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3"><option>مادر</option><option>پدر</option><option>همسر</option><option>خواهر</option><option>برادر</option><option>فرزند</option><option>سایر</option></select>
                     <input value={newPhone} onChange={e => setNewPhone(e.target.value)} inputMode="tel" placeholder="شماره موبایل با پیش‌شماره" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-3 outline-none sm:col-span-2"/>
                   </div>
-                  <div className="flex gap-2"><button onClick={addContact} className="rounded-xl bg-teal-700 text-white px-5 py-3 text-sm font-bold">ذخیره مخاطب</button><button onClick={() => setShowAdd(false)} className="rounded-xl bg-[#1b2b3d] px-5 py-3 text-sm">انصراف</button></div>
+                  <div className="flex gap-2"><button onClick={addContact} className="rounded-xl bg-teal-700 text-white px-5 py-3 text-sm font-bold">{editingId ? 'ذخیره ویرایش' : 'ذخیره مخاطب'}</button><button onClick={resetContactForm} className="rounded-xl bg-[#1b2b3d] px-5 py-3 text-sm">انصراف</button></div>
                 </div>}
                 <div className="relative"><Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="جست‌وجوی نام یا شماره" className="w-full rounded-2xl bg-[#111d2b] border border-slate-200 dark:border-slate-800 pr-11 pl-4 py-4 outline-none"/></div>
                 {visibleContacts.length ? <div className="grid sm:grid-cols-2 gap-3">{visibleContacts.map(person => <article key={person.id} className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3">
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-cyan-800 text-white grid place-items-center text-2xl font-black shrink-0">{person.initials}</div>
                   <div className="flex-1 min-w-0"><div className="font-black">{person.name}</div><div className="text-xs text-slate-500 mt-1">{person.relation} · {person.phone}</div><div className="text-[10px] text-amber-600 mt-2">تأیید شماره انجام نشده</div></div>
-                  <div className="flex gap-2"><button onClick={() => startCall(person, 'voice')} title="تماس صوتی" className="w-11 h-11 rounded-full bg-emerald-100 text-emerald-800 grid place-items-center"><Phone className="w-5 h-5"/></button><button onClick={() => startCall(person, 'video')} title="تماس تصویری" className="w-11 h-11 rounded-full bg-sky-100 text-sky-800 grid place-items-center"><Video className="w-5 h-5"/></button></div>
+                  <div className="flex flex-col gap-2"><div className="flex gap-2"><button onClick={() => startCall(person, 'voice')} title="تماس صوتی" aria-label="تماس صوتی" className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-800 grid place-items-center"><Phone className="w-5 h-5"/></button><button onClick={() => startCall(person, 'video')} title="تماس تصویری" aria-label="تماس تصویری" className="w-10 h-10 rounded-full bg-sky-100 text-sky-800 grid place-items-center"><Video className="w-5 h-5"/></button></div><div className="flex gap-2"><button onClick={() => editContact(person)} title="ویرایش مخاطب" aria-label="ویرایش مخاطب" className="flex-1 rounded-xl border border-sky-200 text-sky-700 dark:text-sky-300 py-2 text-xs font-bold flex items-center justify-center gap-1"><Pencil className="w-3.5 h-3.5"/> ویرایش</button><button onClick={() => deleteContact(person)} title="حذف مخاطب" aria-label="حذف مخاطب" className="flex-1 rounded-xl border border-rose-200 text-rose-700 dark:text-rose-300 py-2 text-xs font-bold flex items-center justify-center gap-1"><Trash2 className="w-3.5 h-3.5"/> حذف</button></div></div>
                 </article>)}</div> : <div className="rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-10 text-center"><ContactRound className="w-10 h-10 mx-auto text-slate-400"/><div className="font-bold mt-3">هنوز مخاطبی ثبت نشده</div><p className="text-xs text-slate-500 mt-2">با دکمهٔ افزودن مخاطب، پدر، مادر یا سایر اعضای خانواده را وارد کن.</p></div>}
               </>}
 
