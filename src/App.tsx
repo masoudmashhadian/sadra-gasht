@@ -218,7 +218,7 @@ export default function App() {
             const msg = `وقت ${trig.label} به افق ${city.shortName} فرا رسید.`;
             showToast(msg, 'info');
             if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification('یادآور اوقات شرعی · صدرا همسفر', { body: msg });
+              new Notification('یادآور اوقات شرعی · همیار سفر با صدرا گشت', { body: msg });
             }
           }
         }
@@ -237,7 +237,7 @@ export default function App() {
           const msg = 'یادآور روزانه: وقت قرائت ذکر امروز و بررسی اعمال زیارتی است.';
           showToast(msg, 'ok');
           if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('همراه روزانه زائر · صدرا همسفر', { body: msg });
+            new Notification('همراه روزانه زائر · همیار سفر با صدرا گشت', { body: msg });
           }
         }
       }
