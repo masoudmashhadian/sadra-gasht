@@ -1,0 +1,27 @@
+{
+  "name": "تماس با خانواده | صدرا گشت",
+  "short_name": "تماس صدرا",
+  "lang": "fa",
+  "dir": "rtl",
+  "id": "/sadra-gasht/contact-demo/",
+  "start_url": "/sadra-gasht/contact-demo/index.html",
+  "scope": "/sadra-gasht/contact-demo/",
+  "display": "standalone",
+  "background_color": "#f2f6f8",
+  "theme_color": "#102c45",
+  "description": "پیش‌نمایش تماس خصوصی زائر و خانواده",
+  "icons": [
+    {
+      "src": "../pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
