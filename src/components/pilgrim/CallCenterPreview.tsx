@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 
 type CallMode = 'voice' | 'video';
-type Screen = 'contacts' | 'dialer' | 'history' | 'active' | 'incoming';
+type Screen = 'contacts' | 'dialer' | 'history' | 'active' | 'incoming' | 'invite';
 type Contact = { id: string; name: string; relation: string; phone: string; initials: string; };
 interface Props { open: boolean; onClose: () => void; }
 
@@ -36,6 +36,19 @@ export function CallCenterPreview({ open, onClose }: Props) {
   const [newPhone, setNewPhone] = useState('');
   const [notice, setNotice] = useState('');
   const [permission, setPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
+  const [callerName, setCallerName] = useState('زائر صدرا گشت گیتی');
+  const [inviteLink, setInviteLink] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('callInvite') === '1') {
+      const caller = params.get('caller') || 'زائر صدرا گشت گیتی';
+      const callMode = params.get('mode') === 'video' ? 'video' : 'voice';
+      setSelected({ id: 'invite', name: caller, relation: 'زائر در کشور عراق', phone: '', initials: caller.slice(0, 1) || 'ز' });
+      setMode(callMode);
+      setScreen('incoming');
+    }
+  }, []);
 
   useEffect(() => {
     if (screen !== 'active') return;
@@ -77,8 +90,27 @@ export function CallCenterPreview({ open, onClose }: Props) {
     setSelected(person);
     setMode(callMode);
     setSeconds(0);
-    await requestMedia(callMode === 'video');
-    setScreen('active');
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('callInvite', '1');
+    url.searchParams.set('caller', callerName.trim() || 'زائر صدرا گشت گیتی');
+    url.searchParams.set('mode', callMode);
+    setInviteLink(url.toString());
+    setScreen('invite');
+  };
+  const shareInvite = async () => {
+    const who = callerName.trim() || 'زائر صدرا گشت گیتی';
+    const message = 'درخواست تماس از سوی ' + who + '\n\nاین زائر هم‌اکنون در کشور عراق حضور دارد و درخواست تماس ' + (mode === 'video' ? 'تصویری' : 'صوتی') + ' با شما را ثبت کرده است. برای مشاهده و پاسخ، لینک زیر را باز کنید:\n' + inviteLink + '\n\nمرکز ارتباط زائران صدرا گشت گیتی';
+    try {
+      if (navigator.share) await navigator.share({ title: 'درخواست تماس صدرا گشت گیتی', text: message, url: inviteLink });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(message); setNotice('متن دعوت و لینک کپی شد؛ آن را در پیام‌رسان دلخواه ارسال کنید.'); }
+      else window.prompt('متن دعوت را کپی کنید:', message);
+    } catch { setNotice('ارسال لغو شد؛ می‌توانید لینک را کپی و دستی ارسال کنید.'); }
+  };
+  const copyInvite = async () => {
+    try { await navigator.clipboard.writeText(inviteLink); setNotice('لینک دعوت کپی شد.'); }
+    catch { window.prompt('لینک دعوت را کپی کنید:', inviteLink); }
   };
   const addContact = () => {
     const name = newName.trim();
@@ -167,6 +199,19 @@ export function CallCenterPreview({ open, onClose }: Props) {
                 </article>)}</div> : <div className="rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-10 text-center"><ContactRound className="w-10 h-10 mx-auto text-slate-400"/><div className="font-bold mt-3">هنوز مخاطبی ثبت نشده</div><p className="text-xs text-slate-500 mt-2">با دکمهٔ افزودن مخاطب، پدر، مادر یا سایر اعضای خانواده را وارد کن.</p></div>}
               </>}
 
+              {screen === 'invite' && <div className="rounded-3xl bg-[#111d2b] border border-slate-700 p-5 sm:p-7 space-y-4">
+                <div><h3 className="text-lg font-black">ساخت لینک دعوت تماس</h3><p className="text-xs text-slate-300 mt-2 leading-6">نام تماس‌گیرنده را وارد کنید و لینک را در پیام‌رسان برای مخاطب بفرستید.</p></div>
+                <label className="block text-sm font-bold">نام تماس‌گیرنده</label>
+                <input value={callerName} onChange={e => setCallerName(e.target.value)} className="w-full rounded-xl border border-slate-600 bg-[#0b1724] px-4 py-3 text-white outline-none" placeholder="نام زائر یا تماس‌گیرنده"/>
+                <div className="rounded-2xl bg-[#0b1724] p-4 text-sm leading-7 text-slate-200">با سلام و احترام؛ <b>{callerName || 'زائر صدرا گشت گیتی'}</b> که در حال حاضر در کشور عراق حضور دارد، درخواست تماس {mode === 'video' ? 'تصویری' : 'صوتی'} با شما را ثبت کرده است. برای مشاهده و پاسخ به درخواست، لینک زیر را باز کنید.</div>
+                <div className="rounded-xl border border-slate-600 bg-black/20 p-3 text-xs break-all text-teal-200" dir="ltr">{inviteLink}</div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button onClick={shareInvite} className="rounded-xl bg-teal-700 py-3 font-black text-sm flex items-center justify-center gap-2"><Smartphone className="w-4 h-4"/> ارسال با پیام‌رسان</button>
+                  <button onClick={copyInvite} className="rounded-xl border border-teal-500 text-teal-200 py-3 font-bold text-sm">کپی لینک</button>
+                </div>
+                <p className="text-[11px] text-amber-200 leading-6">فعلاً ارسال از طریق اشتراک‌گذاری گوشی انجام می‌شود؛ پلن پیامکی بعداً به همین بخش متصل خواهد شد. این لینک صفحهٔ دعوت را نمایش می‌دهد و هنوز تماس زنده برقرار نمی‌کند.</p>
+                <button onClick={() => setScreen('contacts')} className="w-full rounded-xl bg-[#26384b] py-3 text-sm">بازگشت به مخاطبان</button>
+              </div>}
               {screen === 'history' && <div className="rounded-3xl bg-white dark:bg-slate-900 p-8 text-center border border-slate-200 dark:border-slate-800"><Clock3 className="w-10 h-10 mx-auto text-slate-400"/><h3 className="font-black mt-3">تاریخچه تماس‌ها</h3><p className="text-sm text-slate-500 mt-2">پس از راه‌اندازی سرویس تماس، تماس‌های ورودی و خروجی اینجا ثبت می‌شوند.</p></div>}
               {screen === 'dialer' && <div className="rounded-3xl bg-white dark:bg-slate-900 p-6 border border-slate-200 dark:border-slate-800 max-w-md mx-auto"><h3 className="font-black text-center">شماره‌گیر</h3><input value={newPhone} onChange={e => setNewPhone(e.target.value)} inputMode="tel" placeholder="شماره مقصد ایران" className="w-full text-center text-xl tracking-wider rounded-2xl border border-slate-200 dark:border-slate-700 bg-transparent px-4 py-4 mt-4"/><button onClick={() => setNotice('تماس با شماره‌گیری مستقیم پس از اتصال سرویس مرکزی فعال می‌شود.')} className="w-full rounded-2xl bg-emerald-600 text-white py-4 font-black mt-4 flex items-center justify-center gap-2"><Phone className="w-5 h-5"/> تماس</button></div>}
               <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900 p-4 flex gap-3 text-xs leading-6 text-sky-900 dark:text-sky-100"><Info className="w-5 h-5 shrink-0 mt-0.5"/> این نسخه، صفحهٔ کامل مدیریت مخاطب و رابط تماس را دارد؛ تماس واقعی بین دو گوشی هنوز فعال نیست و برای آن باید سرور سیگنالینگ، توکن امن و سرویس WebRTC متصل شود. ذخیرهٔ فعلی مخاطبان فقط محلی است.</div>
