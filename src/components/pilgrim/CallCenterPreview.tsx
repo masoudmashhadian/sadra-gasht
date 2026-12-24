@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight, Phone, Video, Mic, MicOff, Volume2, VolumeX,
-  PhoneOff, ShieldCheck, VideoOff, Users, UserRound, MoreVertical,
+  PhoneOff, ShieldCheck, VideoOff, Users, UserRound,
 } from 'lucide-react';
 
 type CallMode = 'voice' | 'video';
