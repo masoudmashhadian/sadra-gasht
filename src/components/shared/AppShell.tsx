@@ -275,7 +275,7 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation Bar (5 clean destinations) */}
       {showNav && (
-      <nav className={`no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 grid ${workspace === 'pilgrim' ? 'grid-cols-7' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1 pb-[env(safe-area-inset-bottom)]`}>
+      <nav className={`sadra-bottom-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4.25rem+env(safe-area-inset-bottom))] grid ${workspace === 'pilgrim' ? 'grid-cols-7' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-700/80 px-1 pb-[env(safe-area-inset-bottom)]`}>
         {workspace === 'pilgrim' ? (
           <>
             {(
@@ -316,8 +316,9 @@ export function AppShell({
               style={{ order: 4 }}
               className={`relative -mt-5 mx-auto flex flex-col items-center justify-center gap-0.5 text-[10px] font-black ${pilgrimTab === 'registration' ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}`}
             >
-              <span className="w-11 h-11 rounded-full bg-emerald-700 text-white border-[3px] border-white dark:border-slate-900 shadow-lg grid place-items-center">
+              <span className="sadra-nav-float relative w-12 h-12 rounded-[1.15rem] bg-gradient-to-br from-emerald-500 via-teal-700 to-teal-800 text-white border-[3px] border-white dark:border-slate-900 shadow-[0_8px_22px_rgba(13,148,136,0.35)] grid place-items-center">
                 <CalendarCheck className="w-5 h-5" />
+                <span className="sadra-nav-spark" aria-hidden="true" />
               </span>
               <span>ثبت نام</span>
             </button>
@@ -331,7 +332,7 @@ export function AppShell({
               style={{ order: 6 }}
               className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-teal-700 dark:text-teal-300"
             >
-              <AudioLines className="w-6 h-6" />
+              <span className="sadra-voice-orbit grid place-items-center w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-950/60"><AudioLines className="w-5 h-5" /></span>
               <span>دستیار</span>
             </button>
             <button
