@@ -1,8 +1,7 @@
-import { useState, type FormEvent } from 'react';
-import { addDaysToJalali, getTodayJalali, jalaaliMonthLength, jalaliDaysBetween, normalizeJalaliDate, parseJalaliInput, toFaDigits, toGregorian } from '@/src/utils/jalali';
-import { CalendarDays, MapPin, Plane, Search, ShieldCheck } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
+import { addDaysToJalali, getTodayJalali, jalaaliMonthLength, jalaliDaysBetween, normalizeJalaliDate, parseJalaliInput, toFaDigits, toGregorian, JALALI_MONTHS } from '@/src/utils/jalali';
+import { CalendarDays, MapPin, Plane, Search, ShieldCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 
-const SHRINE_IMAGE = 'https://commons.wikimedia.org/wiki/Special:FilePath/Imam_Husayn_Shrine_(karbala).jpg';
 const PROVINCES = ['آذربایجان شرقی','آذربایجان غربی','اردبیل','اصفهان','البرز','ایلام','بوشهر','تهران','چهارمحال و بختیاری','خراسان جنوبی','خراسان رضوی','خراسان شمالی','خوزستان','زنجان','سمنان','سیستان و بلوچستان','فارس','قزوین','قم','کردستان','کرمان','کرمانشاه','کهگیلویه و بویراحمد','گلستان','گیلان','لرستان','مازندران','مرکزی','هرمزگان','همدان','یزد'];
 
 function jalaliToIso(value: string): string {
@@ -12,12 +11,59 @@ function jalaliToIso(value: string): string {
   return `${g.gy}-${String(g.gm).padStart(2, '0')}-${String(g.gd).padStart(2, '0')}`;
 }
 
+function JalaliDatePicker({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const parsed = parseJalaliInput(value) || getTodayJalali();
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState({ jy: parsed.jy, jm: parsed.jm });
+  const firstGregorian = toGregorian(view.jy, view.jm, 1);
+  const firstWeekday = (new Date(Date.UTC(firstGregorian.gy, firstGregorian.gm - 1, firstGregorian.gd)).getUTCDay() + 1) % 7;
+  const days = jalaaliMonthLength(view.jy, view.jm);
+  const cells = Array.from({ length: Math.ceil((firstWeekday + days) / 7) * 7 }, (_, i) => {
+    const day = i - firstWeekday + 1;
+    return day > 0 && day <= days ? day : null;
+  });
+  const shiftMonth = (delta: number) => {
+    const date = new Date(Date.UTC(view.jy, view.jm - 1 + delta, 1));
+    setView({ jy: date.getUTCFullYear(), jm: date.getUTCMonth() + 1 });
+  };
+  return (
+    <div className="relative space-y-1.5 text-xs font-bold">
+      <span>{label}</span>
+      <button type="button" onClick={() => setOpen(!open)} className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm flex items-center justify-between">
+        <span className="flex items-center gap-2"><CalendarDays className="w-4 h-4 text-emerald-700" />{toFaDigits(value.replaceAll('/', ' / '))}</span>
+        <ChevronLeft className="w-4 h-4 text-slate-400" />
+      </button>
+      {open && <div className="absolute z-30 top-full mt-2 right-0 w-full min-w-[270px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 shadow-xl" dir="rtl">
+        <div className="flex items-center justify-between mb-3">
+          <button type="button" aria-label="ماه بعد" onClick={() => shiftMonth(1)} className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 grid place-items-center"><ChevronRight className="w-4 h-4" /></button>
+          <strong className="text-sm">{JALALI_MONTHS[view.jm - 1]} {toFaDigits(view.jy)}</strong>
+          <button type="button" aria-label="ماه قبل" onClick={() => shiftMonth(-1)} className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 grid place-items-center"><ChevronLeft className="w-4 h-4" /></button>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-500 mb-1">{['ش','ی','د','س','چ','پ','ج'].map((d) => <span key={d} className="py-1">{d}</span>)}</div>
+        <div className="grid grid-cols-7 gap-1">
+          {cells.map((day, i) => {
+            const selected = day !== null && value === `${view.jy}/${String(view.jm).padStart(2,'0')}/${String(day).padStart(2,'0')}`;
+            return <button key={i} type="button" disabled={day === null} onClick={() => { if (day) { onChange(`${view.jy}/${String(view.jm).padStart(2,'0')}/${String(day).padStart(2,'0')}`); setOpen(false); } }} className={`h-9 rounded-lg text-xs font-bold disabled:opacity-0 ${selected ? 'bg-emerald-700 text-white' : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/50'}`}>{day ? toFaDigits(day) : ''}</button>;
+          })}
+        </div>
+        <button type="button" onClick={() => { onChange(getTodayJalali().formatted); const t=getTodayJalali(); setView({jy:t.jy,jm:t.jm}); setOpen(false); }} className="mt-2 w-full py-2 rounded-lg text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40">امروز</button>
+      </div>}
+    </div>
+  );
+}
+
 export function RegistrationView() {
   const [province, setProvince] = useState('تهران');
   const [fromDate, setFromDate] = useState(() => getTodayJalali().formatted);
   const [toDate, setToDate] = useState(() => addDaysToJalali(getTodayJalali().formatted, 3));
   const [mode, setMode] = useState<'air' | 'ground'>('air');
   const [dateError, setDateError] = useState('');
+  const [showNearby, setShowNearby] = useState(false);
+
+  const makeUrl = (from: string, to: string) => {
+    const params = new URLSearchParams({ origin: province, from, to, mode, go: '1' });
+    return `https://sadra724.ir/atabat/?${params.toString()}`;
+  };
 
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -26,7 +72,7 @@ export function RegistrationView() {
     const fromIso = jalaliToIso(from);
     const toIso = jalaliToIso(to);
     if (!province || !fromIso || !toIso) {
-      setDateError('تاریخ شروع و پایان را به‌صورت شمسی معتبر وارد کنید؛ نمونه: ۱۴۰۵/۱۰/۰۵');
+      setDateError('لطفاً تاریخ‌های معتبر را از تقویم شمسی انتخاب کنید.');
       return;
     }
     const diff = jalaliDaysBetween(from, to);
@@ -35,27 +81,26 @@ export function RegistrationView() {
       return;
     }
     setDateError('');
-    const params = new URLSearchParams({
-      origin: province,
-      from: fromIso,
-      to: toIso,
-      mode,
-      go: '1',
-    });
-    // The sample URL supplied by the user confirms these public search parameter names.
-    window.open(`https://sadra724.ir/atabat/?${params.toString()}`, '_blank', 'noopener,noreferrer');
+    window.open(makeUrl(fromIso, toIso), '_blank', 'noopener,noreferrer');
+    setShowNearby(true);
+  };
+
+  const searchNearby = () => {
+    const from = jalaliToIso(normalizeJalaliDate(fromDate));
+    const nearbyEnd = jalaliToIso(addDaysToJalali(fromDate, 30));
+    if (from && nearbyEnd) window.open(makeUrl(from, nearbyEnd), '_blank', 'noopener,noreferrer');
   };
 
   return (
     <div dir="rtl" className="mx-auto w-full max-w-3xl space-y-5">
-      <section className="overflow-hidden rounded-3xl border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-slate-900 shadow-sm">
-        <div className="relative">
-          <img src={SHRINE_IMAGE} alt="حرم مطهر امام حسین علیه‌السلام" className="w-full aspect-[16/8] object-cover" />
+      <section className="overflow-visible rounded-3xl border border-emerald-200 dark:border-emerald-900 bg-white dark:bg-slate-900 shadow-sm">
+        <div className="relative overflow-hidden rounded-t-3xl">
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Karbala.j.jpg/1280px-Karbala.j.jpg" alt="حرم مطهر امام حسین علیه‌السلام در کربلا" className="w-full aspect-[16/8] object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent" />
           <div className="absolute right-4 bottom-4 left-4 text-white">
             <div className="text-xs font-bold text-emerald-100">صدرا گشت گیتی</div>
             <h2 className="mt-1 text-xl sm:text-2xl font-black">ثبت‌نام سفر عتبات</h2>
-            <p className="mt-1 text-xs text-white/85">جستجوی سفرهای سایت صدرا با مشخصات انتخابی شما</p>
+            <p className="mt-1 text-xs text-white/85">جستجوی سفرهای واقعی سایت صدرا</p>
           </div>
         </div>
         <div className="p-4 sm:p-6 space-y-4">
@@ -73,20 +118,8 @@ export function RegistrationView() {
                 </select>
               </span>
             </label>
-            <label className="block space-y-1.5 text-xs font-bold">
-              از تاریخ (شمسی)
-              <span className="relative block">
-                <CalendarDays className="absolute right-3 top-3.5 w-4 h-4 text-slate-400" />
-                <input required inputMode="numeric" dir="ltr" value={fromDate} onChange={(e) => setFromDate(e.target.value)} placeholder="۱۴۰۵/۱۰/۰۵" className="w-full h-11 pr-9 pl-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-center" />
-              </span>
-            </label>
-            <label className="block space-y-1.5 text-xs font-bold">
-              تا تاریخ (شمسی)
-              <span className="relative block">
-                <CalendarDays className="absolute right-3 top-3.5 w-4 h-4 text-slate-400" />
-                <input required inputMode="numeric" dir="ltr" value={toDate} onChange={(e) => setToDate(e.target.value)} placeholder="۱۴۰۵/۱۰/۰۸" className="w-full h-11 pr-9 pl-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-center" />
-              </span>
-            </label>
+            <JalaliDatePicker label="از تاریخ اعزام (شمسی)" value={fromDate} onChange={setFromDate} />
+            <JalaliDatePicker label="تا تاریخ (شمسی)" value={toDate} onChange={setToDate} />
             <label className="block space-y-1.5 text-xs font-bold sm:col-span-2">
               شیوه سفر
               <select required value={mode} onChange={(e) => setMode(e.target.value as 'air' | 'ground')} className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm">
@@ -99,12 +132,16 @@ export function RegistrationView() {
               <Search className="w-4 h-4" /> جستجوی سفر در سایت صدرا
             </button>
           </form>
-          <p className="text-[11px] leading-5 text-slate-500">پس از جستجو، فهرست سفرهای موجود و گزینه ثبت‌نام را در سایت رسمی صدرا مشاهده و ادامه می‌دهید.</p>
+          {showNearby && <div className="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/20 p-3 space-y-2">
+            <p className="text-xs leading-6 text-slate-700 dark:text-slate-200">اگر در بازه انتخابی سفری پیدا نشد، تاریخ‌های نزدیک را هم در سامانه رسمی بررسی کن:</p>
+            <button type="button" onClick={searchNearby} className="w-full h-10 rounded-lg bg-amber-600 text-white text-xs font-black">بررسی اعزام‌های ۳۰ روز آینده</button>
+          </div>}
+          <p className="text-[11px] leading-5 text-slate-500">نتایج و ظرفیت‌های واقعی از سایت صدرا دریافت می‌شوند؛ ثبت نهایی در همان سامانه رسمی انجام می‌شود.</p>
         </div>
       </section>
       <div className="flex items-start gap-2 rounded-xl bg-slate-100 dark:bg-slate-900 p-3 text-[11px] leading-6 text-slate-500 dark:text-slate-400">
         <ShieldCheck className="w-4 h-4 shrink-0 mt-1 text-emerald-700" />
-        تاریخ‌ها در برنامه شمسی انتخاب می‌شوند و هنگام ارسال جستجو به قالب میلادی مورد انتظار سایت تبدیل می‌شوند. ثبت نهایی در سامانه رسمی صدرا انجام می‌شود.
+        تقویم برنامه کاملاً شمسی است و تاریخ‌ها هنگام جستجو به قالب میلادی مورد انتظار سایت تبدیل می‌شوند. تا زمانی که سایت امکان خواندن خودکار نتایج را ارائه نکند، برنامه ظرفیت یا تاریخ اعزام ساختگی نمایش نمی‌دهد.
       </div>
     </div>
   );
