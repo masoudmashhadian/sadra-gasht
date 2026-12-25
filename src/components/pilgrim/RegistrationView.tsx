@@ -18,10 +18,9 @@ function JalaliDatePicker({ label, value, onChange }: { label: string; value: st
   const firstGregorian = toGregorian(view.jy, view.jm, 1);
   const firstWeekday = (new Date(Date.UTC(firstGregorian.gy, firstGregorian.gm - 1, firstGregorian.gd)).getUTCDay() + 1) % 7;
   const days = jalaaliMonthLength(view.jy, view.jm);
-  const cells = Array.from({ length: Math.ceil((firstWeekday + days) / 7) * 7 }, (_, i) => {
-    const day = i - firstWeekday + 1;
-    return day > 0 && day <= days ? day : null;
-  });
+  // Use explicit grid coordinates instead of relying on browser RTL auto-placement.
+  // Saturday is always the rightmost column; Friday is always the leftmost.
+  const calendarDays = Array.from({ length: days }, (_, i) => i + 1);
   const shiftMonth = (delta: number) => {
     const totalMonths = view.jy * 12 + (view.jm - 1) + delta;
     const jy = Math.floor(totalMonths / 12);
@@ -41,11 +40,12 @@ function JalaliDatePicker({ label, value, onChange }: { label: string; value: st
           <strong className="text-sm">{JALALI_MONTHS[view.jm - 1]} {toFaDigits(view.jy)}</strong>
           <button type="button" aria-label="ماه بعد" title="ماه بعد" onClick={() => shiftMonth(1)} className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 grid place-items-center"><ChevronLeft className="w-4 h-4" /></button>
         </div>
-        <div dir="rtl" className="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-500 mb-1">{['ش','ی','د','س','چ','پ','ج'].map((d) => <span key={d} className="py-1">{d}</span>)}</div>
-        <div dir="rtl" className="grid grid-cols-7 gap-1">
-          {cells.map((day, i) => {
-            const selected = day !== null && value === `${view.jy}/${String(view.jm).padStart(2,'0')}/${String(day).padStart(2,'0')}`;
-            return <button key={i} type="button" disabled={day === null} onClick={() => { if (day) { onChange(`${view.jy}/${String(view.jm).padStart(2,'0')}/${String(day).padStart(2,'0')}`); setOpen(false); } }} className={`h-9 rounded-lg text-xs font-bold disabled:opacity-0 ${selected ? 'bg-emerald-700 text-white' : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/50'}`}>{day ? toFaDigits(day) : ''}</button>;
+        <div dir="ltr" className="grid grid-cols-7 gap-1 text-center text-[10px] text-slate-500 mb-1" style={{ direction: 'ltr' }}>{['ج','پ','چ','س','د','ی','ش'].map((d) => <span key={d} className="py-1">{d}</span>)}</div>
+        <div dir="ltr" className="grid grid-cols-7 gap-1" style={{ direction: 'ltr' }}>
+          {calendarDays.map((day) => {
+            const offset = firstWeekday + day - 1;
+            const selected = value === `${view.jy}/${String(view.jm).padStart(2,'0')}/${String(day).padStart(2,'0')}`;
+            return <button key={day} type="button" style={{ gridColumn: 7 - (offset % 7), gridRow: Math.floor(offset / 7) + 1 }} onClick={() => { onChange(`${view.jy}/${String(view.jm).padStart(2,'0')}/${String(day).padStart(2,'0')}`); setOpen(false); }} className={`h-9 rounded-lg text-xs font-bold ${selected ? 'bg-emerald-700 text-white' : 'hover:bg-emerald-50 dark:hover:bg-emerald-950/50'}`}>{toFaDigits(day)}</button>;
           })}
         </div>
         <button type="button" onClick={() => { onChange(getTodayJalali().formatted); const t=getTodayJalali(); setView({jy:t.jy,jm:t.jm}); setOpen(false); }} className="mt-2 w-full py-2 rounded-lg text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40">امروز</button>
