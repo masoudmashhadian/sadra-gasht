@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plane, CalendarDays, Users, Search, ArrowLeftRight, Info, ChevronDown, ChevronRight, ChevronLeft, MapPin, X, Check } from 'lucide-react';
-import { d2j, jalaaliMonthLength, JALALI_MONTHS, toFaDigits, toGregorian, toJalaali } from '@/src/utils/jalali';
+import { jalaaliMonthLength, JALALI_MONTHS, toFaDigits, toGregorian, toJalaali } from '@/src/utils/jalali';
 
 const AIRPORTS = [
   { province: 'آذربایجان شرقی', city: 'تبریز', name: 'فرودگاه بین‌المللی شهید مدنی تبریز' },
