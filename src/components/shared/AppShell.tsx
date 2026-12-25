@@ -277,14 +277,13 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation Bar (5 clean destinations) */}
       {showNav && (
-      <nav className={`sadra-bottom-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4.25rem+env(safe-area-inset-bottom))] grid ${workspace === 'pilgrim' ? 'grid-cols-6' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-700/80 px-1 pb-[env(safe-area-inset-bottom)]`}>
+      <nav className={`sadra-bottom-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4.25rem+env(safe-area-inset-bottom))] grid ${workspace === 'pilgrim' ? 'grid-cols-5' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-700/80 px-1 pb-[env(safe-area-inset-bottom)]`}>
         {workspace === 'pilgrim' ? (
           <>
             {(
               [
                 { id: 'home', label: 'خانه', icon: Home },
                 { id: 'moments', label: 'لحظه‌ها', icon: Heart },
-                { id: 'iraq', label: 'اعمال', icon: BookOpen },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -297,12 +296,12 @@ export function AppShell({
                     onPilgrimTabChange(item.id);
                     setMoreOpen(false);
                   }}
-                  style={{ order: item.id === 'home' ? 1 : item.id === 'moments' ? 2 : 3 }}
+                  style={{ order: item.id === 'home' ? 1 : 2 }}
                   className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
                     active ? 'text-teal-700 dark:text-teal-300' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
+                  <span className={`sadra-nav-item-icon ${item.id === 'moments' ? 'sadra-nav-moments' : 'sadra-nav-home'} ${active ? 'is-active' : ''}`}><Icon className="w-5 h-5" /></span>
                   <span>{item.label}</span>
                 </button>
               );
@@ -314,7 +313,7 @@ export function AppShell({
                 setMoreOpen(false);
               }}
               aria-label="سفر"
-              style={{ order: 4 }}
+              style={{ order: 3 }}
               className={`relative -mt-5 mx-auto flex flex-col items-center justify-center gap-0.5 text-[10px] font-black ${pilgrimTab === 'registration' ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}`}
             >
               <span className="sadra-nav-float relative w-12 h-12 rounded-[1.15rem] bg-gradient-to-br from-emerald-500 via-teal-700 to-teal-800 text-white border-[3px] border-white dark:border-slate-900 shadow-[0_8px_22px_rgba(13,148,136,0.35)] grid place-items-center">
@@ -330,7 +329,7 @@ export function AppShell({
                 window.dispatchEvent(new CustomEvent('sadra-start-voice'));
               }}
               aria-label="دستیار صوتی؛ فرمان بدهید"
-              style={{ order: 7 }}
+              style={{ order: 4 }}
               className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-teal-700 dark:text-teal-300"
             >
               <span className="sadra-voice-orbit grid place-items-center w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-950/60"><AudioLines className="w-5 h-5" /></span>
@@ -339,14 +338,14 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
-              style={{ order: 8 }}
+              style={{ order: 5 }}
               className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-                moreOpen || ['pilgrim', 'maps', 'flights', 'translate', 'fx', 'guides', 'sos'].includes(pilgrimTab)
+                moreOpen || ['pilgrim', 'iraq', 'maps', 'flights', 'translate', 'fx', 'guides', 'sos'].includes(pilgrimTab)
                   ? 'text-teal-700 dark:text-teal-300'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Grid2x2 className="w-5 h-5" />
+              <span className={`sadra-nav-item-icon sadra-nav-tools ${moreOpen ? 'is-active' : ''}`}><Grid2x2 className="w-5 h-5" /></span>
               <span>ابزارها</span>
             </button>
           </>
@@ -415,7 +414,7 @@ export function AppShell({
             <div className="grid grid-cols-2 gap-2">
               {workspace === 'pilgrim' ? (
                 <>
-                  {PILGRIM_NAV.filter((n) => n.group === 'tools' || n.id === 'pilgrim').map((item) => {
+                  {PILGRIM_NAV.filter((n) => n.group === 'tools' || n.id === 'pilgrim' || n.id === 'iraq').map((item) => {
                     const Icon = item.icon;
                     return (
                       <button
