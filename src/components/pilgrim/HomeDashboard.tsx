@@ -311,6 +311,16 @@ export function HomeDashboard({
     );
   };
 
+  useEffect(() => {
+    const onVoiceTasbih = (event: Event) => {
+      const mode = (event as CustomEvent<'salawat' | 'zahra'>).detail;
+      if (mode !== 'salawat' && mode !== 'zahra') return;
+      setTasbihMode(mode);
+      window.setTimeout(() => document.getElementById('sadra-tasbih-counter')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    };
+    window.addEventListener('sadra-voice-tasbih', onVoiceTasbih);
+    return () => window.removeEventListener('sadra-voice-tasbih', onVoiceTasbih);
+  }, []);
   const bumpTasbih = () => {
     navigator.vibrate?.(10);
     if (tasbihMode === 'salawat') {
@@ -811,7 +821,7 @@ export function HomeDashboard({
 
       {/* Bottom Row: Tasbih (Salawat + Hazrat Zahra) + Caravan Guide + Travel Kit & Support */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <section className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5">
+        <section id="sadra-tasbih-counter" className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold">
               <button
