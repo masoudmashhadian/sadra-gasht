@@ -5,6 +5,7 @@ export type AppWorkspace = 'pilgrim' | 'admin';
 export type PilgrimTab =
   | 'home'
   | 'registration'
+  | 'moments'
   | 'pilgrim'
   | 'iraq'
   | 'maps'

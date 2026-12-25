@@ -21,6 +21,7 @@ import {
   Grid2x2,
   AudioLines,
   CalendarCheck,
+  Heart,
   X,
 } from 'lucide-react';
 import { AdminTab, AppWorkspace, PilgrimTab, ThemeMode } from '@/src/types/app';
@@ -46,7 +47,8 @@ interface AppShellProps {
 
 const PILGRIM_NAV: { id: PilgrimTab; label: string; icon: typeof Home; group: 'primary' | 'tools' }[] = [
   { id: 'home', label: 'خانه', icon: Home, group: 'primary' },
-  { id: 'registration', label: 'ثبت‌نام سفر', icon: CalendarCheck, group: 'primary' },
+  { id: 'registration', label: 'سفر', icon: CalendarCheck, group: 'primary' },
+  { id: 'moments', label: 'لحظه‌ها با صدرا گشت', icon: Heart, group: 'primary' },
   { id: 'pilgrim', label: 'پرونده و بیمه من', icon: FileBadge2, group: 'primary' },
   { id: 'iraq', label: 'اعمال و مفاتیح', icon: BookOpen, group: 'primary' },
   { id: 'maps', label: 'نقشه اماکن', icon: MapPin, group: 'primary' },
@@ -275,12 +277,13 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation Bar (5 clean destinations) */}
       {showNav && (
-      <nav className={`sadra-bottom-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4.25rem+env(safe-area-inset-bottom))] grid ${workspace === 'pilgrim' ? 'grid-cols-7' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-700/80 px-1 pb-[env(safe-area-inset-bottom)]`}>
+      <nav className={`sadra-bottom-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4.25rem+env(safe-area-inset-bottom))] grid ${workspace === 'pilgrim' ? 'grid-cols-8' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-700/80 px-1 pb-[env(safe-area-inset-bottom)]`}>
         {workspace === 'pilgrim' ? (
           <>
             {(
               [
                 { id: 'home', label: 'خانه', icon: Home },
+                { id: 'moments', label: 'لحظه‌ها', icon: Heart },
                 { id: 'iraq', label: 'اعمال', icon: BookOpen },
                 { id: 'maps', label: 'نقشه', icon: MapPin },
                 { id: 'flights', label: 'پرواز', icon: Plane },
@@ -296,7 +299,7 @@ export function AppShell({
                     onPilgrimTabChange(item.id);
                     setMoreOpen(false);
                   }}
-                  style={{ order: item.id === 'home' ? 1 : item.id === 'iraq' ? 2 : item.id === 'maps' ? 3 : 5 }}
+                  style={{ order: item.id === 'home' ? 1 : item.id === 'moments' ? 2 : item.id === 'iraq' ? 3 : item.id === 'maps' ? 5 : 6 }}
                   className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
                     active ? 'text-teal-700 dark:text-teal-300' : 'text-slate-500 dark:text-slate-400'
                   }`}
@@ -312,7 +315,7 @@ export function AppShell({
                 onPilgrimTabChange('registration');
                 setMoreOpen(false);
               }}
-              aria-label="ثبت‌نام سفر"
+              aria-label="سفر"
               style={{ order: 4 }}
               className={`relative -mt-5 mx-auto flex flex-col items-center justify-center gap-0.5 text-[10px] font-black ${pilgrimTab === 'registration' ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}`}
             >
@@ -320,7 +323,7 @@ export function AppShell({
                 <CalendarCheck className="w-5 h-5" />
                 <span className="sadra-nav-spark" aria-hidden="true" />
               </span>
-              <span>ثبت نام</span>
+              <span>سفر</span>
             </button>
             <button
               type="button"
@@ -329,7 +332,7 @@ export function AppShell({
                 window.dispatchEvent(new CustomEvent('sadra-start-voice'));
               }}
               aria-label="دستیار صوتی؛ فرمان بدهید"
-              style={{ order: 6 }}
+              style={{ order: 7 }}
               className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-teal-700 dark:text-teal-300"
             >
               <span className="sadra-voice-orbit grid place-items-center w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-950/60"><AudioLines className="w-5 h-5" /></span>
@@ -338,7 +341,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
-              style={{ order: 7 }}
+              style={{ order: 8 }}
               className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
                 moreOpen || ['pilgrim', 'translate', 'fx', 'guides', 'sos'].includes(pilgrimTab)
                   ? 'text-teal-700 dark:text-teal-300'
