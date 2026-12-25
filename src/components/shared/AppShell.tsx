@@ -23,6 +23,11 @@ import {
   CalendarCheck,
   Heart,
   X,
+  Globe2,
+  Bus,
+  TrainFront,
+  Hotel,
+  PlaneTakeoff,
 } from 'lucide-react';
 import { AdminTab, AppWorkspace, PilgrimTab, ThemeMode } from '@/src/types/app';
 import { getTodayJalali, JALALI_MONTHS, toFaDigits } from '@/src/utils/jalali';
@@ -88,6 +93,7 @@ export function AppShell({
     : ADMIN_NAV;
   const showNav = workspace === 'pilgrim' || adminAuthenticated;
   const [moreOpen, setMoreOpen] = useState(false);
+  const [travelOpen, setTravelOpen] = useState(false);
   const [iraqClock, setIraqClock] = useState(() => getTimeInTimeZone('Asia/Baghdad').formatted);
 
   useEffect(() => {
@@ -309,7 +315,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => {
-                onPilgrimTabChange('registration');
+                setTravelOpen(true);
                 setMoreOpen(false);
               }}
               aria-label="سفر"
@@ -388,6 +394,77 @@ export function AppShell({
             )
         )}
       </nav>
+      )}
+
+      {/* Travel Categories Sheet */}
+      {travelOpen && workspace === 'pilgrim' && (
+        <div
+          className="no-print fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setTravelOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sadra-travel-menu-title"
+            dir="rtl"
+            className="w-full max-w-xl overflow-hidden rounded-t-[2rem] sm:rounded-[2rem] border border-white/60 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-[0_24px_80px_rgba(2,6,23,0.35)] animate-in slide-in-from-bottom-6 fade-in duration-200"
+          >
+            <div className="relative overflow-hidden bg-gradient-to-br from-teal-700 via-teal-800 to-cyan-950 px-5 pt-5 pb-6 text-white">
+              <div className="absolute -left-8 -top-10 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
+              <div className="relative flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold text-teal-50">
+                    <Compass className="h-3.5 w-3.5" /> همیار سفر صدرا گشت
+                  </span>
+                  <h2 id="sadra-travel-menu-title" className="mt-3 text-xl font-black">سفر بعدی‌ات کجاست؟</h2>
+                  <p className="mt-1 text-xs text-teal-100">نوع سفر یا خدمات موردنظرت را انتخاب کن</p>
+                </div>
+                <button type="button" onClick={() => setTravelOpen(false)} aria-label="بستن منوی سفر" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/15 text-white transition hover:bg-white/25">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="pointer-events-none absolute -bottom-8 right-1/3 h-20 w-20 rounded-full border-[14px] border-white/10" />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 p-4 sm:p-5">
+              <button type="button" onClick={() => { onPilgrimTabChange('registration'); setTravelOpen(false); }} className="col-span-2 group flex items-center gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-l from-emerald-50 to-white p-3.5 text-right transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md dark:border-emerald-900/70 dark:from-emerald-950/50 dark:to-slate-800">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-800 text-white shadow-lg shadow-emerald-900/15"><Compass className="h-6 w-6" /></span>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-black text-slate-900 dark:text-white">عتبات عالیات</span><span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">اعزام‌های زیارتی و ثبت‌نام کاروان</span></span>
+                <span className="text-xs font-black text-emerald-700 dark:text-emerald-300">ورود ←</span>
+              </button>
+              <a href="https://sadra724.ir/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[92px] items-center gap-2.5 rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-sky-900/70 dark:from-sky-950/40 dark:to-slate-800">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-600 text-white"><MapPin className="h-5 w-5" /></span>
+                <span><span className="block text-xs font-black text-slate-900 dark:text-white">تورهای داخلی</span><span className="mt-1 block text-[10px] leading-4 text-slate-500 dark:text-slate-400">مشهد، کیش، قشم و همه مقصدها</span></span>
+              </a>
+              <a href="https://sadra724.ir/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[92px] items-center gap-2.5 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-violet-900/70 dark:from-violet-950/40 dark:to-slate-800">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-600 text-white"><Globe2 className="h-5 w-5" /></span>
+                <span><span className="block text-xs font-black text-slate-900 dark:text-white">تورهای خارجی</span><span className="mt-1 block text-[10px] leading-4 text-slate-500 dark:text-slate-400">مقصدهای خارجی صدرا گشت</span></span>
+              </a>
+              <a href="https://sadra724.ir/flight-domestic/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[82px] items-center gap-2.5 rounded-2xl border border-cyan-200 bg-gradient-to-br from-cyan-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-cyan-900/70 dark:from-cyan-950/40 dark:to-slate-800">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-700 text-white"><PlaneTakeoff className="h-5 w-5" /></span>
+                <span><span className="block text-xs font-black text-slate-900 dark:text-white">پرواز داخلی و خارجی</span><span className="mt-1 block text-[10px] text-slate-500 dark:text-slate-400">جست‌وجو و خرید بلیت</span></span>
+              </a>
+              <a href="https://sadra724.ir/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[82px] items-center gap-2.5 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-amber-900/70 dark:from-amber-950/40 dark:to-slate-800">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500 text-white"><TrainFront className="h-5 w-5" /></span>
+                <span><span className="block text-xs font-black text-slate-900 dark:text-white">بلیط قطار</span><span className="mt-1 block text-[10px] text-slate-500 dark:text-slate-400">مسیرهای ریلی</span></span>
+              </a>
+              <a href="https://sadra724.ir/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[82px] items-center gap-2.5 rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-orange-900/70 dark:from-orange-950/40 dark:to-slate-800">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-600 text-white"><Bus className="h-5 w-5" /></span>
+                <span><span className="block text-xs font-black text-slate-900 dark:text-white">بلیط اتوبوس</span><span className="mt-1 block text-[10px] text-slate-500 dark:text-slate-400">سفرهای بین‌شهری</span></span>
+              </a>
+              <a href="https://sadra724.ir/hotels/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[82px] items-center gap-2.5 rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-rose-900/70 dark:from-rose-950/40 dark:to-slate-800">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-600 text-white"><Hotel className="h-5 w-5" /></span>
+                <span><span className="block text-xs font-black text-slate-900 dark:text-white">هتل داخلی</span><span className="mt-1 block text-[10px] text-slate-500 dark:text-slate-400">رزرو اقامت در ایران</span></span>
+              </a>
+              <a href="https://sadra724.ir/atabat-hotels/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[82px] items-center gap-2.5 rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-teal-900/70 dark:from-teal-950/40 dark:to-slate-800">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-700 text-white"><Hotel className="h-5 w-5" /></span>
+                <span><span className="block text-xs font-black text-slate-900 dark:text-white">هتل عتبات بدون کاروان</span><span className="mt-1 block text-[10px] text-slate-500 dark:text-slate-400">فقط رزرو هتل، بدون ثبت‌نام کاروان</span></span>
+              </a>
+            </div>
+            <p className="px-5 pb-4 text-center text-[10px] text-slate-400 dark:text-slate-500">برای مشاهده فهرست کامل تورها و مسیرهای موجود، وارد سایت صدرا گشت می‌شوید.</p>
+          </section>
+        </div>
       )}
 
       {/* Mobile More Sheet */}
