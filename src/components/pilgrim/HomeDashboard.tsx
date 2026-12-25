@@ -98,10 +98,10 @@ export function HomeDashboard({
   const [announcementImageIndex, setAnnouncementImageIndex] = useState(0);
   const [shrineSlideIndex, setShrineSlideIndex] = useState(0);
   const shrineSlides = [
-    { src: 'https://alkafeel.net/news/images/main/resized/4f3ffc4d675abfa6b026682e03a6d3dd.jpg', alt: 'حرم امام حسین و حضرت عباس در کربلا' },
-    { src: 'https://www.iis.ac.uk/wp-content/uploads/2021/02/imam-ali-holy-shrine-najaf_-_copy.jpg', alt: 'حرم مطهر امیرالمؤمنین امام علی در نجف' },
-    { src: 'https://imamhussain-fm.com/public/public/uploads/88290-01112026115705696365e15c6c0.jpg', alt: 'حرم مطهر امامین کاظمین در بغداد' },
-    { src: 'https://media.arabicradio.net/original/2022/10/06/638006820563520866.jpg', alt: 'حرم مطهر امامین عسکریین در سامرا' },
+    { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Karbala.j.jpg/1280px-Karbala.j.jpg', alt: 'حرم مطهر امام حسین علیه‌السلام در کربلا' },
+    { src: 'https://alkafeel.net/news/images/main/e3213abfad3c7f348bb7225dd00226f0.jpg', alt: 'حرم مطهر حضرت ابوالفضل العباس علیه‌السلام در کربلا' },
+    { src: 'https://iraq.shafaqna.com/wp-content/uploads/2016/08/p-hps-abolfazl-al-abbas-as-shrine-0000079.jpg', alt: 'نمایی دیگر از حرم حضرت عباس علیه‌السلام' },
+    { src: 'https://alkafeel.net/news/images/main/63c2d673a4a7637722831e53aaea703c.jpg', alt: 'نمایی از گنبد و گلدسته‌های حرم حضرت عباس علیه‌السلام' },
   ];
   useEffect(() => {
     const id = window.setInterval(() => setShrineSlideIndex((i) => (i + 1) % shrineSlides.length), 4500);
