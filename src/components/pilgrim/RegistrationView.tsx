@@ -70,7 +70,7 @@ function formatVoiceDate(year: number, month: number, day: number): string {
 function parseVoiceDateRange(spoken: string): { from: string; to: string } | null {
   const text = voiceDigits(spoken).replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[،؛]/g, ' ');
   const today = getTodayJalali();
-  const slashDates = [...text.matchAll(/((?:13|14)\\d{2})\\s*[\\/-]\\s*(\\d{1,2})\\s*[\\/-]\\s*(\\d{1,2})/g)];
+  const slashDates = [...text.matchAll(/((?:13|14)\d{2})\s*[\/-]\s*(\d{1,2})\s*[\/-]\s*(\d{1,2})/g)];
   if (slashDates.length) {
     const dates = slashDates.slice(0, 2).map((match) => formatVoiceDate(Number(match[1]), Number(match[2]), Number(match[3])));
     return { from: dates[0], to: dates[1] || addDaysToJalali(dates[0], 3) };
@@ -112,6 +112,7 @@ export function RegistrationView() {
   const [toDate, setToDate] = useState(() => addDaysToJalali(getTodayJalali().formatted, 3));
   const [mode, setMode] = useState<'air' | 'ground'>('air');
   const [dateError, setDateError] = useState('');
+  const [voiceAutoSubmit, setVoiceAutoSubmit] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -127,6 +128,7 @@ export function RegistrationView() {
         setFromDate(dates.from);
         setToDate(dates.to);
         setDateError('');
+        setVoiceAutoSubmit(true);
         window.setTimeout(() => formRef.current?.requestSubmit(), 120);
       } else {
         setDateError('استان و شیوه سفر دریافت شد؛ برای جستجوی خودکار، تاریخ را هم بگویید؛ مثلاً «از ۵ دی تا ۸ دی».');
@@ -157,7 +159,13 @@ export function RegistrationView() {
       return;
     }
     setDateError('');
-    window.open(makeUrl(fromIso, toIso), '_blank', 'noopener,noreferrer');
+    const targetUrl = makeUrl(fromIso, toIso);
+    if (voiceAutoSubmit) {
+      setVoiceAutoSubmit(false);
+      window.location.assign(targetUrl);
+    } else {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
