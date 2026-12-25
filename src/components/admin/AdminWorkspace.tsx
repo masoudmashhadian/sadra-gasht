@@ -711,7 +711,7 @@ export function AdminWorkspace({
           {activeTab === 'announcements' && isSuperAdmin && (
             <section className="rounded-2xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-4 space-y-3">
               <div><h2 className="font-black text-sm">مدیریت اطلاعیه‌های عمومی</h2><p className="text-xs text-slate-500 mt-1">اطلاعیه‌های فعال برای همه زائران نمایش داده می‌شوند.</p></div>
-              <AnnouncementEditor onSave={async (title, message) => { try { const d = await authFetch('/api/admin/announcements',{method:'POST',body:JSON.stringify({title,message})}); setDashboard(p=>({...p,announcements:[d.announcement,...p.announcements]})); onToast('اطلاعیه برای همه زائران منتشر شد.','ok'); return true; } catch(e) { onToast(e instanceof Error?e.message:'خطا در ثبت اطلاعیه','warn'); return false; } }} />
+              <AnnouncementEditor onSave={async (title, message, images) => { try { const d = await authFetch('/api/admin/announcements',{method:'POST',body:JSON.stringify({title,message,images})}); setDashboard(p=>({...p,announcements:[d.announcement,...p.announcements]})); onToast('اطلاعیه تصویری برای همه زائران منتشر شد.','ok'); return true; } catch(e) { onToast(e instanceof Error?e.message:'خطا در ثبت اطلاعیه','warn'); return false; } }} />
               <div className="space-y-2">{dashboard.announcements.map(a=><div key={a.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-wrap items-start gap-2"><div className="flex-1 min-w-0"><div className="font-bold text-xs">{a.title} <span className={a.active?'text-emerald-600':'text-slate-400'}>· {a.active?'فعال':'غیرفعال'}</span></div><p className="text-xs text-slate-500 mt-1 whitespace-pre-wrap">{a.message}</p></div><button type="button" onClick={async()=>{try{const d=await authFetch('/api/admin/announcements/'+encodeURIComponent(a.id),{method:'PATCH',body:JSON.stringify({active:!a.active})});setDashboard(p=>({...p,announcements:d.announcements||p.announcements}));onToast('وضعیت اطلاعیه تغییر کرد.','ok');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border text-[11px] font-bold">{a.active?'غیرفعال‌کردن':'فعال‌کردن'}</button><button type="button" onClick={async()=>{if(!window.confirm('این اطلاعیه حذف شود؟'))return;try{await authFetch('/api/admin/announcements/'+encodeURIComponent(a.id),{method:'DELETE'});setDashboard(p=>({...p,announcements:p.announcements.filter(x=>x.id!==a.id)}));onToast('اطلاعیه حذف شد.');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-bold">حذف</button></div>)}</div>
             </section>
           )}
@@ -987,11 +987,57 @@ export function AdminWorkspace({
 }
 
 
-function AnnouncementEditor({ onSave }: { onSave: (title: string, message: string) => Promise<boolean> }) {
-  const [title,setTitle]=useState(''); const [message,setMessage]=useState(''); const [saving,setSaving]=useState(false);
-  return <form className="space-y-2" onSubmit={async(e)=>{e.preventDefault();if(!title.trim()||!message.trim()||saving)return;setSaving(true);const ok=await onSave(title.trim(),message.trim());setSaving(false);if(ok){setTitle('');setMessage('');}}}>
+function AnnouncementEditor({ onSave }: { onSave: (title: string, message: string, images: string[]) => Promise<boolean> }) {
+  const [title,setTitle]=useState('');
+  const [message,setMessage]=useState('');
+  const [images,setImages]=useState<string[]>([]);
+  const [saving,setSaving]=useState(false);
+  const [imageError,setImageError]=useState('');
+  const compressImage = (file: File) => new Promise<string>((resolve,reject) => {
+    if (!file.type.startsWith('image/')) { reject(new Error('فقط فایل تصویری انتخاب کنید.')); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('خواندن تصویر انجام نشد.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('تصویر قابل خواندن نیست.'));
+      img.onload = () => {
+        const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { reject(new Error('فشرده‌سازی تصویر در این دستگاه پشتیبانی نمی‌شود.')); return; }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const data = canvas.toDataURL('image/webp', 0.72);
+        if (data.length > 620000) { reject(new Error('حجم تصویر پس از فشرده‌سازی زیاد است؛ عکس دیگری انتخاب کنید.')); return; }
+        resolve(data);
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+  const chooseImages = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setImageError('');
+    const selected = Array.from(files).slice(0, Math.max(0, 6 - images.length));
+    if (selected.length < files.length) setImageError('حداکثر ۶ عکس برای هر اطلاعیه می‌توانید انتخاب کنید.');
+    try {
+      const encoded = await Promise.all(selected.map(compressImage));
+      setImages(current => [...current, ...encoded].slice(0, 6));
+    } catch (error) {
+      setImageError(error instanceof Error ? error.message : 'خطا در آماده‌سازی عکس.');
+    }
+  };
+  return <form className="space-y-2" onSubmit={async(e)=>{e.preventDefault();if(!title.trim()||!message.trim()||saving)return;setSaving(true);const ok=await onSave(title.trim(),message.trim(),images);setSaving(false);if(ok){setTitle('');setMessage('');setImages([]);setImageError('');}}}>
     <input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="عنوان اطلاعیه" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs" />
     <textarea value={message} onChange={e=>setMessage(e.target.value)} maxLength={1200} rows={3} placeholder="متن اطلاعیه برای همه زائران" className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs leading-6" />
+    <div className="rounded-xl border border-dashed border-teal-300 dark:border-teal-800 p-3 space-y-2">
+      <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">عکس‌های اسلایدی (حداکثر ۶ عکس)</label>
+      <input type="file" accept="image/*" multiple onChange={e=>{void chooseImages(e.target.files);e.currentTarget.value='';}} className="block w-full text-xs" />
+      {images.length > 0 && <div className="grid grid-cols-3 gap-2">{images.map((src,i)=><div key={i} className="relative"><img src={src} alt={`پیش‌نمایش عکس ${i+1}`} className="w-full aspect-video object-cover rounded-lg" /><button type="button" onClick={()=>setImages(current=>current.filter((_,index)=>index!==i))} className="absolute top-1 left-1 rounded-full bg-rose-600 text-white w-6 h-6">×</button></div>)}</div>}
+      <p className="text-[10px] text-slate-500">عکس‌ها به‌صورت خودکار فشرده می‌شوند و در اپ زائر هر ۴ ثانیه جابه‌جا می‌شوند.</p>
+      {imageError && <p className="text-[11px] text-rose-600">{imageError}</p>}
+    </div>
     <button disabled={saving||!title.trim()||!message.trim()} className="rounded-xl bg-teal-700 text-white px-4 py-2.5 text-xs font-black disabled:opacity-50">{saving?'در حال انتشار...':'انتشار اطلاعیه برای همه زائران'}</button>
   </form>;
 }
