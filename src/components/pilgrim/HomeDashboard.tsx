@@ -290,13 +290,17 @@ export function HomeDashboard({
             </span>
             <span className="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-[11px] font-black text-white">جست‌وجو ←</span>
           </button>
-          <a href="https://sadra724.ir/" target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-gradient-to-l from-amber-50 to-white p-3.5 text-right transition hover:border-amber-400 hover:shadow-md dark:border-amber-900/70 dark:from-amber-950/40 dark:to-slate-900">
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-500 text-white shadow-md shadow-amber-900/15"><Plane className="h-5 w-5" /></span>
-              <span className="min-w-0"><span className="block text-sm font-black text-slate-900 dark:text-white">تورهای داخلی</span><span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">ورود به سایت صدرا گشت</span></span>
-            </span>
-            <span className="shrink-0 rounded-xl bg-amber-500 px-3 py-2 text-[11px] font-black text-white">مشاهده ←</span>
-          </a>
+          <div className="rounded-2xl border border-amber-200 bg-gradient-to-l from-amber-50 to-white p-3.5 text-right dark:border-amber-900/70 dark:from-amber-950/40 dark:to-slate-900">
+            <div className="mb-2 flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-500 text-white shadow-md shadow-amber-900/15"><Plane className="h-5 w-5" /></span>
+              <span><span className="block text-sm font-black text-slate-900 dark:text-white">خدمات سفر داخلی و اقامت</span><span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">انتخاب مستقیم خدمت موردنیاز</span></span>
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              <a href="https://sadra724.ir/flight-domestic/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2.5 text-xs font-extrabold text-slate-800 shadow-sm transition hover:bg-amber-100 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"><span>پروازهای داخلی</span><span>مشاهده ←</span></a>
+              <a href="https://sadra724.ir/hotels/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2.5 text-xs font-extrabold text-slate-800 shadow-sm transition hover:bg-amber-100 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"><span>هتل‌های ایران</span><span>مشاهده ←</span></a>
+              <a href="https://sadra724.ir/atabat-hotels/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2.5 text-xs font-extrabold text-slate-800 shadow-sm transition hover:bg-amber-100 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"><span>هتل‌های عتبات</span><span>مشاهده ←</span></a>
+            </div>
+          </div>
         </div>
       </section>
 
