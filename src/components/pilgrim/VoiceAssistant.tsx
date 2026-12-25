@@ -35,9 +35,10 @@ export function VoiceAssistant({ onCommand }: { onCommand: (spoken: string) => s
   const [status, setStatus] = useState('');
   const recognitionRef = useRef<PersianRecognition | null>(null);
   const introPlayedRef = useRef(false);
+  const activeRef = useRef(false);
 
   const startListening = () => {
-    if (listening) return;
+    if (activeRef.current) return;
     const Constructor = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Constructor) {
       setStatus('تشخیص گفتار فارسی در این مرورگر پشتیبانی نمی‌شود؛ لطفاً با Chrome امتحان کنید.');
@@ -69,13 +70,15 @@ export function VoiceAssistant({ onCommand }: { onCommand: (spoken: string) => s
       setStatus(message);
       window.setTimeout(() => setStatus(''), 4500);
     };
-    recognition.onend = () => setListening(false);
+    recognition.onend = () => { activeRef.current = false; setListening(false); };
     recognitionRef.current = recognition;
     try {
+      activeRef.current = true;
       setStatus('گوش می‌دهم؛ خواسته‌ات را بگو…');
       setListening(true);
       recognition.start();
     } catch {
+      activeRef.current = false;
       setListening(false);
       setStatus('میکروفون آماده نشد؛ دوباره تلاش کنید.');
       window.setTimeout(() => setStatus(''), 3500);
@@ -83,7 +86,7 @@ export function VoiceAssistant({ onCommand }: { onCommand: (spoken: string) => s
   };
 
   const startWithIntroduction = () => {
-    if (listening || speaking) return;
+    if (activeRef.current || speaking) return;
     if (introPlayedRef.current || !('speechSynthesis' in window)) {
       startListening();
       return;
@@ -97,14 +100,17 @@ export function VoiceAssistant({ onCommand }: { onCommand: (spoken: string) => s
       const voice = choosePersianVoice();
       if (voice) utterance.voice = voice;
       utterance.onstart = () => {
+        activeRef.current = true;
         setSpeaking(true);
         setStatus('دستیار صوتی در حال معرفی خودش است…');
       };
       utterance.onend = () => {
+        activeRef.current = false;
         setSpeaking(false);
         startListening();
       };
       utterance.onerror = () => {
+        activeRef.current = false;
         setSpeaking(false);
         startListening();
       };
@@ -138,7 +144,7 @@ export function VoiceAssistant({ onCommand }: { onCommand: (spoken: string) => s
       recognitionRef.current?.stop();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     };
-  });
+  }, []);
 
   return (
     <>
