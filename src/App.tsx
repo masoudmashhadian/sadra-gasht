@@ -93,6 +93,14 @@ export default function App() {
 
   const handleVoiceCommand = useCallback((spoken: string): string => {
     const command = spoken.normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200f]/g, ' ').replace(/[،؛,.!?؟]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    const registrationProvinces = ['آذربایجان شرقی','آذربایجان غربی','اردبیل','اصفهان','البرز','ایلام','بوشهر','تهران','چهارمحال و بختیاری','خراسان جنوبی','خراسان رضوی','خراسان شمالی','خوزستان','زنجان','سمنان','سیستان و بلوچستان','فارس','قزوین','قم','کردستان','کرمان','کرمانشاه','کهگیلویه و بویراحمد','گلستان','گیلان','لرستان','مازندران','مرکزی','هرمزگان','همدان','یزد'];
+    const hasProvince = registrationProvinces.some((name) => command.includes(name));
+    const hasTravelDates = /\\d/.test(command) || ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند','فردا','پس فردا'].some((word) => command.includes(word));
+    if ((command.includes('استان') && (hasProvince || hasTravelDates)) || (hasProvince && hasTravelDates) || command.includes('جستجوی سفر')) {
+      setPilgrimTab('registration');
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent('sadra-registration-voice', { detail: { spoken } })), 350);
+      return 'اطلاعات سفر را از روی صدایتان وارد می‌کنم و جستجو را انجام می‌دهم.';
+    }
     if (command.includes('چک لیست') || command.includes('چکلیست') || command.includes('وسایل ضروری')) {
       setTravelKitOpen(true);
       return 'چک‌لیست وسایل ضروری سفر را باز کردم.';
