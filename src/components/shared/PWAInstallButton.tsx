@@ -158,6 +158,12 @@ export function PWAInstallButton({ variant = 'compact', appName = 'همیار س
             type="button"
             onClick={() => {
               setNotice('');
+              // On supported Android browsers, request installation immediately.
+              // The browser/OS adds the app icon after the user accepts its native prompt.
+              if (isInstallable) {
+                void install();
+                return;
+              }
               setShowInstallDialog(true);
             }}
             aria-label={`نمایش پنجره نصب ${appName}`}
