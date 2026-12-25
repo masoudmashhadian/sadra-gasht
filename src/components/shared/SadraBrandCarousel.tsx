@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from 'react';
+import { CalendarDays, Landmark } from 'lucide-react';
+
+const SLIDES = [
+  { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Karbala.j.jpg/1280px-Karbala.j.jpg', alt: 'حرم مطهر امام حسین علیه‌السلام در کربلا' },
+  { src: 'https://alkafeel.net/news/images/main/e3213abfad3c7f348bb7225dd00226f0.jpg', alt: 'حرم مطهر حضرت ابوالفضل العباس علیه‌السلام در کربلا' },
+  { src: 'https://iraq.shafaqna.com/wp-content/uploads/2016/08/p-hps-abolfazl-al-abbas-as-shrine-0000079.jpg', alt: 'نمایی دیگر از حرم حضرت عباس علیه‌السلام' },
+  { src: 'https://alkafeel.net/news/images/main/63c2d673a4a7637722831e53aaea703c.jpg', alt: 'نمایی از گنبد و گلدسته‌های حرم حضرت عباس علیه‌السلام' },
+];
+
+interface SadraBrandCarouselProps {
+  onSearch?: () => void;
+  admin?: boolean;
+}
+
+export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarouselProps) {
+  const [index, setIndex] = useState(0);
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const lastChange = useRef(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && Date.now() - lastChange.current > 900) {
+        setIndex((current) => (current + 1) % SLIDES.length);
+      }
+    }, 6500);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const change = (next: number) => {
+    lastChange.current = Date.now();
+    setIndex((next + SLIDES.length) % SLIDES.length);
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    pointerStart.current = { x: event.clientX, y: event.clientY };
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLElement>) => {
+    if (!pointerStart.current) return;
+    const dx = event.clientX - pointerStart.current.x;
+    const dy = event.clientY - pointerStart.current.y;
+    pointerStart.current = null;
+    if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+      change(index + (dx < 0 ? 1 : -1));
+    }
+  };
+
+  return (
+    <section
+      dir="rtl"
+      aria-label="اسلایدهای صدرا گشت گیتی"
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => { pointerStart.current = null; }}
+      className="relative isolate overflow-hidden rounded-[2rem] min-h-[260px] sm:min-h-[330px] border border-teal-900/10 shadow-[0_18px_48px_rgba(15,118,110,0.16)] select-none"
+      style={{ touchAction: 'pan-y' }}
+    >
+      <img
+        src={SLIDES[index].src}
+        alt={SLIDES[index].alt}
+        draggable={false}
+        className="absolute inset-0 -z-20 h-full w-full object-cover"
+        loading="eager"
+        decoding="async"
+      />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-950/90 via-slate-950/55 to-slate-950/5 pointer-events-none" />
+      <div className="relative flex min-h-[260px] sm:min-h-[330px] flex-col justify-between p-5 sm:p-8 text-white pointer-events-none">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-white/90">
+            <span className="grid h-9 w-9 place-items-center rounded-2xl bg-white/15 backdrop-blur"><Landmark className="h-5 w-5" /></span>
+            <span><span className="block text-white/70 text-[10px]">همیار رسمی زائرین</span>صدرا گشت گیتی</span>
+          </div>
+          <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold backdrop-blur">{admin ? 'پنل مدیریت و همراهی سفر' : 'همراه سفرهای زیارتی'}</span>
+        </div>
+        <div className="max-w-xl space-y-3">
+          <p className="text-xs sm:text-sm font-bold text-amber-200">{admin ? 'مدیریت یکپارچه خدمات و سفرهای صدرا' : 'از انتخاب سفر تا همراهی در مسیر زیارت'}</p>
+          <h2 className="text-3xl sm:text-4xl font-black leading-[1.35]">{admin ? <>همراه و راهبر<br className="sm:hidden" /> سفرهای صدرا گشت</> : <>سفر زیارتی‌ات را<br className="sm:hidden" /> با خیال آسوده آغاز کن</>}</h2>
+          <p className="max-w-md text-xs sm:text-sm leading-6 text-white/85">{admin ? 'اطلاعیه‌ها، برنامه‌ها و امور کاروان را از یک پنل یکپارچه مدیریت کنید.' : 'جست‌وجوی اعزام، برنامه کاروان و خدمات موردنیاز زائر؛ یکجا و همیشه همراه شما.'}</p>
+          {onSearch && (
+            <button type="button" onClick={onSearch} className="pointer-events-auto inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-xl shadow-black/20 transition hover:bg-amber-300 active:scale-[0.98]">
+              <CalendarDays className="h-5 w-5" /> جست‌وجوی سفرهای زیارتی
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 self-end pointer-events-auto" aria-label="انتخاب تصویر">
+          {SLIDES.map((slide, i) => (
+            <button key={slide.src} type="button" aria-label={`نمایش تصویر ${i + 1}`} onClick={() => change(i)} className={`h-1.5 rounded-full transition-all ${i === index ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/65'}`} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
