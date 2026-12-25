@@ -273,7 +273,7 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation Bar (5 clean destinations) */}
       {showNav && (
-      <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-6 px-1 pb-[env(safe-area-inset-bottom)]">
+      <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 ${workspace === 'pilgrim' ? 'grid-cols-6' : 'grid-cols-5'} px-1 pb-[env(safe-area-inset-bottom)]">
         {workspace === 'pilgrim' ? (
           <>
             {(
