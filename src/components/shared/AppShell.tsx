@@ -446,7 +446,7 @@ export function AppShell({
                   <h2 id="sadra-travel-menu-title" className="mt-3 text-xl font-black">سفر بعدی‌ات کجاست؟</h2>
                   <p className="mt-1 text-xs text-teal-100">نوع سفر یا خدمات موردنظرت را انتخاب کن</p>
                 </div>
-                <button type="button" onClick={() => setTravelOpen(false)} aria-label="بستن منوی سفر" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/15 text-white transition hover:bg-white/25">
+                <button type="button" onClick={() => setTravelOpen(false)} aria-label="بستن کامل پنجره سفر" title="بستن کامل پنجره سفر" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/15 text-white transition hover:bg-white/25">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -496,8 +496,8 @@ export function AppShell({
       {embeddedTravel && workspace === 'pilgrim' && (
         <div className="no-print fixed inset-0 z-[80] flex flex-col bg-white dark:bg-slate-950" dir="rtl">
           <div className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 dark:border-slate-800 dark:bg-slate-900" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-            <button type="button" onClick={() => setEmbeddedTravel(null)} aria-label="بازگشت به همیار سفر" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200">
-              <X className="h-4 w-4" />
+            <button type="button" onClick={() => { setEmbeddedTravel(null); setTravelOpen(true); }} aria-label="بازگشت به فهرست خدمات سفر" title="بازگشت به فهرست خدمات سفر" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200">
+              <span className="text-xl leading-none">›</span>
             </button>
             <div className="min-w-0 flex-1 text-sm font-black text-slate-900 dark:text-white">{embeddedTravel.title}</div>
             <button type="button" onClick={() => setEmbeddedTravelReload((v) => v + 1)} aria-label="بارگذاری دوباره صفحه" className="rounded-xl px-3 py-2 text-xs font-bold text-teal-700 dark:text-teal-300">بارگذاری مجدد</button>
@@ -513,6 +513,12 @@ export function AppShell({
               referrerPolicy="strict-origin-when-cross-origin"
               allow="clipboard-read; clipboard-write; geolocation; payment"
             />
+          )}
+          {embeddedTravel.url !== 'https://sadra724.ir/flight-domestic/' && (
+            <div className="absolute bottom-5 left-3 right-3 z-10 mx-auto max-w-lg rounded-2xl border border-amber-200 bg-white/95 p-3 shadow-xl backdrop-blur dark:border-amber-900 dark:bg-slate-900/95">
+              <p className="text-xs font-bold leading-6 text-slate-700 dark:text-slate-200">اگر محتوای صفحه خالی است، ممکن است سایت اجازه نمایش داخل پنجره برنامه را نداده باشد.</p>
+              <button type="button" onClick={() => window.open(embeddedTravel.url, '_blank', 'noopener,noreferrer')} className="mt-2 w-full rounded-xl bg-teal-700 px-3 py-2.5 text-xs font-black text-white">باز کردن همین صفحه در مرورگر</button>
+            </div>
           )}
         </div>
       )}
