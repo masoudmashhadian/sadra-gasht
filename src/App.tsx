@@ -92,6 +92,15 @@ export default function App() {
 
   const handleVoiceCommand = useCallback((spoken: string): string => {
     const command = spoken.normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200f]/g, ' ').replace(/[،؛,.!?؟]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (command.includes('چک لیست') || command.includes('چکلیست') || command.includes('وسایل ضروری')) {
+      setTravelKitOpen(true);
+      return 'چک‌لیست وسایل ضروری سفر را باز کردم.';
+    }
+    if (command.includes('عوارض') || command.includes('عوارض خروج')) {
+      setPilgrimTab('guides');
+      window.setTimeout(() => document.getElementById('sadra-exit-tax')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
+      return 'بخش محاسبه و پرداخت عوارض خروج از کشور را باز کردم.';
+    }
     if (command.includes('صلوات') || command.includes('تسبیحات')) {
       const mode = command.includes('زهرا') ? 'zahra' : 'salawat';
       setPilgrimTab('home');
