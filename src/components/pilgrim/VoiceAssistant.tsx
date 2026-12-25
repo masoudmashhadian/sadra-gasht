@@ -92,6 +92,7 @@ export function VoiceAssistant({ onCommand }: { onCommand: (spoken: string) => s
       return;
     }
     introPlayedRef.current = true;
+    activeRef.current = true;
     const speak = () => {
       const utterance = new SpeechSynthesisUtterance(INTRO_TEXT);
       utterance.lang = 'fa-IR';
