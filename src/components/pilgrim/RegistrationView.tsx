@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { addDaysToJalali, getTodayJalali, jalaaliMonthLength, jalaliDaysBetween, normalizeJalaliDate, parseJalaliInput, toFaDigits, toGregorian, JALALI_MONTHS } from '@/src/utils/jalali';
-import { CalendarDays, MapPin, Plane, Search, ShieldCheck, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, MapPin, Plane, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const PROVINCES = ['آذربایجان شرقی','آذربایجان غربی','اردبیل','اصفهان','البرز','ایلام','بوشهر','تهران','چهارمحال و بختیاری','خراسان جنوبی','خراسان رضوی','خراسان شمالی','خوزستان','زنجان','سمنان','سیستان و بلوچستان','فارس','قزوین','قم','کردستان','کرمان','کرمانشاه','کهگیلویه و بویراحمد','گلستان','گیلان','لرستان','مازندران','مرکزی','هرمزگان','همدان','یزد'];
 
@@ -60,7 +60,6 @@ export function RegistrationView() {
   const [toDate, setToDate] = useState(() => addDaysToJalali(getTodayJalali().formatted, 3));
   const [mode, setMode] = useState<'air' | 'ground'>('air');
   const [dateError, setDateError] = useState('');
-  const [showNearby, setShowNearby] = useState(false);
 
   const makeUrl = (from: string, to: string) => {
     const params = new URLSearchParams({ origin: province, from, to, mode, go: '1' });
@@ -84,13 +83,6 @@ export function RegistrationView() {
     }
     setDateError('');
     window.open(makeUrl(fromIso, toIso), '_blank', 'noopener,noreferrer');
-    setShowNearby(true);
-  };
-
-  const searchNearby = () => {
-    const from = jalaliToIso(normalizeJalaliDate(fromDate));
-    const nearbyEnd = jalaliToIso(addDaysToJalali(fromDate, 30));
-    if (from && nearbyEnd) window.open(makeUrl(from, nearbyEnd), '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -134,17 +126,8 @@ export function RegistrationView() {
               <Search className="w-4 h-4" /> جستجوی سفر در سایت صدرا
             </button>
           </form>
-          {showNearby && <div className="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/20 p-3 space-y-2">
-            <p className="text-xs leading-6 text-slate-700 dark:text-slate-200">اگر در بازه انتخابی سفری پیدا نشد، تاریخ‌های نزدیک را هم در سامانه رسمی بررسی کن:</p>
-            <button type="button" onClick={searchNearby} className="w-full h-10 rounded-lg bg-amber-600 text-white text-xs font-black">بررسی اعزام‌های ۳۰ روز آینده</button>
-          </div>}
-          <p className="text-[11px] leading-5 text-slate-500">با انتخاب جستجو، سامانه رسمی صدرا با استان، نوع سفر و بازه تاریخ انتخابی باز می‌شود. مشاهده ظرفیت و ثبت نهایی در همان سامانه انجام می‌شود.</p>
         </div>
       </section>
-      <div className="flex items-start gap-2 rounded-xl bg-slate-100 dark:bg-slate-900 p-3 text-[11px] leading-6 text-slate-500 dark:text-slate-400">
-        <ShieldCheck className="w-4 h-4 shrink-0 mt-1 text-emerald-700" />
-        تقویم برنامه کاملاً شمسی است و تاریخ‌ها هنگام جستجو به قالب میلادی مورد انتظار سایت تبدیل می‌شوند. این نسخه تاریخ‌ها را به قالب موردنیاز سامانه تبدیل می‌کند و ظرفیت یا قیمت ساختگی نشان نمی‌دهد. فیلتر حداکثر بودجه پس از فراهم‌شدن دسترسی مطمئن به قیمت سفرهای واقعی فعال خواهد شد.
-      </div>
     </div>
   );
 }
