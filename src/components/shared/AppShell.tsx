@@ -165,6 +165,7 @@ export function AppShell({
 
         <div className="flex items-center gap-1.5 shrink-0">
           <AppUpdateButton />
+          {workspace === 'pilgrim' && <PWAInstallButton variant="compact" />}
           {workspace === 'pilgrim' && (
             <button
               type="button"
