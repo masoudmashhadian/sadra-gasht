@@ -56,6 +56,17 @@ function JalaliDatePicker({ label, value, onChange }: { label: string; value: st
 
 
 const VOICE_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const SPOKEN_DAYS: Record<string, number> = {
+  'یک':1,'اول':1,'دوم':2,'دو':2,'سوم':3,'سه':3,'چهارم':4,'چهار':4,'پنجم':5,'پنج':5,
+  'ششم':6,'شش':6,'هفتم':7,'هفت':7,'هشتم':8,'هشت':8,'نهم':9,'نه':9,'دهم':10,'ده':10,
+  'یازدهم':11,'یازده':11,'دوازدهم':12,'دوازده':12,'سیزدهم':13,'سیزده':13,'چهاردهم':14,
+  'چهارده':14,'پانزدهم':15,'پونزدهم':15,'پانزده':15,'شونزدهم':16,'شانزدهم':16,'شانزده':16,
+  'هفدهم':17,'هفده':17,'هجدهم':18,'هجده':18,'نوزدهم':19,'نوزده':19,'بیستم':20,'بیست':20,
+  'بیست و یکم':21,'بیست و یک':21,'بیست و دوم':22,'بیست و دو':22,'بیست و سوم':23,'بیست و سه':23,
+  'بیست و چهارم':24,'بیست و چهار':24,'بیست و پنجم':25,'بیست و پنج':25,'بیست و ششم':26,
+  'بیست و شش':26,'بیست و هفتم':27,'بیست و هفت':27,'بیست و هشتم':28,'بیست و هشت':28,
+  'بیست و نهم':29,'بیست و نه':29,'سی‌ام':30,'سی ام':30,'سی':30,'سی و یکم':31,'سی و یک':31
+};
 
 function voiceDigits(value: string): string {
   return value
@@ -68,7 +79,9 @@ function formatVoiceDate(year: number, month: number, day: number): string {
 }
 
 function parseVoiceDateRange(spoken: string): { from: string; to: string } | null {
-  const text = voiceDigits(spoken).replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[،؛]/g, ' ');
+  const text = voiceDigits(spoken.normalize('NFKC'))
+    .replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[،؛]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
   const today = getTodayJalali();
   const slashDates = [...text.matchAll(/((?:13|14)\d{2})\s*[\/-]\s*(\d{1,2})\s*[\/-]\s*(\d{1,2})/g)];
   if (slashDates.length) {
@@ -77,32 +90,34 @@ function parseVoiceDateRange(spoken: string): { from: string; to: string } | nul
   }
 
   const monthPattern = VOICE_MONTHS.join('|');
-  const sharedMonth = text.match(new RegExp(`(?:از\\s*)?(\\d{1,2})\\s*(?:تا|الی)\\s*(\\d{1,2})\\s*(${monthPattern})(?:\\s*((?:13|14)\\d{2}))?`));
-  if (sharedMonth) {
-    const month = VOICE_MONTHS.indexOf(sharedMonth[3]) + 1;
-    const year = Number(sharedMonth[4] || today.jy);
-    return {
-      from: formatVoiceDate(year, month, Number(sharedMonth[1])),
-      to: formatVoiceDate(year, month, Number(sharedMonth[2])),
-    };
-  }
-
-  const monthDates = [...text.matchAll(new RegExp(`(\\d{1,2})\\s*(${monthPattern})(?:\\s*((?:13|14)\\d{2}))?`, 'g'))];
+  const dayPattern = '(\\d{1,2}|بیست\\s+و\\s+(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه)(?:م)?|بیست(?:\\s+و\\s+(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه))?(?:م)?|سی(?:\\s+و\\s+یک)?(?:\\s*ام|م)?|یک|اول|دوم|سه|سوم|چهار|چهارم|پنج|پنجم|شش|ششم|هفت|هفتم|هشت|هشتم|نه|نهم|ده|دهم|یازده|یازدهم|دوازده|دوازدهم|سیزده|سیزدهم|چهارده|چهاردهم|پانزده|پانزدهم|شانزده|شانزدهم|هفده|هفدهم|هجده|هجدهم|نوزده|نوزدهم|بیستم)';
+  const monthDates = [...text.matchAll(new RegExp(`(${dayPattern})\\s+(${monthPattern})(?:\\s+((?:13|14)\\d{2}))?`, 'g'))];
   if (!monthDates.length) return null;
+
+  const dayValue = (raw: string): number => {
+    const normalized = raw.replace(/\\s+/g, ' ').trim();
+    if (/^\\d+$/.test(normalized)) return Number(normalized);
+    return SPOKEN_DAYS[normalized] || 0;
+  };
   const parsed = monthDates.slice(0, 2).map((match) => ({
-    day: Number(match[1]),
+    day: dayValue(match[1]),
     month: VOICE_MONTHS.indexOf(match[2]) + 1,
     year: match[3] ? Number(match[3]) : today.jy,
     hasYear: Boolean(match[3]),
   }));
+  if (parsed.some((date) => !date.day || date.day < 1 || date.day > 31 || !date.month)) return null;
+
   if (parsed.length === 2) {
     if (parsed[0].hasYear && !parsed[1].hasYear) parsed[1].year = parsed[0].year;
-    if (!parsed[0].hasYear && parsed[1].hasYear) parsed[0].year = parsed[1].year;
+    else if (!parsed[0].hasYear && parsed[1].hasYear) parsed[0].year = parsed[1].year;
+    else if (!parsed[0].hasYear && !parsed[1].hasYear && (parsed[1].month < parsed[0].month || (parsed[1].month === parsed[0].month && parsed[1].day < parsed[0].day))) parsed[1].year = parsed[0].year + 1;
+  } else if (!parsed[0].hasYear) {
+    const candidate = formatVoiceDate(parsed[0].year, parsed[0].month, parsed[0].day);
+    if (jalaliDaysBetween(today.formatted, candidate) !== null && jalaliDaysBetween(today.formatted, candidate)! < 0) parsed[0].year += 1;
   }
+
   const from = formatVoiceDate(parsed[0].year, parsed[0].month, parsed[0].day);
-  const to = parsed[1]
-    ? formatVoiceDate(parsed[1].year, parsed[1].month, parsed[1].day)
-    : addDaysToJalali(from, 3);
+  const to = parsed[1] ? formatVoiceDate(parsed[1].year, parsed[1].month, parsed[1].day) : addDaysToJalali(from, 3);
   return { from, to };
 }
 
