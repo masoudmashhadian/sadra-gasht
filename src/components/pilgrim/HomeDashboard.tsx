@@ -18,8 +18,6 @@ import {
   MessageSquare,
   Megaphone,
   Download,
-  CalendarDays,
-  Landmark,
   Headset,
 } from 'lucide-react';
 import {
