@@ -41,7 +41,7 @@ export function PWAInstallButton({ variant = 'compact', appName = 'همیار س
       return;
     }
     const ua = navigator.userAgent;
-    if (/Android/i.test(ua) && /; wv\\)|ChatGPT|FBAN|FBAV|Instagram|Bale/i.test(ua)) {
+    if (/Android/i.test(ua) && /; wv\)|ChatGPT|FBAN|FBAV|Instagram|Bale/i.test(ua)) {
       const cleanUrl = window.location.href.split('#')[0];
       const intent = `intent://${window.location.host}${window.location.pathname}${window.location.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(cleanUrl)};end`;
       window.location.href = intent;
