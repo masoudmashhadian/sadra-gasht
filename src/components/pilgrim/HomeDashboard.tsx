@@ -11,20 +11,15 @@ import {
   ShieldAlert,
   Bell,
   Volume2,
-  Check,
   Briefcase,
   RotateCcw,
   Plus,
   Phone,
   MessageSquare,
-  CalendarClock,
   Megaphone,
-  X,
   Download,
 } from 'lucide-react';
 import {
-  DAILY_LEVELS,
-  DAILY_TASKS,
   DAILY_ZEKRS,
   IRAQ_CITIES,
 } from '@/src/data/pilgrimageData';
@@ -55,19 +50,7 @@ interface HomeDashboardProps {
   onToast: (msg: string, tone?: 'info' | 'ok' | 'warn') => void;
 }
 
-interface DailyState {
-  days: Record<string, string[]>;
-  streak: number;
-  last: string;
-}
-
-interface DailyReminderPrefs {
-  enabled: boolean;
-  time: string;
-}
-
 const ZEK_TARGET = 33;
-const FA_WEEKDAYS_SHORT = ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش']; // getDay() 0=Sun..6=Sat
 
 function tehranDateKey(offsetDays = 0): string {
   const dt = new Date();
@@ -137,7 +120,7 @@ export function HomeDashboard({
   const [iraqClock, setIraqClock] = useState(() => getTimeInTimeZone('Asia/Baghdad').formatted);
 
   // Tasbih: Free Salawat vs Hazrat Zahra (34 Allahu Akbar, 33 Alhamdulillah, 33 Subhanallah)
-  const [tasbihMode, setTasbihMode] = useState<'salawat' | 'zahra'>('salawat');
+  const [tasbihMode, setTasbihMode] = useState<'salawat' | 'zahra' | 'daily'>('salawat');
   const [tasbih, setTasbih] = useState<number>(() =>
     safeReadStorage<number>('sadra_tasbih', 0)
   );
@@ -146,28 +129,19 @@ export function HomeDashboard({
   );
 
   const todayKey = tehranDateKey(0);
-  const [dailyState, setDailyState] = useState<DailyState>(() =>
-    safeReadStorage<DailyState>('sadra_daily_v1', { days: {}, streak: 0, last: '' })
-  );
-  const [zekrCount, setZekrCount] = useState<number>(() => {
+  const [dailyZekrCount, setDailyZekrCount] = useState<number>(() => {
     const saved = safeReadStorage<{ date: string; count: number }>('sadra_daily_zekr_v1', {
       date: '',
       count: 0,
     });
     return saved.date === todayKey ? saved.count : 0;
   });
+  const todayZekrList = DAILY_ZEKRS[new Date().getDay()] || DAILY_ZEKRS[3];
+  const todayZekr = todayZekrList[new Date().getDate() % 2];
 
-  const [reminderModalOpen, setReminderModalOpen] = useState(false);
   const [callCenterOpen, setCallCenterOpen] = useState(() =>
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('callInvite') === '1'
   );
-  const [dailyReminder, setDailyReminder] = useState<DailyReminderPrefs>(() =>
-    safeReadStorage<DailyReminderPrefs>('sadra_daily_reminder', {
-      enabled: false,
-      time: '08:00',
-    })
-  );
-
   const [adhanPrefs, setAdhanPrefs] = useState<{
     enabled: boolean;
     fajr: boolean;
@@ -216,68 +190,6 @@ export function HomeDashboard({
     }
   }
 
-  const todayDone = dailyState.days[todayKey] || [];
-  const pct = Math.round((todayDone.length / DAILY_TASKS.length) * 100);
-  const ringOffset = 113.1 - (113.1 * pct) / 100;
-
-  const currentLevel =
-    DAILY_LEVELS.find((l) => dailyState.streak >= l.min) || DAILY_LEVELS[DAILY_LEVELS.length - 1];
-  const todayZekrList = DAILY_ZEKRS[new Date().getDay()] || DAILY_ZEKRS[3];
-  const todayZekr = todayZekrList[new Date().getDate() % 2];
-
-  // Last 7 days dot strip
-  const last7Days = Array.from({ length: 7 }, (_, i) => {
-    const offset = -(6 - i);
-    const dt = new Date();
-    dt.setDate(dt.getDate() + offset);
-    const key = tehranDateKey(offset);
-    const doneCount = (dailyState.days[key] || []).length;
-    return {
-      key,
-      label: FA_WEEKDAYS_SHORT[dt.getDay()],
-      isToday: offset === 0,
-      doneCount,
-    };
-  });
-
-  const markAttendance = (nextDays: Record<string, string[]>, current: DailyState): DailyState => {
-    if (current.last === todayKey) {
-      return { ...current, days: nextDays };
-    }
-    const yesterday = tehranDateKey(-1);
-    const nextStreak = current.last === yesterday ? current.streak + 1 : 1;
-    return {
-      days: nextDays,
-      streak: nextStreak,
-      last: todayKey,
-    };
-  };
-
-  const toggleDailyTask = (taskId: string) => {
-    const cur = dailyState.days[todayKey] || [];
-    const exists = cur.includes(taskId);
-    const updatedList = exists ? cur.filter((x) => x !== taskId) : [...cur, taskId];
-    const nextDays = { ...dailyState.days, [todayKey]: updatedList };
-    const next = exists ? { ...dailyState, days: nextDays } : markAttendance(nextDays, dailyState);
-    setDailyState(next);
-    safeWriteStorage('sadra_daily_v1', next);
-    navigator.vibrate?.(8);
-  };
-
-  const bumpDailyZekr = () => {
-    if (zekrCount >= ZEK_TARGET) return;
-    const nextCount = zekrCount + 1;
-    setZekrCount(nextCount);
-    safeWriteStorage('sadra_daily_zekr_v1', { date: todayKey, count: nextCount });
-    navigator.vibrate?.(10);
-    if (nextCount === ZEK_TARGET) {
-      if (!todayDone.includes('zekr')) {
-        toggleDailyTask('zekr');
-      }
-      onToast('ذکر روزانه ۳۳ مرتبه کامل شد.', 'ok');
-    }
-  };
-
   const enableAdhan = async () => {
     if (adhanPrefs.enabled) {
       const next = { ...adhanPrefs, enabled: false, cityId };
@@ -306,22 +218,6 @@ export function HomeDashboard({
     );
   };
 
-  const saveDailyReminder = async (enabled: boolean) => {
-    if (enabled && 'Notification' in window && Notification.permission === 'default') {
-      await Notification.requestPermission();
-    }
-    const next: DailyReminderPrefs = { enabled, time: dailyReminder.time || '08:00' };
-    setDailyReminder(next);
-    safeWriteStorage('sadra_daily_reminder', next);
-    setReminderModalOpen(false);
-    onToast(
-      enabled
-        ? `یادآور روزانه برای ساعت ${toFaDigits(next.time)} ذخیره شد.`
-        : 'یادآور روزانه خاموش شد.',
-      enabled ? 'ok' : 'info'
-    );
-  };
-
   useEffect(() => {
     const onVoiceTasbih = (event: Event) => {
       const mode = (event as CustomEvent<'salawat' | 'zahra'>).detail;
@@ -340,6 +236,14 @@ export function HomeDashboard({
       safeWriteStorage('sadra_tasbih', next);
       return;
     }
+    if (tasbihMode === 'daily') {
+      if (dailyZekrCount >= ZEK_TARGET) return;
+      const next = dailyZekrCount + 1;
+      setDailyZekrCount(next);
+      safeWriteStorage('sadra_daily_zekr_v1', { date: todayKey, count: next });
+      if (next === ZEK_TARGET) onToast('ذکر امروز کامل شد. التماس دعا', 'ok');
+      return;
+    }
     if (zahraCount >= 100) {
       setZahraCount(0);
       safeWriteStorage('sadra_tasbih_zahra', 0);
@@ -355,7 +259,10 @@ export function HomeDashboard({
   };
 
   const resetTasbih = () => {
-    if (tasbihMode === 'salawat') {
+    if (tasbihMode === 'daily') {
+      setDailyZekrCount(0);
+      safeWriteStorage('sadra_daily_zekr_v1', { date: todayKey, count: 0 });
+    } else if (tasbihMode === 'salawat') {
       setTasbih(0);
       safeWriteStorage('sadra_tasbih', 0);
     } else {
@@ -710,140 +617,6 @@ export function HomeDashboard({
           </div>
         </section>
 
-        {/* Daily Pilgrim Companion ("برنامه روزانه زائر") */}
-        <section className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-black">همراه روزانه زائر</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {currentLevel.name} ·{' '}
-                <strong className="text-teal-700 dark:text-teal-300 tabular-nums">
-                  {toFaDigits(dailyState.streak)} روز پیاپی
-                </strong>
-              </p>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setReminderModalOpen(true)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold transition ${
-                  dailyReminder.enabled
-                    ? 'border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 text-amber-800 dark:text-amber-200'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                <CalendarClock className="w-3.5 h-3.5" />
-                <span>{dailyReminder.enabled ? toFaDigits(dailyReminder.time) : 'یادآور روزانه'}</span>
-              </button>
-              <div className="relative w-12 h-12 grid place-items-center shrink-0">
-                <svg viewBox="0 0 44 44" className="w-12 h-12 -rotate-90">
-                  <circle
-                    cx="22"
-                    cy="22"
-                    r="18"
-                    fill="none"
-                    stroke="currentColor"
-                    className="text-slate-200 dark:text-slate-800"
-                    strokeWidth="4"
-                  />
-                  <circle
-                    cx="22"
-                    cy="22"
-                    r="18"
-                    fill="none"
-                    stroke="currentColor"
-                    className="text-amber-500 transition-all duration-300"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    strokeDasharray="113.1"
-                    strokeDashoffset={ringOffset}
-                  />
-                </svg>
-                <span className="absolute text-[11px] font-black tabular-nums">
-                  {toFaDigits(todayDone.length)}/{toFaDigits(DAILY_TASKS.length)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* 7-Day Attendance Strip */}
-          <div className="grid grid-cols-7 gap-1.5">
-            {last7Days.map((d) => {
-              const allDone = d.doneCount >= DAILY_TASKS.length;
-              const partial = d.doneCount > 0 && !allDone;
-              return (
-                <div
-                  key={d.key}
-                  className={`rounded-xl py-1.5 text-center border text-[11px] font-extrabold ${
-                    allDone
-                      ? 'bg-emerald-600 text-white border-emerald-600'
-                      : partial
-                        ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-800'
-                        : d.isToday
-                          ? 'bg-teal-50 dark:bg-teal-950/30 border-teal-300 dark:border-teal-800 text-teal-800 dark:text-teal-200'
-                          : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200/60 dark:border-slate-800 text-slate-400'
-                  }`}
-                >
-                  <div>{d.label}</div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {DAILY_TASKS.map((t) => {
-              const checked = todayDone.includes(t.id);
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => toggleDailyTask(t.id)}
-                  className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-right text-xs font-bold transition ${
-                    checked
-                      ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                      : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  <span
-                    className={`w-5 h-5 rounded-md grid place-items-center shrink-0 ${
-                      checked
-                        ? 'bg-emerald-600 text-white'
-                        : 'border border-slate-300 dark:border-slate-600'
-                    }`}
-                  >
-                    {checked && <Check className="w-3.5 h-3.5" />}
-                  </span>
-                  <span className={checked ? 'line-through opacity-75' : ''}>{t.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-3 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-500 dark:text-slate-400">ذکر امروز: {todayZekr}</span>
-              <span className="font-black text-amber-600 dark:text-amber-400 tabular-nums">
-                {toFaDigits(Math.min(zekrCount, ZEK_TARGET))} از {toFaDigits(ZEK_TARGET)}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                <div
-                  className="h-full bg-amber-500 rounded-full transition-all"
-                  style={{ width: `${Math.min(100, Math.round((zekrCount / ZEK_TARGET) * 100))}%` }}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={bumpDailyZekr}
-                disabled={zekrCount >= ZEK_TARGET}
-                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-950 text-xs font-black"
-              >
-                {zekrCount >= ZEK_TARGET ? 'تکمیل شد' : 'ذکر گفتم +'}
-              </button>
-            </div>
-          </div>
-        </section>
       </div>
 
       {/* Bottom Row: Tasbih (Salawat + Hazrat Zahra) + Caravan Guide + Travel Kit & Support */}
@@ -869,6 +642,15 @@ export function HomeDashboard({
               >
                 تسبیحات زهرا (س)
               </button>
+              <button
+                type="button"
+                onClick={() => setTasbihMode('daily')}
+                className={`px-2 py-1 rounded-md transition ${
+                  tasbihMode === 'daily' ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300' : 'text-slate-500'
+                }`}
+              >
+                ذکر امروز
+              </button>
             </div>
             <button
               type="button"
@@ -889,6 +671,18 @@ export function HomeDashboard({
                   </div>
                   <div className="text-2xl font-black tabular-nums mt-1">{toFaDigits(tasbih)}</div>
                 </>
+              ) : tasbihMode === 'daily' ? (
+                <>
+                  <div className="text-xs font-extrabold text-teal-700 dark:text-teal-300">
+                    {todayZekr}
+                  </div>
+                  <div className="text-sm font-bold text-slate-500 dark:text-slate-400 mt-1">
+                    {toFaDigits(Math.min(dailyZekrCount, ZEK_TARGET))} از {toFaDigits(ZEK_TARGET)} مرتبه
+                  </div>
+                  <div className="w-full max-w-36 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mt-2">
+                    <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${Math.min(100, Math.round((dailyZekrCount / ZEK_TARGET) * 100))}%` }} />
+                  </div>
+                </>
               ) : (
                 <>
                   <div className="text-xs font-extrabold text-teal-700 dark:text-teal-300">
@@ -905,6 +699,7 @@ export function HomeDashboard({
             <button
               type="button"
               onClick={bumpTasbih}
+              disabled={tasbihMode === 'daily' && dailyZekrCount >= ZEK_TARGET}
               aria-label="افزودن ذکر"
               className="w-14 h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white grid place-items-center active:scale-95 transition shrink-0"
             >
@@ -987,53 +782,6 @@ export function HomeDashboard({
         </button>
       </section>
 
-      {/* Daily Reminder Time Picker Modal */}
-      {reminderModalOpen && (
-        <div
-          className="fixed inset-0 z-[105] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setReminderModalOpen(false);
-          }}
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-black">تنظیم یادآور روزانه اعمال</h4>
-              <button type="button" onClick={() => setReminderModalOpen(false)}>
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
-              ساعت دلخواه را انتخاب کنید تا هر روز (به وقت تهران) یادآوری قرائت ذکر و زیارت روزانه نمایش داده شود.
-            </p>
-            <input
-              type="time"
-              value={dailyReminder.time}
-              onChange={(e) =>
-                setDailyReminder({ ...dailyReminder, time: e.target.value })
-              }
-              className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono-num text-center"
-            />
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => saveDailyReminder(true)}
-                className="flex-1 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-black"
-              >
-                ذخیره و فعال‌سازی
-              </button>
-              {dailyReminder.enabled && (
-                <button
-                  type="button"
-                  onClick={() => saveDailyReminder(false)}
-                  className="px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-extrabold"
-                >
-                  خاموش
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
       <CallCenterPreview open={callCenterOpen} onClose={() => setCallCenterOpen(false)} />
     </div>
   );
