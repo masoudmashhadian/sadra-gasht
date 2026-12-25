@@ -33,6 +33,7 @@ import { getTodayJalali, JALALI_MONTHS, toFaDigits } from '@/src/utils/jalali';
 import { getTimeInTimeZone } from '@/src/utils/prayerTimes';
 import { PWAInstallButton } from './PWAInstallButton';
 import { AppUpdateButton } from './AppUpdateButton';
+import { DomesticFlightSearch } from './DomesticFlightSearch';
 
 interface AppShellProps {
   workspace: AppWorkspace;
@@ -483,14 +484,18 @@ export function AppShell({
             <div className="min-w-0 flex-1 text-sm font-black text-slate-900 dark:text-white">{embeddedTravel.title}</div>
             <button type="button" onClick={() => setEmbeddedTravelReload((v) => v + 1)} aria-label="بارگذاری دوباره صفحه" className="rounded-xl px-3 py-2 text-xs font-bold text-teal-700 dark:text-teal-300">بارگذاری مجدد</button>
           </div>
-          <iframe
-            key={embeddedTravel.url + embeddedTravelReload}
-            src={embeddedTravel.url}
-            title={embeddedTravel.title}
-            className="min-h-0 w-full flex-1 border-0 bg-white"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="clipboard-read; clipboard-write; geolocation; payment"
-          />
+          {embeddedTravel.url === 'https://sadra724.ir/flight-domestic/' ? (
+            <DomesticFlightSearch />
+          ) : (
+            <iframe
+              key={embeddedTravel.url + embeddedTravelReload}
+              src={embeddedTravel.url}
+              title={embeddedTravel.title}
+              className="min-h-0 w-full flex-1 border-0 bg-white"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="clipboard-read; clipboard-write; geolocation; payment"
+            />
+          )}
         </div>
       )}
 
