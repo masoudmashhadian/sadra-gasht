@@ -18,6 +18,9 @@ import {
   MessageSquare,
   Megaphone,
   Download,
+  CalendarDays,
+  Landmark,
+  Headset,
 } from 'lucide-react';
 import {
   DAILY_ZEKRS,
@@ -283,6 +286,82 @@ export function HomeDashboard({
       <div className="flex justify-center" dir="rtl">
         <PWAInstallButton />
       </div>
+
+      {/* Travel-style welcome hero and quick service shortcuts */}
+      <section dir="rtl" className="relative isolate overflow-hidden rounded-[1.65rem] min-h-[230px] sm:min-h-[270px] border border-teal-900/10 shadow-[0_14px_38px_rgba(15,118,110,0.13)]">
+        <img
+          src={shrineSlides[shrineSlideIndex].src}
+          alt={shrineSlides[shrineSlideIndex].alt}
+          className="absolute inset-0 -z-20 w-full h-full object-cover"
+          loading="eager"
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-950/90 via-slate-950/55 to-slate-950/10" />
+        <div className="relative flex min-h-[230px] sm:min-h-[270px] flex-col justify-between p-5 sm:p-7 text-white">
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-teal-100">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 backdrop-blur"><Landmark className="h-4 w-4" /></span>
+            همیار رسمی زائرین صدرا گشت گیتی
+          </div>
+          <div className="max-w-xl space-y-2">
+            <p className="text-xs sm:text-sm font-bold text-amber-200">سفر زیارتی، همراهی در تمام مسیر</p>
+            <h2 className="text-2xl sm:text-3xl font-black leading-tight">همسفر شما در مسیر زیارت</h2>
+            <p className="max-w-md text-xs sm:text-sm leading-6 text-white/85">ثبت‌نام سفر، پیگیری برنامه کاروان و دسترسی به خدمات موردنیاز زائر؛ همه در یک جا.</p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button type="button" onClick={() => onNavigate('registration')} className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-black text-slate-950 shadow-lg shadow-black/20 transition hover:bg-amber-300 active:scale-[0.98]">
+                <CalendarDays className="h-4 w-4" /> جست‌وجو و ثبت‌نام سفر
+              </button>
+              <button type="button" onClick={() => onNavigate('pilgrim')} className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-4 py-2.5 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/20">
+                <FileBadge2 className="h-4 w-4" /> پرونده زائر
+              </button>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5 self-end" aria-label="تصاویر حرم">
+            {shrineSlides.map((slide, i) => <button key={slide.src} type="button" aria-label={`نمایش تصویر ${i + 1}`} onClick={() => setShrineSlideIndex(i)} className={`h-1.5 rounded-full transition-all ${i === shrineSlideIndex ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/65'}`} />)}
+          </div>
+        </div>
+      </section>
+
+      <section dir="rtl" className="space-y-3">
+        <div className="flex items-end justify-between gap-2">
+          <div>
+            <p className="text-[11px] font-bold text-teal-700 dark:text-teal-300">سریع و آسان</p>
+            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">خدمات پرکاربرد</h2>
+          </div>
+          <span className="text-[10px] font-semibold text-slate-400">همه خدمات سفر در دسترس شما</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {[
+            { label: 'ثبت‌نام سفر', detail: 'جست‌وجوی اعزام‌ها', icon: CalendarDays, tab: 'registration' as PilgrimTab, tone: 'amber' },
+            { label: 'پرونده و بیمه', detail: 'اطلاعات و کارت بیمه', icon: FileBadge2, tab: 'pilgrim' as PilgrimTab, tone: 'teal' },
+            { label: 'پرواز من', detail: 'اطلاعات پرواز کاروان', icon: Plane, tab: 'flights' as PilgrimTab, tone: 'sky' },
+            { label: 'اعمال و زیارت', detail: 'مفاتیح و زیارت‌نامه', icon: BookOpen, tab: 'iraq' as PilgrimTab, tone: 'violet' },
+            { label: 'نقشه اماکن', detail: 'مسیریابی و موقعیت', icon: MapPin, tab: 'maps' as PilgrimTab, tone: 'rose' },
+            { label: 'ارز و مخارج', detail: 'راهنمای هزینه سفر', icon: Wallet, tab: 'fx' as PilgrimTab, tone: 'emerald' },
+            { label: 'راهنمای سفر', detail: 'اطلاعات موردنیاز زائر', icon: Compass, tab: 'guides' as PilgrimTab, tone: 'indigo' },
+            { label: 'پشتیبانی', detail: 'کمک و شماره‌های ضروری', icon: Headset, tab: 'sos' as PilgrimTab, tone: 'orange' },
+          ].map((service) => {
+            const Icon = service.icon;
+            const tones: Record<string, string> = {
+              amber: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
+              teal: 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300',
+              sky: 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300',
+              violet: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
+              rose: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
+              emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+              indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300',
+              orange: 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300',
+            };
+            return (
+              <button key={service.tab} type="button" onClick={() => onNavigate(service.tab)} className="group flex min-h-[104px] items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-right shadow-[0_3px_14px_rgba(15,23,42,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-800">
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl transition group-hover:scale-105 ${tones[service.tone]}`}><Icon className="h-5 w-5" /></span>
+                <span className="min-w-0">
+                  <span className="block text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100">{service.label}</span>
+                  <span className="mt-1 block text-[10px] leading-4 text-slate-500 dark:text-slate-400">{service.detail}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       {(() => {
         const hasAnnouncements = announcements.length > 0;
         const item = hasAnnouncements ? announcements[announcementIndex % announcements.length] : null;
