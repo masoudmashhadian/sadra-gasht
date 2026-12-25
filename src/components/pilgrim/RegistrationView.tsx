@@ -95,8 +95,8 @@ function parseVoiceDateRange(spoken: string): { from: string; to: string } | nul
   if (!monthDates.length) return null;
 
   const dayValue = (raw: string): number => {
-    const normalized = raw.replace(/\\s+/g, ' ').trim();
-    if (/^\\d+$/.test(normalized)) return Number(normalized);
+    const normalized = raw.replace(/\s+/g, ' ').trim();
+    if (/^\d+$/.test(normalized)) return Number(normalized);
     return SPOKEN_DAYS[normalized] || 0;
   };
   const parsed = monthDates.slice(0, 2).map((match) => ({
