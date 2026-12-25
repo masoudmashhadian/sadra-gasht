@@ -33,6 +33,7 @@ import { getTodayJalali, JALALI_MONTHS, toFaDigits } from '@/src/utils/jalali';
 import { getTimeInTimeZone } from '@/src/utils/prayerTimes';
 import { PWAInstallButton } from './PWAInstallButton';
 import { AppUpdateButton } from './AppUpdateButton';
+import { DomesticFlightSearch } from './DomesticFlightSearch';
 
 interface AppShellProps {
   workspace: AppWorkspace;
@@ -102,6 +103,24 @@ export function AppShell({
   };
   const [iraqClock, setIraqClock] = useState(() => getTimeInTimeZone('Asia/Baghdad').formatted);
 
+  // Best-effort deterrence only: browser apps cannot disable OS-level screenshots.
+  useEffect(() => {
+    const blockContextMenu = (event: MouseEvent) => event.preventDefault();
+    const blockCopy = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      event.preventDefault();
+    };
+    document.addEventListener('contextmenu', blockContextMenu);
+    document.addEventListener('copy', blockCopy);
+    document.addEventListener('cut', blockCopy);
+    return () => {
+      document.removeEventListener('contextmenu', blockContextMenu);
+      document.removeEventListener('copy', blockCopy);
+      document.removeEventListener('cut', blockCopy);
+    };
+  }, []);
+
   useEffect(() => {
     const id = setInterval(() => {
       setIraqClock(getTimeInTimeZone('Asia/Baghdad').formatted);
@@ -113,7 +132,7 @@ export function AppShell({
   const todayLabel = `${toFaDigits(jToday.jd)} ${JALALI_MONTHS[jToday.jm - 1]} ${toFaDigits(jToday.jy)}`;
 
   return (
-    <div lang="fa" dir="rtl" className={`min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 ${workspace === 'admin' ? 'admin-workspace' : ''}`}>
+    <div lang="fa" dir="rtl" className={`sadra-content-protected min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 ${workspace === 'admin' ? 'admin-workspace' : ''}`}>
       {/* Sticky Single-Row Top Bar (56px) */}
       <header className="no-print sticky top-0 z-40 h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -483,14 +502,18 @@ export function AppShell({
             <div className="min-w-0 flex-1 text-sm font-black text-slate-900 dark:text-white">{embeddedTravel.title}</div>
             <button type="button" onClick={() => setEmbeddedTravelReload((v) => v + 1)} aria-label="بارگذاری دوباره صفحه" className="rounded-xl px-3 py-2 text-xs font-bold text-teal-700 dark:text-teal-300">بارگذاری مجدد</button>
           </div>
-          <iframe
-            key={embeddedTravel.url + embeddedTravelReload}
-            src={embeddedTravel.url}
-            title={embeddedTravel.title}
-            className="min-h-0 w-full flex-1 border-0 bg-white"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allow="clipboard-read; clipboard-write; geolocation; payment"
-          />
+          {embeddedTravel.url === 'https://sadra724.ir/flight-domestic/' ? (
+            <DomesticFlightSearch />
+          ) : (
+            <iframe
+              key={embeddedTravel.url + embeddedTravelReload}
+              src={embeddedTravel.url}
+              title={embeddedTravel.title}
+              className="min-h-0 w-full flex-1 border-0 bg-white"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="clipboard-read; clipboard-write; geolocation; payment"
+            />
+          )}
         </div>
       )}
 

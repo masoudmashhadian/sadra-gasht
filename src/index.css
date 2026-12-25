@@ -300,3 +300,21 @@ body:has(.admin-workspace) :where(
 @keyframes sadra-moments-heart { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 @keyframes sadra-tools-turn { 0%,85%,100% { transform: rotate(0); } 90% { transform: rotate(-8deg); } 95% { transform: rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .sadra-nav-home, .sadra-nav-moments, .sadra-nav-tools { animation: none !important; } }
+
+
+/* Best-effort content protection for the web/PWA UI.
+   Browsers cannot block operating-system screenshots or external cameras. */
+.sadra-content-protected,
+.sadra-content-protected * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.sadra-content-protected input,
+.sadra-content-protected textarea,
+.sadra-content-protected select,
+.sadra-content-protected [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
