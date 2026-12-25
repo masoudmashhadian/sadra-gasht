@@ -32,7 +32,6 @@ import { AdminTab, AppWorkspace, PilgrimTab, ThemeMode } from '@/src/types/app';
 import { getTodayJalali, JALALI_MONTHS, toFaDigits } from '@/src/utils/jalali';
 import { getTimeInTimeZone } from '@/src/utils/prayerTimes';
 import { PWAInstallButton } from './PWAInstallButton';
-import { AppUpdateButton } from './AppUpdateButton';
 import { DomesticFlightSearch } from './DomesticFlightSearch';
 
 interface AppShellProps {
@@ -164,7 +163,6 @@ export function AppShell({
         ) : null}
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <AppUpdateButton />
           {workspace === 'pilgrim' && <PWAInstallButton variant="compact" />}
           {workspace === 'pilgrim' && (
             <button
@@ -294,7 +292,7 @@ export function AppShell({
           {children}
           {workspace === 'pilgrim' && (
             <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
-              <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۵</span>
+              <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۶</span>
               <button
                 type="button"
                 onClick={() => onWorkspaceChange('admin')}
