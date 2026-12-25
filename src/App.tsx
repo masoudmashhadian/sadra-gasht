@@ -96,6 +96,11 @@ export default function App() {
       setTravelKitOpen(true);
       return 'چک‌لیست وسایل ضروری سفر را باز کردم.';
     }
+    if ((command.includes('ارز') || command.includes('عرض')) && command.includes('مسافرتی')) {
+      setPilgrimTab('guides');
+      window.setTimeout(() => document.getElementById('sadra-travel-currency')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
+      return 'بخش ارز مسافرتی را باز کردم.';
+    }
     if (command.includes('عوارض') || command.includes('عوارض خروج')) {
       setPilgrimTab('guides');
       window.setTimeout(() => document.getElementById('sadra-exit-tax')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
