@@ -37,6 +37,7 @@ import { LostAndCompassModal } from '@/src/components/shared/LostAndCompassModal
 import { TravelKitModal } from '@/src/components/shared/TravelKitModal';
 import { HomeDashboard } from '@/src/components/pilgrim/HomeDashboard';
 import { RegistrationView } from '@/src/components/pilgrim/RegistrationView';
+import { MomentsView } from '@/src/components/pilgrim/MomentsView';
 import { PilgrimDossierView } from '@/src/components/pilgrim/PilgrimDossierView';
 import { ZiyaratAndMafatihView } from '@/src/components/pilgrim/ZiyaratAndMafatihView';
 import { CityMapsView } from '@/src/components/pilgrim/CityMapsView';
@@ -386,6 +387,7 @@ export default function App() {
         {workspace === 'pilgrim' ? (
           <>
             {pilgrimTab === 'registration' && <RegistrationView />}
+            {pilgrimTab === 'moments' && <MomentsView />}
             {pilgrimTab === 'home' && (
               <HomeDashboard
                 hotelInfo={hotelInfo}
