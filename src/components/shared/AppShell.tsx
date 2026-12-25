@@ -296,6 +296,7 @@ export function AppShell({
                     onPilgrimTabChange(item.id);
                     setMoreOpen(false);
                   }}
+                  style={{ order: item.id === 'home' ? 1 : item.id === 'iraq' ? 2 : item.id === 'maps' ? 3 : 5 }}
                   className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
                     active ? 'text-teal-700 dark:text-teal-300' : 'text-slate-500 dark:text-slate-400'
                   }`}
@@ -312,6 +313,7 @@ export function AppShell({
                 setMoreOpen(false);
               }}
               aria-label="ثبت‌نام سفر"
+              style={{ order: 4 }}
               className={`relative -mt-5 mx-auto flex flex-col items-center justify-center gap-0.5 text-[10px] font-black ${pilgrimTab === 'registration' ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}`}
             >
               <span className="w-11 h-11 rounded-full bg-emerald-700 text-white border-[3px] border-white dark:border-slate-900 shadow-lg grid place-items-center">
@@ -326,6 +328,7 @@ export function AppShell({
                 window.dispatchEvent(new CustomEvent('sadra-start-voice'));
               }}
               aria-label="دستیار صوتی؛ فرمان بدهید"
+              style={{ order: 6 }}
               className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-teal-700 dark:text-teal-300"
             >
               <AudioLines className="w-6 h-6" />
@@ -334,6 +337,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
+              style={{ order: 7 }}
               className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
                 moreOpen || ['pilgrim', 'translate', 'fx', 'guides', 'sos'].includes(pilgrimTab)
                   ? 'text-teal-700 dark:text-teal-300'
