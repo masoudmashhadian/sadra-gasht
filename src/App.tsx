@@ -44,6 +44,8 @@ import { TranslatorView } from '@/src/components/pilgrim/TranslatorView';
 import { FxAndExpensesView } from '@/src/components/pilgrim/FxAndExpensesView';
 import { GuidesAndSosView } from '@/src/components/pilgrim/GuidesAndSosView';
 import { AdminSessionInfo, AdminWorkspace } from '@/src/components/admin/AdminWorkspace';
+import { VoiceAssistant } from '@/src/components/pilgrim/VoiceAssistant';
+import { MAFATIH_DATA } from '@/src/data/mafatihData';
 
 const MY_TICKET_IDS_KEY = 'sadra_my_ticket_ids_v1';
 
@@ -87,6 +89,37 @@ export default function App() {
   }, []);
 
   const [pilgrimTab, setPilgrimTab] = useState<PilgrimTab>('home');
+
+  const handleVoiceCommand = useCallback((spoken: string): string => {
+    const command = spoken.normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200f]/g, ' ').replace(/[،؛,.!?؟]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (command.includes('صلوات') || command.includes('تسبیحات')) {
+      const mode = command.includes('زهرا') ? 'zahra' : 'salawat';
+      setPilgrimTab('home');
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent('sadra-voice-tasbih', { detail: mode })), 180);
+      return mode === 'zahra' ? 'تسبیحات حضرت زهرا را باز کردم.' : 'صلوات‌شمار را باز کردم.';
+    }
+    let ziyarat = null as (typeof MAFATIH_DATA)[number] | null;
+    if (command.includes('زیارت عاشورا') || command.includes('عاشورا')) ziyarat = MAFATIH_DATA.find((item) => item.id === 'ashura') || null;
+    else if (command.includes('زیارت وارث') || command.includes('وارث')) ziyarat = MAFATIH_DATA.find((item) => item.id === 'waarith') || null;
+    else if (command.includes('زیارت عباس') || command.includes('ابوالفضل')) ziyarat = MAFATIH_DATA.find((item) => item.id === 'abbas') || null;
+    if (ziyarat) { setPilgrimTab('iraq'); setActiveMafatih(ziyarat); return ziyarat.title + ' را باز کردم.'; }
+    if (command.includes('قبله') || command.includes('قطب نما')) { setLostModalTab('compass'); setLostModalOpen(true); return 'قبله‌نما را باز کردم.'; }
+    if (command.includes('گم') || command.includes('کارت هتل')) { setLostModalTab('card'); setLostModalOpen(true); return 'کارت اطلاعات هتل و گمشدگان را باز کردم.'; }
+    const routes: { words: string[]; tab: PilgrimTab; reply: string }[] = [
+      { words: ['خانه', 'صفحه اصلی'], tab: 'home', reply: 'صفحه اصلی را باز کردم.' },
+      { words: ['پرونده', 'بیمه'], tab: 'pilgrim', reply: 'پرونده و بیمه شما را باز کردم.' },
+      { words: ['اعمال', 'مفاتیح'], tab: 'iraq', reply: 'بخش اعمال و مفاتیح را باز کردم.' },
+      { words: ['نقشه', 'حرم'], tab: 'maps', reply: 'نقشه اماکن زیارتی را باز کردم.' },
+      { words: ['پرواز'], tab: 'flights', reply: 'بخش پرواز را باز کردم.' },
+      { words: ['مترجم', 'ترجمه'], tab: 'translate', reply: 'مترجم عراقی را باز کردم.' },
+      { words: ['ارز', 'مخارج', 'هزینه'], tab: 'fx', reply: 'بخش ارز و مخارج را باز کردم.' },
+      { words: ['راهنما', 'مدیر کاروان'], tab: 'guides', reply: 'راهنمای سفر را باز کردم.' },
+      { words: ['پشتیبانی', 'اضطراری', 'کمک'], tab: 'sos', reply: 'بخش پشتیبانی و تماس اضطراری را باز کردم.' },
+    ];
+    const route = routes.find((item) => item.words.some((word) => command.includes(word)));
+    if (route) { setPilgrimTab(route.tab); return route.reply; }
+    return 'این فرمان را هنوز نمی‌شناسم. مثلاً بگویید صلوات‌شمار، زیارت عاشورا، قبله‌نما، پرونده یا پرواز.';
+  }, []);
   const [adminTab, setAdminTab] = useState<AdminTab>('overview');
   const [adminSession, setAdminSession] = useState<AdminSessionInfo | null>(null);
 
@@ -394,6 +427,8 @@ export default function App() {
           />
         )}
       </AppShell>
+
+      {workspace === 'pilgrim' && <VoiceAssistant onCommand={handleVoiceCommand} />}
 
       <MafatihReaderModal
         item={activeMafatih}
