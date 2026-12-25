@@ -95,7 +95,20 @@ export function HomeDashboard({
   onToast,
 }: HomeDashboardProps) {
   const [announcementIndex, setAnnouncementIndex] = useState(0);
-  useEffect(() => { if (announcements.length < 2) { setAnnouncementIndex(0); return; } const id = window.setInterval(() => setAnnouncementIndex((i) => (i + 1) % announcements.length), 1000); return () => window.clearInterval(id); }, [announcements.length]);
+  const [announcementImageIndex, setAnnouncementImageIndex] = useState(0);
+  const currentAnnouncement = announcements.length ? announcements[announcementIndex % announcements.length] : null;
+  useEffect(() => {
+    if (announcements.length < 2) { setAnnouncementIndex(0); return; }
+    const id = window.setInterval(() => setAnnouncementIndex((i) => (i + 1) % announcements.length), 5000);
+    return () => window.clearInterval(id);
+  }, [announcements.length]);
+  useEffect(() => { setAnnouncementImageIndex(0); }, [currentAnnouncement?.id]);
+  useEffect(() => {
+    const images = currentAnnouncement?.images || [];
+    if (images.length < 2) { setAnnouncementImageIndex(0); return; }
+    const id = window.setInterval(() => setAnnouncementImageIndex((i) => (i + 1) % images.length), 4000);
+    return () => window.clearInterval(id);
+  }, [currentAnnouncement?.id, currentAnnouncement?.images?.length]);
 
   const [cityId, setCityId] = useState<'najaf' | 'karbala' | 'kazemain' | 'samarra'>(() => {
     const saved = safeReadStorage<{ cityId?: string }>('sadra_adhan_prefs_v1', {});
@@ -353,11 +366,17 @@ export function HomeDashboard({
               {hasAnnouncements && <span className="mr-auto text-[10px] font-bold tabular-nums">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span>}
             </div>
             {item ? (
-              <article key={item.id} className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-3 space-y-1.5 animate-in fade-in duration-300">
+              <article key={item.id} className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-3 space-y-2 animate-in fade-in duration-300">
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <strong className="font-black text-slate-900 dark:text-slate-100">{item.title}</strong>
                   <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300 tabular-nums">{toFaDigits(new Date(item.createdAt).toLocaleDateString('fa-IR'))}</span>
                 </div>
+                {item.images?.length ? (
+                  <div className="space-y-1.5">
+                    <img src={item.images[announcementImageIndex % item.images.length]} alt={item.title} className="w-full max-h-64 aspect-video object-cover rounded-xl bg-slate-100 dark:bg-slate-800" loading="lazy" />
+                    {item.images.length > 1 && <div className="flex justify-center gap-1.5">{item.images.map((_,i)=><button key={i} type="button" aria-label={`عکس ${i+1}`} onClick={()=>setAnnouncementImageIndex(i)} className={`h-1.5 rounded-full transition-all ${i===announcementImageIndex?'w-6 bg-teal-700':'w-1.5 bg-teal-300 dark:bg-teal-800'}`} />)}</div>}
+                  </div>
+                ) : null}
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{item.message}</p>
               </article>
             ) : (
