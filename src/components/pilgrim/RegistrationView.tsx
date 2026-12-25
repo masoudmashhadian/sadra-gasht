@@ -31,7 +31,7 @@ function JalaliDatePicker({ label, value, onChange }: { label: string; value: st
     <div className="relative space-y-1.5 text-xs font-bold">
       <span>{label}</span>
       <button type="button" onClick={() => { if (!open) setView({ jy: parsed.jy, jm: parsed.jm }); setOpen(!open); }} className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm flex items-center justify-between">
-        <span className="flex items-center gap-2"><CalendarDays className="w-4 h-4 text-emerald-700" />{toFaDigits(value.replaceAll('/', ' / '))}</span>
+        <span className="flex items-center gap-2"><CalendarDays className="w-4 h-4 text-emerald-700" /><span dir="ltr" style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>{toFaDigits(value.replaceAll(' ', ''))}</span></span>
         <ChevronLeft className="w-4 h-4 text-slate-400" />
       </button>
       {open && <div className="absolute z-30 top-full mt-2 right-0 w-full min-w-[270px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 shadow-xl" dir="rtl">
