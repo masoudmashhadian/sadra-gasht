@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Plane, CalendarDays, Users, Search, ArrowLeftRight, Info } from 'lucide-react';
-import { toJalaali, toFaDigits } from '@/src/utils/jalali';
+import { Plane, CalendarDays, Users, Search, ArrowLeftRight, Info, ChevronDown, ChevronRight, ChevronLeft, MapPin, X, Check } from 'lucide-react';
+import { jalaaliMonthLength, JALALI_MONTHS, toFaDigits, toGregorian, toJalaali } from '@/src/utils/jalali';
 
 const AIRPORTS = [
   { province: 'آذربایجان شرقی', city: 'تبریز', name: 'فرودگاه بین‌المللی شهید مدنی تبریز' },
@@ -48,86 +48,151 @@ const AIRPORTS = [
   { province: 'تهران', city: 'تهران (امام خمینی)', name: 'فرودگاه بین‌المللی امام خمینی' },
 ];
 
-const fieldClass = 'mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-bold text-slate-800 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100';
+const fieldClass = 'mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-bold text-slate-800 outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-50';
+const today = () => {
+  const now = new Date();
+  return toJalaali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+};
+const dateKey = (jy: number, jm: number, jd: number) => {
+  const g = toGregorian(jy, jm, jd);
+  return `${g.gy}-${String(g.gm).padStart(2, '0')}-${String(g.gd).padStart(2, '0')}`;
+};
+const dateFromKey = (value: string) => {
+  const [y, m, d] = value.split('-').map(Number);
+  return toJalaali(y, m, d);
+};
+const weekdays = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+
+function AirportPicker({ label, value, exclude, onChange }: { label: string; value: string; exclude: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const selected = AIRPORTS.find((a) => a.city === value);
+  const groups = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase('fa');
+    const filtered = AIRPORTS.filter((a) => a.city !== exclude && (!q || `${a.city} ${a.province} ${a.name}`.toLocaleLowerCase('fa').includes(q)));
+    return filtered.reduce<Record<string, typeof AIRPORTS>>((acc, a) => {
+      (acc[a.province] ||= []).push(a);
+      return acc;
+    }, {});
+  }, [exclude, query]);
+
+  return (
+    <div className="relative min-w-0">
+      <label className="block text-xs font-extrabold text-slate-700">{label}</label>
+      <button type="button" onClick={() => { setOpen(true); setQuery(''); }} className={`${fieldClass} flex items-center justify-between gap-2 text-right`}>
+        <span className="flex min-w-0 items-center gap-2">
+          <MapPin className="h-4 w-4 shrink-0 text-teal-700" />
+          <span className="min-w-0">
+            <span className={`block truncate ${selected ? 'text-slate-900' : 'text-slate-400'}`}>{selected?.city || 'انتخاب شهر و فرودگاه'}</span>
+            {selected && <span className="mt-0.5 block truncate text-[10px] font-medium text-slate-400">{selected.province}</span>}
+          </span>
+        </span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-[110] flex items-end justify-center bg-slate-950/50 p-0 sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+          <div role="dialog" aria-modal="true" className="flex max-h-[82dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl" dir="rtl">
+            <div className="flex items-center justify-between border-b border-slate-100 p-4">
+              <div><h3 className="text-base font-black text-slate-900">{label}</h3><p className="mt-1 text-[11px] text-slate-500">استان یا نام شهر را جست‌وجو کنید</p></div>
+              <button type="button" onClick={() => setOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-600"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="p-3"><input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="مثلاً تهران، مشهد، خراسان..." className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-teal-600 focus:bg-white" /></div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+              {Object.entries(groups).map(([province, airports]) => (
+                <div key={province} className="mb-3">
+                  <div className="sticky top-0 rounded-lg bg-slate-100 px-3 py-2 text-xs font-black text-slate-600">{province}</div>
+                  {airports.map((a) => (
+                    <button key={a.city} type="button" onClick={() => { onChange(a.city); setOpen(false); }} className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-3 py-3 text-right hover:bg-teal-50">
+                      <span><span className="block text-sm font-extrabold text-slate-800">{a.city}</span><span className="mt-1 block text-[10px] text-slate-400">{a.name}</span></span>
+                      {value === a.city && <Check className="h-4 w-4 text-teal-700" />}
+                    </button>
+                  ))}
+                </div>
+              ))}
+              {Object.keys(groups).length === 0 && <p className="p-6 text-center text-sm text-slate-400">موردی پیدا نشد.</p>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function JalaliDatePicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = today();
+  const selected = value ? dateFromKey(value) : null;
+  const [month, setMonth] = useState({ jy: selected?.jy ?? t.jy, jm: selected?.jm ?? t.jm });
+  const firstDay = new Date(Date.UTC(...(() => { const g = toGregorian(month.jy, month.jm, 1); return [g.gy, g.gm - 1, g.gd] as [number, number, number]; })())).getUTCDay();
+  const offset = (firstDay + 1) % 7;
+  const count = jalaaliMonthLength(month.jy, month.jm);
+  const cells = [...Array(offset).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
+  const changeMonth = (delta: number) => {
+    const total = month.jy * 12 + month.jm - 1 + delta;
+    setMonth({ jy: Math.floor(total / 12), jm: ((total % 12) + 12) % 12 + 1 });
+  };
+  const minKey = dateKey(t.jy, t.jm, t.jd);
+  return (
+    <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm" dir="rtl">
+      <div className="mb-3 flex items-center justify-between">
+        <button type="button" onClick={() => changeMonth(1)} aria-label="ماه بعد" className="grid h-9 w-9 place-items-center rounded-xl bg-slate-50 text-slate-600"><ChevronRight className="h-4 w-4" /></button>
+        <div className="text-sm font-black text-slate-800">{JALALI_MONTHS[month.jm - 1]} {toFaDigits(month.jy)}</div>
+        <button type="button" onClick={() => changeMonth(-1)} disabled={month.jy < t.jy || (month.jy === t.jy && month.jm <= t.jm)} aria-label="ماه قبل" className="grid h-9 w-9 place-items-center rounded-xl bg-slate-50 text-slate-600 disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center">
+        {weekdays.map((d, i) => <div key={i} className="py-2 text-[10px] font-bold text-slate-400">{d}</div>)}
+        {cells.map((day, i) => {
+          if (!day) return <span key={`blank-${i}`} />;
+          const key = dateKey(month.jy, month.jm, day);
+          const active = value === key;
+          const disabled = key < minKey;
+          return <button key={day} type="button" disabled={disabled} onClick={() => onChange(key)} className={`aspect-square rounded-xl text-xs font-bold transition ${active ? 'bg-teal-700 text-white shadow' : disabled ? 'text-slate-200' : 'text-slate-700 hover:bg-teal-50'}`}>{toFaDigits(day)}</button>;
+        })}
+      </div>
+      <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+        <span className="text-[10px] text-slate-400">تقویم هجری شمسی</span>
+        <button type="button" onClick={() => { setMonth({ jy: t.jy, jm: t.jm }); onChange(''); }} className="text-[10px] font-bold text-teal-700">پاک کردن تاریخ</button>
+      </div>
+    </div>
+  );
+}
 
 export function DomesticFlightSearch() {
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [date, setDate] = useState('');
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
   const [notice, setNotice] = useState('');
-
-  const groupedAirports = useMemo(() => AIRPORTS.reduce<Record<string, typeof AIRPORTS>>((groups, airport) => {
-    (groups[airport.province] ||= []).push(airport);
-    return groups;
-  }, {}), []);
-
-  const dateLabel = date ? (() => {
-    const [y, m, d] = date.split('-').map(Number);
-    const j = toJalaali(y, m, d);
-    return `${toFaDigits(j.jd)} / ${toFaDigits(j.jm)} / ${toFaDigits(j.jy)}`;
-  })() : '';
+  const dateLabel = date ? (() => { const j = dateFromKey(date); return `${toFaDigits(j.jd)} ${JALALI_MONTHS[j.jm - 1]} ${toFaDigits(j.jy)}`; })() : '';
 
   const submit = () => {
-    if (!origin || !destination || !date) {
-      setNotice('لطفاً مبدأ، مقصد و تاریخ پرواز را انتخاب کنید.');
-      return;
-    }
-    if (origin === destination) {
-      setNotice('مبدأ و مقصد نمی‌توانند یکسان باشند.');
-      return;
-    }
-    if (adults + children + infants < 1) {
-      setNotice('تعداد مسافران را مشخص کنید.');
-      return;
-    }
+    if (!origin || !destination || !date) { setNotice('لطفاً مبدأ، مقصد و تاریخ پرواز را انتخاب کنید.'); return; }
+    if (origin === destination) { setNotice('مبدأ و مقصد نمی‌توانند یکسان باشند.'); return; }
     setNotice('فرم جست‌وجو آماده است؛ برای نمایش پروازها و قیمت‌های واقعی باید سرویس جست‌وجوی بلیت صدرا گشت به این فرم متصل شود.');
   };
-
-  const airportOptions = (exclude: string) => Object.entries(groupedAirports).map(([province, airports]) => (
-    <optgroup key={province} label={province}>
-      {airports.filter((airport) => airport.city !== exclude).map((airport) => (
-        <option key={airport.city} value={airport.city}>{airport.city} — {airport.name}</option>
-      ))}
-    </optgroup>
-  ));
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6" dir="rtl">
       <div className="mx-auto max-w-2xl space-y-4">
         <div className="rounded-3xl bg-gradient-to-l from-teal-800 via-teal-700 to-cyan-700 p-5 text-white shadow-lg">
-          <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15"><Plane className="h-6 w-6" /></span>
-            <div>
-              <h2 className="text-lg font-black">جست‌وجوی پرواز داخلی</h2>
-              <p className="mt-1 text-xs text-teal-50">مبدأ، مقصد، تاریخ و تعداد مسافران را انتخاب کنید</p>
-            </div>
-          </div>
+          <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15"><Plane className="h-6 w-6" /></span><div><h2 className="text-lg font-black">جست‌وجوی پرواز داخلی</h2><p className="mt-1 text-xs text-teal-50">مبدأ، مقصد، تاریخ و تعداد مسافران را انتخاب کنید</p></div></div>
         </div>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-800">مسیر پرواز <span className="text-[10px] font-medium text-slate-400">انتخاب شهر از فهرست استان‌ها</span></div>
           <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
-            <label className="block text-xs font-extrabold text-slate-700">مبدأ پرواز
-              <select className={fieldClass} value={origin} onChange={(e) => { setOrigin(e.target.value); setNotice(''); }}>
-                <option value="">انتخاب استان و فرودگاه مبدأ</option>
-                {airportOptions(destination)}
-              </select>
-            </label>
+            <AirportPicker label="مبدأ پرواز" value={origin} exclude={destination} onChange={(v) => { setOrigin(v); setNotice(''); }} />
             <button type="button" onClick={() => { setOrigin(destination); setDestination(origin); }} aria-label="جابجایی مبدأ و مقصد" className="mx-auto grid h-10 w-10 place-items-center rounded-full border border-teal-200 bg-teal-50 text-teal-800"><ArrowLeftRight className="h-4 w-4" /></button>
-            <label className="block text-xs font-extrabold text-slate-700">مقصد پرواز
-              <select className={fieldClass} value={destination} onChange={(e) => { setDestination(e.target.value); setNotice(''); }}>
-                <option value="">انتخاب استان و فرودگاه مقصد</option>
-                {airportOptions(origin)}
-              </select>
-            </label>
+            <AirportPicker label="مقصد پرواز" value={destination} exclude={origin} onChange={(v) => { setDestination(v); setNotice(''); }} />
           </div>
 
-          <label className="mt-5 block text-xs font-extrabold text-slate-700"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-teal-700" /> تاریخ پرواز</span>
-            <input type="date" min={new Date().toISOString().slice(0, 10)} value={date} onChange={(e) => { setDate(e.target.value); setNotice(''); }} className={fieldClass} />
-            {dateLabel && <span className="mt-1.5 block text-[11px] font-bold text-teal-700">تاریخ شمسی: {dateLabel}</span>}
-          </label>
+          <div className="mt-5">
+            <label className="block text-xs font-extrabold text-slate-700"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-teal-700" /> تاریخ پرواز (شمسی)</span></label>
+            <button type="button" onClick={() => setCalendarOpen((v) => !v)} className={`${fieldClass} flex items-center justify-between text-right`}><span className={dateLabel ? 'text-slate-900' : 'text-slate-400'}>{dateLabel || 'انتخاب تاریخ شمسی'}</span><CalendarDays className="h-4 w-4 text-teal-700" /></button>
+            {calendarOpen && <JalaliDatePicker value={date} onChange={(v) => { setDate(v); setCalendarOpen(false); setNotice(''); }} />}
+          </div>
         </section>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
