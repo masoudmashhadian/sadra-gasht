@@ -375,6 +375,14 @@ export function HomeDashboard({
               <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
               {hasAnnouncements && <span className="mr-auto text-[10px] font-bold tabular-nums">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span>}
             </div>
+            <div className="overflow-hidden rounded-xl border border-emerald-200/80 dark:border-emerald-900/60">
+              <img
+                src="https://commons.wikimedia.org/wiki/Special:FilePath/Imam_Husayn_Shrine_(karbala).jpg"
+                alt="حرم مطهر امام حسین علیه‌السلام در کربلا"
+                className="w-full aspect-[16/9] object-cover"
+                loading="lazy"
+              />
+            </div>
             {item ? (
               <article key={item.id} className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-3 space-y-2 animate-in fade-in duration-300">
                 <div className="flex items-center justify-between gap-2 text-xs">
