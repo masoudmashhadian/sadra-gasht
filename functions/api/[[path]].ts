@@ -409,9 +409,15 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     const body = await parseBody(request);
     const title = String(body?.title || '').trim().slice(0, 120);
     const message = String(body?.message || '').trim().slice(0, 1200);
+    const images = Array.isArray(body?.images) ? body.images.filter((image: unknown): image is string =>
+      typeof image === 'string' && /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(image) && image.length <= 620000
+    ).slice(0, 6) : [];
     if (!title || !message) return json({ error: 'عنوان و متن اطلاعیه الزامی است.' }, 400);
+    if (images.length > 6 || images.reduce((total, image) => total + image.length, 0) > 3700000) {
+      return json({ error: 'حجم مجموع عکس‌ها بیش از حد مجاز است.' }, 413);
+    }
     const store = await getStore(kv);
-    const announcement: StoredAnnouncement = { id: 'ann-' + Date.now() + '-' + randomBytesHex(3), title, message, active: body?.active !== false, createdAt: new Date().toISOString() };
+    const announcement: StoredAnnouncement = { id: 'ann-' + Date.now() + '-' + randomBytesHex(3), title, message, ...(images.length ? { images } : {}), active: body?.active !== false, createdAt: new Date().toISOString() };
     await setStore(kv, { ...store, announcements: [announcement, ...(store.announcements || [])].slice(0, 50) });
     return json({ announcement });
   }
