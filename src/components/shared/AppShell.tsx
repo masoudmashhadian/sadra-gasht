@@ -51,8 +51,8 @@ const PILGRIM_NAV: { id: PilgrimTab; label: string; icon: typeof Home; group: 'p
   { id: 'moments', label: 'لحظه‌ها با صدرا گشت', icon: Heart, group: 'primary' },
   { id: 'pilgrim', label: 'پرونده و بیمه من', icon: FileBadge2, group: 'primary' },
   { id: 'iraq', label: 'اعمال و مفاتیح', icon: BookOpen, group: 'primary' },
-  { id: 'maps', label: 'نقشه اماکن', icon: MapPin, group: 'primary' },
-  { id: 'flights', label: 'پرواز من', icon: Plane, group: 'primary' },
+  { id: 'maps', label: 'نقشه اماکن', icon: MapPin, group: 'tools' },
+  { id: 'flights', label: 'پرواز من', icon: Plane, group: 'tools' },
   { id: 'translate', label: 'مترجم عراقی', icon: Languages, group: 'tools' },
   { id: 'fx', label: 'ارز و مخارج', icon: Wallet, group: 'tools' },
   { id: 'guides', label: 'راهنمای سفر', icon: Compass, group: 'tools' },
@@ -277,7 +277,7 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation Bar (5 clean destinations) */}
       {showNav && (
-      <nav className={`sadra-bottom-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4.25rem+env(safe-area-inset-bottom))] grid ${workspace === 'pilgrim' ? 'grid-cols-8' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-700/80 px-1 pb-[env(safe-area-inset-bottom)]`}>
+      <nav className={`sadra-bottom-nav no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-[calc(4.25rem+env(safe-area-inset-bottom))] grid ${workspace === 'pilgrim' ? 'grid-cols-6' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-700/80 px-1 pb-[env(safe-area-inset-bottom)]`}>
         {workspace === 'pilgrim' ? (
           <>
             {(
@@ -285,8 +285,6 @@ export function AppShell({
                 { id: 'home', label: 'خانه', icon: Home },
                 { id: 'moments', label: 'لحظه‌ها', icon: Heart },
                 { id: 'iraq', label: 'اعمال', icon: BookOpen },
-                { id: 'maps', label: 'نقشه', icon: MapPin },
-                { id: 'flights', label: 'پرواز', icon: Plane },
               ] as const
             ).map((item) => {
               const Icon = item.icon;
@@ -299,7 +297,7 @@ export function AppShell({
                     onPilgrimTabChange(item.id);
                     setMoreOpen(false);
                   }}
-                  style={{ order: item.id === 'home' ? 1 : item.id === 'moments' ? 2 : item.id === 'iraq' ? 3 : item.id === 'maps' ? 5 : 6 }}
+                  style={{ order: item.id === 'home' ? 1 : item.id === 'moments' ? 2 : 3 }}
                   className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
                     active ? 'text-teal-700 dark:text-teal-300' : 'text-slate-500 dark:text-slate-400'
                   }`}
@@ -343,7 +341,7 @@ export function AppShell({
               onClick={() => setMoreOpen((v) => !v)}
               style={{ order: 8 }}
               className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-                moreOpen || ['pilgrim', 'translate', 'fx', 'guides', 'sos'].includes(pilgrimTab)
+                moreOpen || ['pilgrim', 'maps', 'flights', 'translate', 'fx', 'guides', 'sos'].includes(pilgrimTab)
                   ? 'text-teal-700 dark:text-teal-300'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
