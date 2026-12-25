@@ -91,7 +91,7 @@ function parseVoiceDateRange(spoken: string): { from: string; to: string } | nul
 
   const monthPattern = VOICE_MONTHS.join('|');
   const dayPattern = '(\\d{1,2}|بیست\\s+و\\s+(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه)(?:م)?|بیست(?:\\s+و\\s+(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه))?(?:م)?|سی(?:\\s+و\\s+یک)?(?:\\s*ام|م)?|یک|اول|دوم|سه|سوم|چهار|چهارم|پنج|پنجم|شش|ششم|هفت|هفتم|هشت|هشتم|نه|نهم|ده|دهم|یازده|یازدهم|دوازده|دوازدهم|سیزده|سیزدهم|چهارده|چهاردهم|پانزده|پانزدهم|شانزده|شانزدهم|هفده|هفدهم|هجده|هجدهم|نوزده|نوزدهم|بیستم)';
-  const monthDates = [...text.matchAll(new RegExp(`(${dayPattern})\\s+(${monthPattern})(?:\\s+((?:13|14)\\d{2}))?`, 'g'))];
+  const monthDates = [...text.matchAll(new RegExp(`${dayPattern}\\s+(${monthPattern})(?:\\s+((?:13|14)\\d{2}))?`, 'g'))];
   if (!monthDates.length) return null;
 
   const dayValue = (raw: string): number => {
