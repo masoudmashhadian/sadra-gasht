@@ -372,7 +372,7 @@ export function HomeDashboard({
         : { title: 'سُبْحَانَ اللّٰه', cur: zahraCount - 67, max: 33 };
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <div className="flex justify-center" dir="rtl">
         <PWAInstallButton />
       </div>
@@ -380,7 +380,7 @@ export function HomeDashboard({
         const hasAnnouncements = announcements.length > 0;
         const item = hasAnnouncements ? announcements[announcementIndex % announcements.length] : null;
         return (
-          <section dir="rtl" aria-live="polite" className="rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5">
+          <section dir="rtl" aria-live="polite" className="order-0 rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5">
             <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
               <Megaphone className="w-4 h-4 shrink-0" />
               <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
@@ -391,7 +391,7 @@ export function HomeDashboard({
                 key={shrineSlideIndex}
                 src={shrineSlides[shrineSlideIndex].src}
                 alt={shrineSlides[shrineSlideIndex].alt}
-                className="w-full aspect-[16/9] object-cover transition-opacity duration-500"
+                className="w-full aspect-[16/9] object-cover transition-opacity duration-700 ease-in-out"
                 loading="lazy"
               />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 to-transparent px-3 pt-8 pb-3 flex items-end justify-between gap-2">
@@ -426,7 +426,7 @@ export function HomeDashboard({
         );
       })()}
       {/* Top Hero Row: Next Prayer + Dual Clocks + Trip Countdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <div className="order-[-1] grid grid-cols-1 lg:grid-cols-12 gap-4">
         <section className="lg:col-span-7 rounded-2xl border border-teal-800/20 bg-gradient-to-bl from-teal-900 via-teal-800 to-slate-900 text-white p-5 flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
