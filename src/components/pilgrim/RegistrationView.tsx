@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { addDaysToJalali, getTodayJalali, jalaaliMonthLength, jalaliDaysBetween, normalizeJalaliDate, parseJalaliInput, toFaDigits, toGregorian, JALALI_MONTHS } from '@/src/utils/jalali';
 import { CalendarDays, MapPin, Plane, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -54,12 +54,104 @@ function JalaliDatePicker({ label, value, onChange }: { label: string; value: st
   );
 }
 
+
+const VOICE_MONTHS = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const SPOKEN_DAYS: Record<string, number> = {
+  'یک':1,'اول':1,'دوم':2,'دو':2,'سوم':3,'سه':3,'چهارم':4,'چهار':4,'پنجم':5,'پنج':5,
+  'ششم':6,'شش':6,'هفتم':7,'هفت':7,'هشتم':8,'هشت':8,'نهم':9,'نه':9,'دهم':10,'ده':10,
+  'یازدهم':11,'یازده':11,'دوازدهم':12,'دوازده':12,'سیزدهم':13,'سیزده':13,'چهاردهم':14,
+  'چهارده':14,'پانزدهم':15,'پونزدهم':15,'پانزده':15,'شونزدهم':16,'شانزدهم':16,'شانزده':16,
+  'هفدهم':17,'هفده':17,'هجدهم':18,'هجده':18,'نوزدهم':19,'نوزده':19,'بیستم':20,'بیست':20,
+  'بیست و یکم':21,'بیست و یک':21,'بیست و دوم':22,'بیست و دو':22,'بیست و سوم':23,'بیست و سه':23,
+  'بیست و چهارم':24,'بیست و چهار':24,'بیست و پنجم':25,'بیست و پنج':25,'بیست و ششم':26,
+  'بیست و شش':26,'بیست و هفتم':27,'بیست و هفت':27,'بیست و هشتم':28,'بیست و هشت':28,
+  'بیست و نهم':29,'بیست و نه':29,'سی‌ام':30,'سی ام':30,'سی':30,'سی و یکم':31,'سی و یک':31
+};
+
+function voiceDigits(value: string): string {
+  return value
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+}
+
+function formatVoiceDate(year: number, month: number, day: number): string {
+  return `${year}/${String(month).padStart(2, '0')}/${String(day).padStart(2, '0')}`;
+}
+
+function parseVoiceDateRange(spoken: string): { from: string; to: string } | null {
+  const text = voiceDigits(spoken.normalize('NFKC'))
+    .replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[،؛]/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const today = getTodayJalali();
+  const slashDates = [...text.matchAll(/((?:13|14)\d{2})\s*[\/-]\s*(\d{1,2})\s*[\/-]\s*(\d{1,2})/g)];
+  if (slashDates.length) {
+    const dates = slashDates.slice(0, 2).map((match) => formatVoiceDate(Number(match[1]), Number(match[2]), Number(match[3])));
+    return { from: dates[0], to: dates[1] || addDaysToJalali(dates[0], 3) };
+  }
+
+  const monthPattern = VOICE_MONTHS.join('|');
+  const dayPattern = '(\\d{1,2}|بیست\\s+و\\s+(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه)(?:م)?|بیست(?:\\s+و\\s+(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه))?(?:م)?|سی(?:\\s+و\\s+یک)?(?:\\s*ام|م)?|یک|اول|دوم|سه|سوم|چهار|چهارم|پنج|پنجم|شش|ششم|هفت|هفتم|هشت|هشتم|نه|نهم|ده|دهم|یازده|یازدهم|دوازده|دوازدهم|سیزده|سیزدهم|چهارده|چهاردهم|پانزده|پانزدهم|شانزده|شانزدهم|هفده|هفدهم|هجده|هجدهم|نوزده|نوزدهم|بیستم)';
+  const monthDates = [...text.matchAll(new RegExp(`${dayPattern}\\s+(${monthPattern})(?:\\s+((?:13|14)\\d{2}))?`, 'g'))];
+  if (!monthDates.length) return null;
+
+  const dayValue = (raw: string): number => {
+    const normalized = raw.replace(/\s+/g, ' ').trim();
+    if (/^\d+$/.test(normalized)) return Number(normalized);
+    return SPOKEN_DAYS[normalized] || 0;
+  };
+  const parsed = monthDates.slice(0, 2).map((match) => ({
+    day: dayValue(match[1]),
+    month: VOICE_MONTHS.indexOf(match[2]) + 1,
+    year: match[3] ? Number(match[3]) : today.jy,
+    hasYear: Boolean(match[3]),
+  }));
+  if (parsed.some((date) => !date.day || date.day < 1 || date.day > 31 || !date.month)) return null;
+
+  if (parsed.length === 2) {
+    if (parsed[0].hasYear && !parsed[1].hasYear) parsed[1].year = parsed[0].year;
+    else if (!parsed[0].hasYear && parsed[1].hasYear) parsed[0].year = parsed[1].year;
+    else if (!parsed[0].hasYear && !parsed[1].hasYear && (parsed[1].month < parsed[0].month || (parsed[1].month === parsed[0].month && parsed[1].day < parsed[0].day))) parsed[1].year = parsed[0].year + 1;
+  } else if (!parsed[0].hasYear) {
+    const candidate = formatVoiceDate(parsed[0].year, parsed[0].month, parsed[0].day);
+    if (jalaliDaysBetween(today.formatted, candidate) !== null && jalaliDaysBetween(today.formatted, candidate)! < 0) parsed[0].year += 1;
+  }
+
+  const from = formatVoiceDate(parsed[0].year, parsed[0].month, parsed[0].day);
+  const to = parsed[1] ? formatVoiceDate(parsed[1].year, parsed[1].month, parsed[1].day) : addDaysToJalali(from, 3);
+  return { from, to };
+}
+
 export function RegistrationView() {
   const [province, setProvince] = useState('تهران');
   const [fromDate, setFromDate] = useState(() => getTodayJalali().formatted);
   const [toDate, setToDate] = useState(() => addDaysToJalali(getTodayJalali().formatted, 3));
   const [mode, setMode] = useState<'air' | 'ground'>('air');
   const [dateError, setDateError] = useState('');
+  const [voiceAutoSubmit, setVoiceAutoSubmit] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const handleVoiceSearch = (event: Event) => {
+      const spoken = (event as CustomEvent<{ spoken?: string }>).detail?.spoken || '';
+      const normalized = spoken.normalize('NFKC').replace(/ي/g, 'ی').replace(/ك/g, 'ک');
+      const provinceMatch = PROVINCES.find((name) => normalized.includes(name));
+      if (provinceMatch) setProvince(provinceMatch);
+      if (normalized.includes('زمینی')) setMode('ground');
+      else if (normalized.includes('هوایی')) setMode('air');
+      const dates = parseVoiceDateRange(normalized);
+      if (dates) {
+        setFromDate(dates.from);
+        setToDate(dates.to);
+        setDateError('');
+        setVoiceAutoSubmit(true);
+        window.setTimeout(() => formRef.current?.requestSubmit(), 120);
+      } else {
+        setDateError('استان و شیوه سفر دریافت شد؛ برای جستجوی خودکار، تاریخ را هم بگویید؛ مثلاً «از ۵ دی تا ۸ دی».');
+      }
+    };
+    window.addEventListener('sadra-registration-voice', handleVoiceSearch);
+    return () => window.removeEventListener('sadra-registration-voice', handleVoiceSearch);
+  }, []);
 
   const makeUrl = (from: string, to: string) => {
     const params = new URLSearchParams({ origin: province, from, to, mode, go: '1' });
@@ -82,7 +174,13 @@ export function RegistrationView() {
       return;
     }
     setDateError('');
-    window.open(makeUrl(fromIso, toIso), '_blank', 'noopener,noreferrer');
+    const targetUrl = makeUrl(fromIso, toIso);
+    if (voiceAutoSubmit) {
+      setVoiceAutoSubmit(false);
+      window.location.assign(targetUrl);
+    } else {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   return (
@@ -102,7 +200,7 @@ export function RegistrationView() {
             <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 grid place-items-center"><Plane className="w-5 h-5" /></span>
             مشخصات جستجوی سفر
           </div>
-          <form onSubmit={search} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <form ref={formRef} onSubmit={search} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1.5 text-xs font-bold sm:col-span-2">
               استان مبدأ
               <span className="relative block">
