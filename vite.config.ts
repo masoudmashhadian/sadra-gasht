@@ -18,7 +18,7 @@ plugins: [
         manifest: {
           id: base,
           name: 'همیار سفر صدرا گشت گیتی',
-          short_name: 'صدرا همسفر',
+          short_name: 'همیار سفر',
           description: 'همیار هوشمند زائر عتبات عالیات: اوقات شرعی، مفاتیح کامل، نقشه حرم‌ها، پرواز، مترجم و پنل مدیریت کاروان',
           theme_color: '#0f766e',
           background_color: '#ffffff',
