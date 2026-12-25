@@ -418,7 +418,11 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     }
     const store = await getStore(kv);
     const announcement: StoredAnnouncement = { id: 'ann-' + Date.now() + '-' + randomBytesHex(3), title, message, ...(images.length ? { images } : {}), active: body?.active !== false, createdAt: new Date().toISOString() };
-    await setStore(kv, { ...store, announcements: [announcement, ...(store.announcements || [])].slice(0, 50) });
+    const nextStore = { ...store, announcements: [announcement, ...(store.announcements || [])].slice(0, 50) };
+    if (new TextEncoder().encode(JSON.stringify(nextStore)).length > 20 * 1024 * 1024) {
+      return json({ error: 'فضای ذخیره‌سازی اطلاعیه‌ها کافی نیست؛ تعداد یا حجم عکس‌ها را کاهش دهید.' }, 413);
+    }
+    await setStore(kv, nextStore);
     return json({ announcement });
   }
   if (path.match(/^\/admin\/announcements\/.+$/) && method === 'PATCH') {
