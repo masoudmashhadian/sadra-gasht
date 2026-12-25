@@ -36,6 +36,7 @@ import { MafatihReaderModal } from '@/src/components/shared/MafatihReaderModal';
 import { LostAndCompassModal } from '@/src/components/shared/LostAndCompassModal';
 import { TravelKitModal } from '@/src/components/shared/TravelKitModal';
 import { HomeDashboard } from '@/src/components/pilgrim/HomeDashboard';
+import { RegistrationView } from '@/src/components/pilgrim/RegistrationView';
 import { PilgrimDossierView } from '@/src/components/pilgrim/PilgrimDossierView';
 import { ZiyaratAndMafatihView } from '@/src/components/pilgrim/ZiyaratAndMafatihView';
 import { CityMapsView } from '@/src/components/pilgrim/CityMapsView';
@@ -120,6 +121,7 @@ export default function App() {
     if (command.includes('قبله') || command.includes('قطب نما')) { setLostModalTab('compass'); setLostModalOpen(true); return 'قبله‌نما را باز کردم.'; }
     if (command.includes('گم') || command.includes('کارت هتل')) { setLostModalTab('card'); setLostModalOpen(true); return 'کارت اطلاعات هتل و گمشدگان را باز کردم.'; }
     const routes: { words: string[]; tab: PilgrimTab; reply: string }[] = [
+      { words: ['ثبت نام', 'ثبت‌نام', 'نام نویسی'], tab: 'registration', reply: 'بخش ثبت‌نام سفر را باز کردم.' },
       { words: ['خانه', 'صفحه اصلی'], tab: 'home', reply: 'صفحه اصلی را باز کردم.' },
       { words: ['پرونده', 'بیمه'], tab: 'pilgrim', reply: 'پرونده و بیمه شما را باز کردم.' },
       { words: ['اعمال', 'مفاتیح'], tab: 'iraq', reply: 'بخش اعمال و مفاتیح را باز کردم.' },
@@ -375,6 +377,7 @@ export default function App() {
       >
         {workspace === 'pilgrim' ? (
           <>
+            {pilgrimTab === 'registration' && <RegistrationView />}
             {pilgrimTab === 'home' && (
               <HomeDashboard
                 hotelInfo={hotelInfo}
