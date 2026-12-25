@@ -411,7 +411,7 @@ export function GuidesAndSosView({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Passport 6-Month Checker + Departure Tax */}
-        <section className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-5">
+        <section id="sadra-exit-tax" className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-5">
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <FileCheck2 className="w-4 h-4 text-teal-600" />
