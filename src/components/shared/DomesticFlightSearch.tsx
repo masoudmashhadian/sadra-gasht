@@ -118,10 +118,11 @@ function AirportPicker({ label, value, exclude, onChange }: { label: string; val
   );
 }
 
-function JalaliDatePicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function JalaliDatePicker({ value, onChange, minValue = '' }: { value: string; onChange: (value: string) => void; minValue?: string }) {
   const t = today();
+  const minimum = minValue ? dateFromKey(minValue) : t;
   const selected = value ? dateFromKey(value) : null;
-  const [month, setMonth] = useState({ jy: selected?.jy ?? t.jy, jm: selected?.jm ?? t.jm });
+  const [month, setMonth] = useState({ jy: selected?.jy ?? minimum.jy, jm: selected?.jm ?? minimum.jm });
   const firstDay = new Date(Date.UTC(...(() => { const g = toGregorian(month.jy, month.jm, 1); return [g.gy, g.gm - 1, g.gd] as [number, number, number]; })())).getUTCDay();
   const offset = (firstDay + 1) % 7;
   const count = jalaaliMonthLength(month.jy, month.jm);
@@ -130,7 +131,7 @@ function JalaliDatePicker({ value, onChange }: { value: string; onChange: (value
     const total = month.jy * 12 + month.jm - 1 + delta;
     setMonth({ jy: Math.floor(total / 12), jm: ((total % 12) + 12) % 12 + 1 });
   };
-  const minKey = dateKey(t.jy, t.jm, t.jd);
+  const minKey = minValue || dateKey(t.jy, t.jm, t.jd);
   return (
     <div className="mt-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm" dir="rtl">
       <div className="mb-3 flex items-center justify-between">
@@ -159,18 +160,31 @@ function JalaliDatePicker({ value, onChange }: { value: string; onChange: (value
 export function DomesticFlightSearch() {
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
+  const [tripType, setTripType] = useState<'oneway' | 'roundtrip'>('oneway');
   const [date, setDate] = useState('');
+  const [returnDate, setReturnDate] = useState('');
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [returnCalendarOpen, setReturnCalendarOpen] = useState(false);
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
   const [infants, setInfants] = useState(0);
   const [notice, setNotice] = useState('');
-  const dateLabel = date ? (() => { const j = dateFromKey(date); return `${toFaDigits(j.jd)} ${JALALI_MONTHS[j.jm - 1]} ${toFaDigits(j.jy)}`; })() : '';
+  const formatJalali = (value: string) => value ? (() => { const j = dateFromKey(value); return `${toFaDigits(j.jd)} ${JALALI_MONTHS[j.jm - 1]} ${toFaDigits(j.jy)}`; })() : '';
+  const dateLabel = formatJalali(date);
+  const returnDateLabel = formatJalali(returnDate);
+  const nearbyDates = date ? [1, 2, 3].map((delta) => {
+    const [y, m, d] = date.split('-').map(Number);
+    const next = new Date(Date.UTC(y, m - 1, d + delta));
+    return next.toISOString().slice(0, 10);
+  }) : [];
 
   const submit = () => {
-    if (!origin || !destination || !date) { setNotice('لطفاً مبدأ، مقصد و تاریخ پرواز را انتخاب کنید.'); return; }
+    if (!origin || !destination || !date || (tripType === 'roundtrip' && !returnDate)) { setNotice(tripType === 'roundtrip' ? 'لطفاً مبدأ، مقصد، تاریخ رفت و تاریخ برگشت را انتخاب کنید.' : 'لطفاً مبدأ، مقصد و تاریخ پرواز را انتخاب کنید.'); return; }
     if (origin === destination) { setNotice('مبدأ و مقصد نمی‌توانند یکسان باشند.'); return; }
-    setNotice('فرم جست‌وجو آماده است؛ برای نمایش پروازها و قیمت‌های واقعی باید سرویس جست‌وجوی بلیت صدرا گشت به این فرم متصل شود.');
+    if (tripType === 'roundtrip' && returnDate < date) { setNotice('تاریخ برگشت نمی‌تواند قبل از تاریخ رفت باشد.'); return; }
+    setNotice(tripType === 'roundtrip'
+      ? 'بازه رفت‌وبرگشت ثبت شد. برای بررسی موجودی و پیشنهاد خودکار تاریخ‌های جایگزین، سرویس جست‌وجوی پرواز صدرا گشت باید متصل شود.'
+      : 'تاریخ پرواز یک‌طرفه ثبت شد. برای نمایش پروازها و قیمت‌های واقعی، سرویس جست‌وجوی بلیت صدرا گشت باید متصل شود.');
   };
 
   return (
@@ -181,7 +195,12 @@ export function DomesticFlightSearch() {
         </div>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-800">مسیر پرواز <span className="text-[10px] font-medium text-slate-400">انتخاب شهر از فهرست استان‌ها</span></div>
+          <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-800">نوع سفر</div>
+          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
+            <button type="button" onClick={() => { setTripType('oneway'); setReturnDate(''); setReturnCalendarOpen(false); setNotice(''); }} className={`rounded-xl px-3 py-3 text-sm font-black transition ${tripType === 'oneway' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500'}`}>یک‌طرفه</button>
+            <button type="button" onClick={() => { setTripType('roundtrip'); setNotice(''); }} className={`rounded-xl px-3 py-3 text-sm font-black transition ${tripType === 'roundtrip' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500'}`}>رفت‌وبرگشت</button>
+          </div>
+          <div className="mb-3 mt-5 flex items-center gap-2 text-sm font-black text-slate-800">مسیر پرواز <span className="text-[10px] font-medium text-slate-400">انتخاب شهر از فهرست استان‌ها</span></div>
           <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
             <AirportPicker label="مبدأ پرواز" value={origin} exclude={destination} onChange={(v) => { setOrigin(v); setNotice(''); }} />
             <button type="button" onClick={() => { setOrigin(destination); setDestination(origin); }} aria-label="جابجایی مبدأ و مقصد" className="mx-auto grid h-10 w-10 place-items-center rounded-full border border-teal-200 bg-teal-50 text-teal-800"><ArrowLeftRight className="h-4 w-4" /></button>
@@ -191,8 +210,24 @@ export function DomesticFlightSearch() {
           <div className="mt-5">
             <label className="block text-xs font-extrabold text-slate-700"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-teal-700" /> تاریخ پرواز (شمسی)</span></label>
             <button type="button" onClick={() => setCalendarOpen((v) => !v)} className={`${fieldClass} flex items-center justify-between text-right`}><span className={dateLabel ? 'text-slate-900' : 'text-slate-400'}>{dateLabel || 'انتخاب تاریخ شمسی'}</span><CalendarDays className="h-4 w-4 text-teal-700" /></button>
-            {calendarOpen && <JalaliDatePicker value={date} onChange={(v) => { setDate(v); setCalendarOpen(false); setNotice(''); }} />}
+            {calendarOpen && <JalaliDatePicker value={date} onChange={(v) => { setDate(v); if (returnDate && returnDate < v) setReturnDate(''); setCalendarOpen(false); setNotice(''); }} />}
           </div>
+          {tripType === 'roundtrip' && (
+            <div className="mt-4">
+              <label className="block text-xs font-extrabold text-slate-700"><span className="inline-flex items-center gap-1.5"><CalendarDays className="h-4 w-4 text-teal-700" /> تاریخ برگشت (شمسی)</span></label>
+              <button type="button" disabled={!date} onClick={() => setReturnCalendarOpen((v) => !v)} className={`${fieldClass} flex items-center justify-between text-right disabled:cursor-not-allowed disabled:opacity-50`}><span className={returnDateLabel ? 'text-slate-900' : 'text-slate-400'}>{returnDateLabel || (date ? 'انتخاب تاریخ برگشت' : 'ابتدا تاریخ رفت را انتخاب کنید')}</span><CalendarDays className="h-4 w-4 text-teal-700" /></button>
+              {returnCalendarOpen && <JalaliDatePicker value={returnDate} minValue={date} onChange={(v) => { setReturnDate(v); setReturnCalendarOpen(false); setNotice(''); }} />}
+            </div>
+          )}
+          {date && (
+            <div className="mt-4 rounded-2xl bg-teal-50 p-3">
+              <p className="text-xs font-extrabold text-teal-900">تاریخ‌های نزدیک برای بررسی جایگزین</p>
+              <p className="mt-1 text-[10px] leading-5 text-teal-800">اگر تاریخ انتخابی ظرفیت نداشت، می‌توانید این تاریخ‌ها را نیز بررسی کنید. موجودی آن‌ها هنوز از سامانه استعلام نشده است.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {nearbyDates.map((key) => <button key={key} type="button" onClick={() => { setDate(key); if (returnDate && returnDate < key) setReturnDate(''); setNotice('تاریخ رفت تغییر کرد؛ لطفاً در صورت نیاز تاریخ برگشت را دوباره بررسی کنید.'); }} className="rounded-xl border border-teal-200 bg-white px-3 py-2 text-xs font-bold text-teal-800">{formatJalali(key)}</button>)}
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
