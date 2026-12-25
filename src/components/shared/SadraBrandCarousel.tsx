@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { CalendarDays, Landmark } from 'lucide-react';
 
 const SLIDES = [
@@ -32,7 +32,7 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
     setIndex((next + SLIDES.length) % SLIDES.length);
   };
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLElement>) => {
+  const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     pointerStart.current = { x: event.clientX, y: event.clientY };
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
