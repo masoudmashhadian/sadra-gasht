@@ -19,6 +19,7 @@ import {
   Sun,
   Moon,
   Grid2x2,
+  AudioLines,
   X,
 } from 'lucide-react';
 import { AdminTab, AppWorkspace, PilgrimTab, ThemeMode } from '@/src/types/app';
@@ -272,7 +273,7 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation Bar (5 clean destinations) */}
       {showNav && (
-      <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 px-1 pb-[env(safe-area-inset-bottom)]">
+      <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-6 px-1 pb-[env(safe-area-inset-bottom)]">
         {workspace === 'pilgrim' ? (
           <>
             {(
@@ -302,6 +303,18 @@ export function AppShell({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => {
+                setMoreOpen(false);
+                window.dispatchEvent(new CustomEvent('sadra-start-voice'));
+              }}
+              aria-label="دستیار صوتی؛ فرمان بدهید"
+              className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-teal-700 dark:text-teal-300"
+            >
+              <AudioLines className="w-6 h-6" />
+              <span>دستیار</span>
+            </button>
             <button
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
