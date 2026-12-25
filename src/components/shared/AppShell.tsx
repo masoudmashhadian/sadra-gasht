@@ -255,8 +255,8 @@ export function AppShell({
                 className="text-center py-1.5 rounded-lg bg-emerald-700 text-white text-[11px] font-bold font-mono-num"
               >
                 021-74405
-              </button>
-              <button
+              </a>
+              <a
                 href="https://ble.ir/sadra724bot"
                 target="_blank"
                 rel="noopener noreferrer"
