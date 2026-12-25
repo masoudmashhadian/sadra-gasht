@@ -79,7 +79,7 @@ export function RegistrationView() {
               </select>
             </label>
             <button type="submit" className="sm:col-span-2 w-full h-12 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm flex items-center justify-center gap-2">
-              <Search className="w-4 h-4" /> جستجو در سایت صدرا و ادامه ثبت‌نام
+              <Search className="w-4 h-4" /> ورود به سایت صدرا
             </button>
           </form>
 
