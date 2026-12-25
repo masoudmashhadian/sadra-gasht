@@ -299,7 +299,7 @@ export function AppShell({
                     onPilgrimTabChange(item.id);
                     setMoreOpen(false);
                   }}
-                  style={{ order: item.id === 'home' ? 1 : item.id === 'moments' ? 2 : item.id === 'iraq' ? 3 : item.id === 'maps' ? 4 : 6 }}
+                  style={{ order: item.id === 'home' ? 1 : item.id === 'moments' ? 2 : item.id === 'iraq' ? 3 : item.id === 'maps' ? 5 : 6 }}
                   className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
                     active ? 'text-teal-700 dark:text-teal-300' : 'text-slate-500 dark:text-slate-400'
                   }`}
@@ -332,7 +332,7 @@ export function AppShell({
                 window.dispatchEvent(new CustomEvent('sadra-start-voice'));
               }}
               aria-label="دستیار صوتی؛ فرمان بدهید"
-              style={{ order: 8 }}
+              style={{ order: 7 }}
               className="flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-teal-700 dark:text-teal-300"
             >
               <span className="sadra-voice-orbit grid place-items-center w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-950/60"><AudioLines className="w-5 h-5" /></span>
@@ -341,7 +341,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
-              style={{ order: 7 }}
+              style={{ order: 8 }}
               className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
                 moreOpen || ['pilgrim', 'translate', 'fx', 'guides', 'sos'].includes(pilgrimTab)
                   ? 'text-teal-700 dark:text-teal-300'
