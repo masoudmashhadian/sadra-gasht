@@ -20,6 +20,7 @@ import {
   Moon,
   Grid2x2,
   AudioLines,
+  CalendarCheck,
   X,
 } from 'lucide-react';
 import { AdminTab, AppWorkspace, PilgrimTab, ThemeMode } from '@/src/types/app';
@@ -45,6 +46,7 @@ interface AppShellProps {
 
 const PILGRIM_NAV: { id: PilgrimTab; label: string; icon: typeof Home; group: 'primary' | 'tools' }[] = [
   { id: 'home', label: 'خانه', icon: Home, group: 'primary' },
+  { id: 'registration', label: 'ثبت‌نام سفر', icon: CalendarCheck, group: 'primary' },
   { id: 'pilgrim', label: 'پرونده و بیمه من', icon: FileBadge2, group: 'primary' },
   { id: 'iraq', label: 'اعمال و مفاتیح', icon: BookOpen, group: 'primary' },
   { id: 'maps', label: 'نقشه اماکن', icon: MapPin, group: 'primary' },
@@ -273,7 +275,7 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation Bar (5 clean destinations) */}
       {showNav && (
-      <nav className={`no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 grid ${workspace === 'pilgrim' ? 'grid-cols-6' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1 pb-[env(safe-area-inset-bottom)]`}>
+      <nav className={`no-print lg:hidden fixed bottom-0 inset-x-0 z-40 h-16 grid ${workspace === 'pilgrim' ? 'grid-cols-7' : 'grid-cols-5'} bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1 pb-[env(safe-area-inset-bottom)]`}>
         {workspace === 'pilgrim' ? (
           <>
             {(
@@ -303,6 +305,20 @@ export function AppShell({
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => {
+                onPilgrimTabChange('registration');
+                setMoreOpen(false);
+              }}
+              aria-label="ثبت‌نام سفر"
+              className={`relative -mt-5 mx-auto flex flex-col items-center justify-center gap-0.5 text-[10px] font-black ${pilgrimTab === 'registration' ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'}`}
+            >
+              <span className="w-11 h-11 rounded-full bg-emerald-700 text-white border-[3px] border-white dark:border-slate-900 shadow-lg grid place-items-center">
+                <CalendarCheck className="w-5 h-5" />
+              </span>
+              <span>ثبت نام</span>
+            </button>
             <button
               type="button"
               onClick={() => {
