@@ -274,3 +274,29 @@ body:has(.admin-workspace) :where(
   .sadra-service-map svg,
   .sadra-service-flight svg { animation: none !important; }
 }
+
+
+/* Warm, animated mobile navigation icons matching the travel and voice actions. */
+.sadra-nav-item-icon {
+  position: relative;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.9rem;
+  color: #0f766e;
+  background: linear-gradient(145deg, rgba(204,251,241,.95), rgba(236,254,255,.9));
+  box-shadow: 0 3px 10px rgba(13,148,136,.12), inset 0 1px 0 rgba(255,255,255,.9);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.dark .sadra-nav-item-icon { color: #99f6e4; background: linear-gradient(145deg, rgba(15,118,110,.28), rgba(8,145,178,.18)); }
+.sadra-nav-item-icon.is-active { box-shadow: 0 0 0 2px rgba(13,148,136,.16), 0 5px 14px rgba(13,148,136,.18); }
+.sadra-nav-home { animation: sadra-home-drift 3.2s ease-in-out infinite; }
+.sadra-nav-moments { color: #be185d; background: linear-gradient(145deg, #fce7f3, #fff1f2); animation: sadra-moments-heart 2.4s ease-in-out infinite; }
+.dark .sadra-nav-moments { color: #f9a8d4; background: linear-gradient(145deg, rgba(190,24,93,.25), rgba(159,18,57,.2)); }
+.sadra-nav-tools { color: #7c3aed; background: linear-gradient(145deg, #ede9fe, #f5f3ff); animation: sadra-tools-turn 5s ease-in-out infinite; }
+.dark .sadra-nav-tools { color: #c4b5fd; background: linear-gradient(145deg, rgba(109,40,217,.25), rgba(91,33,182,.18)); }
+@keyframes sadra-home-drift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes sadra-moments-heart { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes sadra-tools-turn { 0%,85%,100% { transform: rotate(0); } 90% { transform: rotate(-8deg); } 95% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .sadra-nav-home, .sadra-nav-moments, .sadra-nav-tools { animation: none !important; } }
