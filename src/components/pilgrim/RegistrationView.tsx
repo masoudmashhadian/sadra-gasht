@@ -8,7 +8,6 @@ export function RegistrationView() {
   const [province, setProvince] = useState('');
   const [date, setDate] = useState(() => getTodayJalali().formatted);
   const [tripType, setTripType] = useState('');
-  const [searched, setSearched] = useState(false);
   const [showNotice, setShowNotice] = useState(false);
   const [dateError, setDateError] = useState('');
 
@@ -22,7 +21,6 @@ export function RegistrationView() {
       return;
     }
     setDateError('');
-    setSearched(true);
     setShowNotice(true);
     // The destination is opened for the pilgrim; automated matching awaits a reachable public search page/API.
     window.open('https://sadra724.ir/', '_blank', 'noopener,noreferrer');
@@ -65,7 +63,7 @@ export function RegistrationView() {
                   inputMode="numeric"
                   dir="ltr"
                   value={date}
-                  onChange={(e) => { setDate(e.target.value); setSearched(false); setShowNotice(false); setDateError(''); }}
+                  onChange={(e) => { setDate(e.target.value); setShowNotice(false); setDateError(''); }}
                   placeholder="۱۴۰۵/۰۹/۰۴"
                   className="w-full h-11 pr-9 pl-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-center"
                 />
