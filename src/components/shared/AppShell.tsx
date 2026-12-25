@@ -25,9 +25,7 @@ import {
   X,
   Globe2,
   Bus,
-  TrainFront,
   Hotel,
-  PlaneTakeoff,
 } from 'lucide-react';
 import { AdminTab, AppWorkspace, PilgrimTab, ThemeMode } from '@/src/types/app';
 import { getTodayJalali, JALALI_MONTHS, toFaDigits } from '@/src/utils/jalali';
@@ -442,11 +440,11 @@ export function AppShell({
                 <span><span className="block text-xs font-black text-slate-900 dark:text-white">تورهای خارجی</span><span className="mt-1 block text-[10px] leading-4 text-slate-500 dark:text-slate-400">مقصدهای خارجی صدرا گشت</span></span>
               </a>
               <a href="https://sadra724.ir/flight-domestic/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[82px] items-center gap-2.5 rounded-2xl border border-cyan-200 bg-gradient-to-br from-cyan-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-cyan-900/70 dark:from-cyan-950/40 dark:to-slate-800">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-700 text-white"><PlaneTakeoff className="h-5 w-5" /></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-700 text-white"><Plane className="h-5 w-5" /></span>
                 <span><span className="block text-xs font-black text-slate-900 dark:text-white">پرواز داخلی و خارجی</span><span className="mt-1 block text-[10px] text-slate-500 dark:text-slate-400">جست‌وجو و خرید بلیت</span></span>
               </a>
               <a href="https://sadra724.ir/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[82px] items-center gap-2.5 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-amber-900/70 dark:from-amber-950/40 dark:to-slate-800">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500 text-white"><TrainFront className="h-5 w-5" /></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-500 text-white"><Train className="h-5 w-5" /></span>
                 <span><span className="block text-xs font-black text-slate-900 dark:text-white">بلیط قطار</span><span className="mt-1 block text-[10px] text-slate-500 dark:text-slate-400">مسیرهای ریلی</span></span>
               </a>
               <a href="https://sadra724.ir/" target="_blank" rel="noopener noreferrer" onClick={() => setTravelOpen(false)} className="group flex min-h-[82px] items-center gap-2.5 rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-3 text-right transition hover:-translate-y-0.5 hover:shadow-md dark:border-orange-900/70 dark:from-orange-950/40 dark:to-slate-800">
