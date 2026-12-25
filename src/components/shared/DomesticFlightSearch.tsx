@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plane, CalendarDays, Users, Search, ArrowLeftRight, Info, ChevronDown, ChevronRight, ChevronLeft, MapPin, X, Check } from 'lucide-react';
 import { jalaaliMonthLength, JALALI_MONTHS, toFaDigits, toGregorian, toJalaali } from '@/src/utils/jalali';
 
@@ -66,58 +66,42 @@ const weekdays = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
 function AirportPicker({ label, value, exclude, onChange }: { label: string; value: string; exclude: string; onChange: (value: string) => void }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [viewport, setViewport] = useState({ height: typeof window !== 'undefined' ? window.innerHeight : 800, top: 0 });
   const selected = AIRPORTS.find((a) => a.city === value);
-  const groups = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('fa');
-    const filtered = AIRPORTS.filter((a) => a.city !== exclude && (!q || `${a.city} ${a.province} ${a.name}`.toLocaleLowerCase('fa').includes(q)));
-    return filtered.reduce<Record<string, typeof AIRPORTS>>((acc, a) => {
-      (acc[a.province] ||= []).push(a);
-      return acc;
-    }, {});
+  const popularCities = ['تهران (مهرآباد)', 'مشهد', 'کیش', 'شیراز', 'اصفهان', 'تبریز'];
+  const filtered = useMemo(() => {
+    const normalize = (text: string) => text.replace(/ي/g, 'ی').replace(/ك/g, 'ک').trim().toLocaleLowerCase('fa');
+    const q = normalize(query);
+    return AIRPORTS.filter((a) => a.city !== exclude && (!q || normalize(a.city + ' ' + a.name).includes(q))).sort((a, b) => {
+      const ai = popularCities.indexOf(a.city); const bi = popularCities.indexOf(b.city);
+      if (!q && ai !== -1 && bi === -1) return -1; if (!q && bi !== -1 && ai === -1) return 1;
+      if (!q && ai !== -1 && bi !== -1) return ai - bi; return a.city.localeCompare(b.city, 'fa');
+    });
   }, [exclude, query]);
-
+  useEffect(() => {
+    if (!open) return;
+    const updateViewport = () => { const vv = window.visualViewport; setViewport({ height: vv?.height ?? window.innerHeight, top: vv?.offsetTop ?? 0 }); };
+    updateViewport(); window.visualViewport?.addEventListener('resize', updateViewport); window.visualViewport?.addEventListener('scroll', updateViewport); window.addEventListener('resize', updateViewport);
+    return () => { window.visualViewport?.removeEventListener('resize', updateViewport); window.visualViewport?.removeEventListener('scroll', updateViewport); window.removeEventListener('resize', updateViewport); };
+  }, [open]);
   return (
     <div className="relative min-w-0">
       <label className="block text-xs font-extrabold text-slate-700">{label}</label>
-      <button type="button" onClick={() => { setOpen(true); setQuery(''); }} className={`${fieldClass} flex items-center justify-between gap-2 text-right`}>
-        <span className="flex min-w-0 items-center gap-2">
-          <MapPin className="h-4 w-4 shrink-0 text-teal-700" />
-          <span className="min-w-0">
-            <span className={`block truncate ${selected ? 'text-slate-900' : 'text-slate-400'}`}>{selected?.city || 'انتخاب شهر و فرودگاه'}</span>
-            {selected && <span className="mt-0.5 block truncate text-[10px] font-medium text-slate-400">{selected.province}</span>}
-          </span>
-        </span>
+      <button type="button" onClick={() => { setOpen(true); setQuery(''); }} className={fieldClass + ' flex items-center justify-between gap-2 text-right'}>
+        <span className="flex min-w-0 items-center gap-2"><MapPin className="h-4 w-4 shrink-0 text-teal-700" /><span className="min-w-0"><span className={'block truncate ' + (selected ? 'text-slate-900' : 'text-slate-400')}>{selected?.city || 'انتخاب شهر و فرودگاه'}</span>{selected && <span className="mt-0.5 block truncate text-[10px] font-medium text-slate-400">{selected.name}</span>}</span></span>
         <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
       </button>
-      {open && (
-        <div className="fixed inset-0 z-[110] flex items-end justify-center bg-slate-950/50 p-0 sm:items-center sm:p-4" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div role="dialog" aria-modal="true" className="flex max-h-[82dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl" dir="rtl">
-            <div className="flex items-center justify-between border-b border-slate-100 p-4">
-              <div><h3 className="text-base font-black text-slate-900">{label}</h3><p className="mt-1 text-[11px] text-slate-500">استان یا نام شهر را جست‌وجو کنید</p></div>
-              <button type="button" onClick={() => setOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl bg-slate-100 text-slate-600"><X className="h-4 w-4" /></button>
-            </div>
-            <div className="p-3"><input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="مثلاً تهران، مشهد، خراسان..." className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-teal-600 focus:bg-white" /></div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-              {Object.entries(groups).map(([province, airports]) => (
-                <div key={province} className="mb-3">
-                  <div className="sticky top-0 rounded-lg bg-slate-100 px-3 py-2 text-xs font-black text-slate-600">{province}</div>
-                  {airports.map((a) => (
-                    <button key={a.city} type="button" onClick={() => { onChange(a.city); setOpen(false); }} className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-3 py-3 text-right hover:bg-teal-50">
-                      <span><span className="block text-sm font-extrabold text-slate-800">{a.city}</span><span className="mt-1 block text-[10px] text-slate-400">{a.name}</span></span>
-                      {value === a.city && <Check className="h-4 w-4 text-teal-700" />}
-                    </button>
-                  ))}
-                </div>
-              ))}
-              {Object.keys(groups).length === 0 && <p className="p-6 text-center text-sm text-slate-400">موردی پیدا نشد.</p>}
-            </div>
-          </div>
+      {open && <div className="fixed inset-x-0 z-[110] flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-4" style={{ top: viewport.top, height: viewport.height }} onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+        <div role="dialog" aria-modal="true" aria-label={label} className="flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl" style={{ maxHeight: Math.max(220, viewport.height - 8) }} dir="rtl">
+          <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-4"><div><h3 className="text-base font-black text-slate-900">{label}</h3><p className="mt-1 text-[11px] text-slate-500">شهر یا فرودگاه موردنظر را انتخاب کنید</p></div><button type="button" onClick={() => setOpen(false)} aria-label="بستن" className="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 text-slate-600"><X className="h-4 w-4" /></button></div>
+          <div className="shrink-0 border-b border-slate-100 p-3"><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="نام شهر یا فرودگاه را بنویسید..." aria-label="جست‌وجوی شهر یا فرودگاه" type="search" inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} dir="auto" className="w-full rounded-2xl border border-teal-600 bg-white px-4 py-3.5 text-right text-base text-slate-800 outline-none placeholder:text-slate-400 focus:ring-4 focus:ring-teal-50" /></div>
+          {!query.trim() && <div className="shrink-0 px-4 pt-3"><p className="mb-2 text-xs font-extrabold text-slate-500">شهرهای پرجست‌وجو</p><div className="flex flex-wrap gap-2">{popularCities.filter((city) => city !== exclude).map((city) => <button key={city} type="button" onClick={() => { onChange(city); setOpen(false); }} className="rounded-full border border-teal-100 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800">{city}</button>)}</div></div>}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3" style={{ WebkitOverflowScrolling: 'touch' }}><p className="px-2 pb-2 pt-3 text-xs font-extrabold text-slate-500">{query.trim() ? 'نتایج جست‌وجو' : 'همه شهرها'}</p>{filtered.map((a) => <button key={a.city} type="button" onClick={() => { onChange(a.city); setOpen(false); }} className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-3 py-3.5 text-right transition hover:bg-teal-50"><span className="min-w-0"><span className="block text-sm font-extrabold text-slate-800">{a.city}</span><span className="mt-1 block truncate text-[11px] text-slate-400">{a.name}</span></span>{value === a.city ? <Check className="h-4 w-4 shrink-0 text-teal-700" /> : <MapPin className="h-4 w-4 shrink-0 text-slate-300" />}</button>)}{filtered.length === 0 && <p className="p-6 text-center text-sm text-slate-400">شهری با این نام پیدا نشد.</p>}</div>
         </div>
-      )}
+      </div>}
     </div>
   );
 }
-
 function JalaliDatePicker({ value, onChange, minValue = '' }: { value: string; onChange: (value: string) => void; minValue?: string }) {
   const t = today();
   const minimum = minValue ? dateFromKey(minValue) : t;
@@ -200,7 +184,7 @@ export function DomesticFlightSearch() {
             <button type="button" onClick={() => { setTripType('oneway'); setReturnDate(''); setReturnCalendarOpen(false); setNotice(''); }} className={`rounded-xl px-3 py-3 text-sm font-black transition ${tripType === 'oneway' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500'}`}>یک‌طرفه</button>
             <button type="button" onClick={() => { setTripType('roundtrip'); setNotice(''); }} className={`rounded-xl px-3 py-3 text-sm font-black transition ${tripType === 'roundtrip' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500'}`}>رفت‌وبرگشت</button>
           </div>
-          <div className="mb-3 mt-5 flex items-center gap-2 text-sm font-black text-slate-800">مسیر پرواز <span className="text-[10px] font-medium text-slate-400">انتخاب شهر از فهرست استان‌ها</span></div>
+          <div className="mb-3 mt-5 flex items-center gap-2 text-sm font-black text-slate-800">مسیر پرواز <span className="text-[10px] font-medium text-slate-400">انتخاب مستقیم شهر و فرودگاه</span></div>
           <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
             <AirportPicker label="مبدأ پرواز" value={origin} exclude={destination} onChange={(v) => { setOrigin(v); setNotice(''); }} />
             <button type="button" onClick={() => { setOrigin(destination); setDestination(origin); }} aria-label="جابجایی مبدأ و مقصد" className="mx-auto grid h-10 w-10 place-items-center rounded-full border border-teal-200 bg-teal-50 text-teal-800"><ArrowLeftRight className="h-4 w-4" /></button>
