@@ -25,6 +25,7 @@ import { AdminTab, AppWorkspace, PilgrimTab, ThemeMode } from '@/src/types/app';
 import { getTodayJalali, JALALI_MONTHS, toFaDigits } from '@/src/utils/jalali';
 import { getTimeInTimeZone } from '@/src/utils/prayerTimes';
 import { PWAInstallButton } from './PWAInstallButton';
+import { AppUpdateButton } from './AppUpdateButton';
 
 interface AppShellProps {
   workspace: AppWorkspace;
@@ -82,24 +83,6 @@ export function AppShell({
     : ADMIN_NAV;
   const showNav = workspace === 'pilgrim' || adminAuthenticated;
   const [moreOpen, setMoreOpen] = useState(false);
-  const [showUpdateNotice, setShowUpdateNotice] = useState(false);
-
-  useEffect(() => {
-    try {
-      setShowUpdateNotice(localStorage.getItem('sadra_seen_app_version') !== '1.0.5');
-    } catch {
-      setShowUpdateNotice(true);
-    }
-  }, []);
-
-  const dismissUpdateNotice = () => {
-    try {
-      localStorage.setItem('sadra_seen_app_version', '1.0.5');
-    } catch {
-      // The notice can still be dismissed for this session when storage is unavailable.
-    }
-    setShowUpdateNotice(false);
-  };
   const [iraqClock, setIraqClock] = useState(() => getTimeInTimeZone('Asia/Baghdad').formatted);
 
   useEffect(() => {
@@ -114,28 +97,6 @@ export function AppShell({
 
   return (
     <div lang="fa" dir="rtl" className={`min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 ${workspace === 'admin' ? 'admin-workspace' : ''}`}>
-      {showUpdateNotice && (
-        <section
-          lang="fa"
-          dir="rtl"
-          role="status"
-          aria-live="polite"
-          className="no-print mx-3 mt-3 sm:mx-6 rounded-2xl border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-        >
-          <div className="min-w-0">
-            <p className="text-sm font-black text-teal-900 dark:text-teal-100">نسخه جدید همیار سفر صدرا گشت گیتی به‌روزرسانی شد.</p>
-            <p className="mt-1 text-xs text-teal-800 dark:text-teal-200">نسخه ۱.۰.۵ · یکپارچه‌سازی فونت فارسی در پنل مدیریت، فرم‌ها و پنجره‌ها</p>
-          </div>
-          <button
-            type="button"
-            onClick={dismissUpdateNotice}
-            className="shrink-0 rounded-xl bg-teal-700 px-4 py-2 text-xs font-extrabold text-white hover:bg-teal-800"
-          >
-            متوجه شدم
-          </button>
-        </section>
-      )}
-
       {/* Sticky Single-Row Top Bar (56px) */}
       <header className="no-print sticky top-0 z-40 h-14 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -167,6 +128,7 @@ export function AppShell({
         ) : null}
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <AppUpdateButton />
           {workspace === 'pilgrim' && (
             <button
               type="button"
