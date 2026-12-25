@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { CalendarDays, MapPin, Plane, Search, ShieldCheck } from 'lucide-react';
 
 const SHRINE_IMAGE = 'https://commons.wikimedia.org/wiki/Special:FilePath/Imam_Husayn_Shrine_(karbala).jpg';
@@ -10,7 +10,7 @@ export function RegistrationView() {
   const [searched, setSearched] = useState(false);
   const [showNotice, setShowNotice] = useState(false);
 
-  const search = (event: React.FormEvent<HTMLFormElement>) => {
+  const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!province || !date || !tripType) return;
     setSearched(true);
