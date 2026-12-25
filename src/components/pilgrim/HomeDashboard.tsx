@@ -104,7 +104,7 @@ export function HomeDashboard({
     { src: 'https://alkafeel.net/news/images/main/63c2d673a4a7637722831e53aaea703c.jpg', alt: 'نمایی از گنبد و گلدسته‌های حرم حضرت عباس علیه‌السلام' },
   ];
   useEffect(() => {
-    const id = window.setInterval(() => setShrineSlideIndex((i) => (i + 1) % shrineSlides.length), 4500);
+    const id = window.setInterval(() => setShrineSlideIndex((i) => (i + 1) % shrineSlides.length), 5500);
     return () => window.clearInterval(id);
   }, []);
   const currentAnnouncement = announcements.length ? announcements[announcementIndex % announcements.length] : null;
