@@ -322,7 +322,7 @@ export function HomeDashboard({
           ].map((service) => {
             const Icon = service.icon;
             return <button key={service.tab} type="button" onClick={() => onNavigate(service.tab)} className="group flex min-w-0 flex-col items-center gap-2 text-center">
-              <span className={`grid h-12 w-12 place-items-center rounded-[1.15rem] shadow-sm transition duration-200 group-hover:-translate-y-1 group-hover:shadow-md sm:h-14 sm:w-14 ${service.tone}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" /></span>
+              <span className={`sadra-service-icon grid h-12 w-12 place-items-center rounded-[1.15rem] shadow-sm transition duration-200 group-hover:-translate-y-1 group-hover:shadow-md sm:h-14 sm:w-14 ${service.tone} ${service.tab === 'maps' ? 'sadra-service-map' : service.tab === 'flights' ? 'sadra-service-flight' : ''}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" /></span>
               <span className="text-[10px] font-extrabold leading-4 text-slate-700 dark:text-slate-200">{service.label}</span>
             </button>;
           })}

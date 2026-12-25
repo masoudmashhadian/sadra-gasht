@@ -254,3 +254,23 @@ body:has(.admin-workspace) :where(
     animation: none !important;
   }
 }
+
+
+/* Animated service shortcuts: gentle map pin bounce and airplane glide. */
+.sadra-service-icon { position: relative; }
+.sadra-service-map svg { animation: sadra-map-bob 2.8s ease-in-out infinite; }
+.sadra-service-flight svg { animation: sadra-flight-glide 3.2s ease-in-out infinite; }
+@keyframes sadra-map-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(-3px) rotate(-5deg); }
+  70% { transform: translateY(0) rotate(4deg); }
+}
+@keyframes sadra-flight-glide {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  35% { transform: translateX(2px) translateY(-2px) rotate(-7deg); }
+  70% { transform: translateX(-1px) translateY(1px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sadra-service-map svg,
+  .sadra-service-flight svg { animation: none !important; }
+}
