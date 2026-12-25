@@ -18,8 +18,6 @@ import {
   MessageSquare,
   Megaphone,
   Download,
-  CalendarDays,
-  Landmark,
   Headset,
 } from 'lucide-react';
 import {
@@ -41,6 +39,7 @@ import {
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
+import { SadraBrandCarousel } from '@/src/components/shared/SadraBrandCarousel';
 
 interface HomeDashboardProps {
   hotelInfo: HotelCardInfo;
@@ -82,17 +81,6 @@ export function HomeDashboard({
 }: HomeDashboardProps) {
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const [announcementImageIndex, setAnnouncementImageIndex] = useState(0);
-  const [shrineSlideIndex, setShrineSlideIndex] = useState(0);
-  const shrineSlides = [
-    { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Karbala.j.jpg/1280px-Karbala.j.jpg', alt: 'حرم مطهر امام حسین علیه‌السلام در کربلا' },
-    { src: 'https://alkafeel.net/news/images/main/e3213abfad3c7f348bb7225dd00226f0.jpg', alt: 'حرم مطهر حضرت ابوالفضل العباس علیه‌السلام در کربلا' },
-    { src: 'https://iraq.shafaqna.com/wp-content/uploads/2016/08/p-hps-abolfazl-al-abbas-as-shrine-0000079.jpg', alt: 'نمایی دیگر از حرم حضرت عباس علیه‌السلام' },
-    { src: 'https://alkafeel.net/news/images/main/63c2d673a4a7637722831e53aaea703c.jpg', alt: 'نمایی از گنبد و گلدسته‌های حرم حضرت عباس علیه‌السلام' },
-  ];
-  useEffect(() => {
-    const id = window.setInterval(() => setShrineSlideIndex((i) => (i + 1) % shrineSlides.length), 5500);
-    return () => window.clearInterval(id);
-  }, []);
   const currentAnnouncement = announcements.length ? announcements[announcementIndex % announcements.length] : null;
   useEffect(() => {
     if (announcements.length < 2) { setAnnouncementIndex(0); return; }
@@ -165,7 +153,7 @@ export function HomeDashboard({
     const id = setInterval(() => {
       setIranClock(getTimeInTimeZone('Asia/Tehran').formatted);
       setIraqClock(getTimeInTimeZone('Asia/Baghdad').formatted);
-    }, 1000);
+    }, 60000);
     return () => clearInterval(id);
   }, []);
 
@@ -287,51 +275,32 @@ export function HomeDashboard({
         <PWAInstallButton />
       </div>
 
-      {/* New travel-first home: editorial hero, prominent search entry, and compact service categories */}
-      <section dir="rtl" className="relative isolate overflow-hidden rounded-[2rem] min-h-[260px] sm:min-h-[330px] border border-teal-900/10 shadow-[0_18px_48px_rgba(15,118,110,0.16)]">
-        <img src={shrineSlides[shrineSlideIndex].src} alt={shrineSlides[shrineSlideIndex].alt} className="absolute inset-0 -z-20 h-full w-full object-cover" loading="eager" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-950/90 via-slate-950/55 to-slate-950/5" />
-        <div className="relative flex min-h-[260px] sm:min-h-[330px] flex-col justify-between p-5 sm:p-8 text-white">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-white/90">
-              <span className="grid h-9 w-9 place-items-center rounded-2xl bg-white/15 backdrop-blur"><Landmark className="h-5 w-5" /></span>
-              <span><span className="block text-white/70 text-[10px]">همیار رسمی زائرین</span>صدرا گشت گیتی</span>
-            </div>
-            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold backdrop-blur">همراه سفرهای زیارتی</span>
-          </div>
-          <div className="max-w-xl space-y-3">
-            <p className="text-xs sm:text-sm font-bold text-amber-200">از انتخاب سفر تا همراهی در مسیر زیارت</p>
-            <h2 className="text-3xl sm:text-4xl font-black leading-[1.35]">سفر زیارتی‌ات را<br className="sm:hidden" /> با خیال آسوده آغاز کن</h2>
-            <p className="max-w-md text-xs sm:text-sm leading-6 text-white/85">جست‌وجوی اعزام، برنامه کاروان و خدمات موردنیاز زائر؛ یکجا و همیشه همراه شما.</p>
-            <button type="button" onClick={() => onNavigate('registration')} className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-xl shadow-black/20 transition hover:bg-amber-300 active:scale-[0.98]">
-              <CalendarDays className="h-5 w-5" /> جست‌وجوی سفرهای زیارتی
-            </button>
-          </div>
-          <div className="flex items-center gap-1.5 self-end" aria-label="تصاویر حرم">
-            {shrineSlides.map((slide, i) => <button key={slide.src} type="button" aria-label={`نمایش تصویر ${i + 1}`} onClick={() => setShrineSlideIndex(i)} className={`h-1.5 rounded-full transition-all ${i === shrineSlideIndex ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/65'}`} />)}
-          </div>
-        </div>
-      </section>
+      <SadraBrandCarousel onSearch={() => onNavigate('registration')} />
 
       <section dir="rtl" className="relative z-10 -mt-1 sm:-mt-3 rounded-[1.6rem] border border-slate-200/80 bg-white p-3.5 sm:p-5 shadow-[0_12px_36px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[10px] font-bold text-teal-700 dark:text-teal-300">شروع سریع</p>
-            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">دنبال چه سفری هستی؟</h2>
-          </div>
-          <span className="rounded-xl bg-teal-50 px-3 py-2 text-[10px] font-extrabold text-teal-800 dark:bg-teal-950/50 dark:text-teal-200">عتبات عالیات</span>
+        <div className="mb-3">
+          <p className="text-[10px] font-bold text-teal-700 dark:text-teal-300">شروع سریع</p>
+          <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">دنبال چه سفری هستی؟</h2>
         </div>
-        <button type="button" onClick={() => onNavigate('registration')} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-gradient-to-l from-teal-50 to-white p-3.5 text-right transition hover:border-teal-400 hover:shadow-md dark:border-teal-900/70 dark:from-teal-950/50 dark:to-slate-900">
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-teal-700 text-white shadow-md shadow-teal-900/15"><Compass className="h-5 w-5" /></span>
-            <span className="min-w-0"><span className="block text-sm font-black text-slate-900 dark:text-white">جست‌وجوی اعزام‌ها</span><span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">انتخاب استان، تاریخ، نوع سفر و بررسی قیمت‌ها</span></span>
-          </span>
-          <span className="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-[11px] font-black text-white">جست‌وجو <span aria-hidden="true">←</span></span>
-        </button>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <button type="button" onClick={() => onNavigate('registration')} className="rounded-xl bg-slate-50 p-2.5 text-[10px] font-bold text-slate-600 transition hover:bg-amber-50 dark:bg-slate-800 dark:text-slate-300"><CalendarDays className="mx-auto mb-1.5 h-5 w-5 text-amber-600" />انتخاب تاریخ</button>
-          <button type="button" onClick={() => onNavigate('registration')} className="rounded-xl bg-slate-50 p-2.5 text-[10px] font-bold text-slate-600 transition hover:bg-sky-50 dark:bg-slate-800 dark:text-slate-300"><Plane className="mx-auto mb-1.5 h-5 w-5 text-sky-600" />هوایی و زمینی</button>
-          <button type="button" onClick={() => onNavigate('registration')} className="rounded-xl bg-slate-50 p-2.5 text-[10px] font-bold text-slate-600 transition hover:bg-emerald-50 dark:bg-slate-800 dark:text-slate-300"><Wallet className="mx-auto mb-1.5 h-5 w-5 text-emerald-600" />مقایسه قیمت</button>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onClick={() => onNavigate('registration')} className="flex min-w-0 items-center justify-between gap-2 rounded-2xl border border-teal-200 bg-gradient-to-l from-teal-50 to-white p-3.5 text-right transition hover:border-teal-400 hover:shadow-md dark:border-teal-900/70 dark:from-teal-950/50 dark:to-slate-900">
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-teal-700 text-white shadow-md shadow-teal-900/15"><Compass className="h-5 w-5" /></span>
+              <span className="min-w-0"><span className="block text-sm font-black text-slate-900 dark:text-white">عتبات عالیات</span><span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">جست‌وجوی اعزام‌های زیارتی</span></span>
+            </span>
+            <span className="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-[11px] font-black text-white">جست‌وجو ←</span>
+          </button>
+          <div className="rounded-2xl border border-amber-200 bg-gradient-to-l from-amber-50 to-white p-3.5 text-right dark:border-amber-900/70 dark:from-amber-950/40 dark:to-slate-900">
+            <div className="mb-2 flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-500 text-white shadow-md shadow-amber-900/15"><Plane className="h-5 w-5" /></span>
+              <span><span className="block text-sm font-black text-slate-900 dark:text-white">خدمات سفر داخلی و اقامت</span><span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">انتخاب مستقیم خدمت موردنیاز</span></span>
+            </div>
+            <div className="grid grid-cols-1 gap-1.5">
+              <a href="https://sadra724.ir/flight-domestic/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2.5 text-xs font-extrabold text-slate-800 shadow-sm transition hover:bg-amber-100 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"><span>پروازهای داخلی و خارجی</span><span>مشاهده ←</span></a>
+              <a href="https://sadra724.ir/hotels/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2.5 text-xs font-extrabold text-slate-800 shadow-sm transition hover:bg-amber-100 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"><span>رزرو هتل‌های داخلی</span><span>مشاهده ←</span></a>
+              <a href="https://sadra724.ir/atabat-hotels/" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl bg-white/90 px-3 py-2.5 text-xs font-extrabold text-slate-800 shadow-sm transition hover:bg-amber-100 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"><span>رزرو هتل عتبات (بدون کاروان)</span><span>مشاهده ←</span></a>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -368,22 +337,6 @@ export function HomeDashboard({
               <Megaphone className="w-4 h-4 shrink-0" />
               <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
               {hasAnnouncements && <span className="mr-auto text-[10px] font-bold tabular-nums">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span>}
-            </div>
-            <div className="relative overflow-hidden rounded-xl border border-emerald-200/80 dark:border-emerald-900/60">
-              <img
-                key={shrineSlideIndex}
-                src={shrineSlides[shrineSlideIndex].src}
-                alt={shrineSlides[shrineSlideIndex].alt}
-                className="w-full aspect-[16/9] object-cover transition-opacity duration-700 ease-in-out"
-                loading="lazy"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 to-transparent px-3 pt-8 pb-3 flex items-end justify-between gap-2">
-                <span className="text-xs font-bold text-white">{shrineSlides[shrineSlideIndex].alt}</span>
-                <span className="shrink-0 text-[10px] text-white/90">{toFaDigits(shrineSlideIndex + 1)} / {toFaDigits(shrineSlides.length)}</span>
-              </div>
-              <div className="absolute top-3 left-3 flex gap-1.5">
-                {shrineSlides.map((slide, i) => <button key={slide.src} type="button" aria-label={`نمایش تصویر ${i + 1}`} onClick={() => setShrineSlideIndex(i)} className={`h-1.5 rounded-full transition-all ${i === shrineSlideIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/60'}`} />)}
-              </div>
             </div>
             {item ? (
               <article key={item.id} className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-3 space-y-2 animate-in fade-in duration-300">
