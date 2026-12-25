@@ -1,20 +1,31 @@
 import { useState, type FormEvent } from 'react';
+import { getTodayJalali, jalaaliMonthLength, normalizeJalaliDate, parseJalaliInput, toFaDigits } from '@/src/utils/jalali';
 import { CalendarDays, MapPin, Plane, Search, ShieldCheck } from 'lucide-react';
 
 const SHRINE_IMAGE = 'https://commons.wikimedia.org/wiki/Special:FilePath/Imam_Husayn_Shrine_(karbala).jpg';
 
 export function RegistrationView() {
   const [province, setProvince] = useState('');
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(() => getTodayJalali().formatted);
   const [tripType, setTripType] = useState('');
   const [searched, setSearched] = useState(false);
   const [showNotice, setShowNotice] = useState(false);
+  const [dateError, setDateError] = useState('');
 
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!province || !date || !tripType) return;
+    const normalizedDate = normalizeJalaliDate(date);
+    const parsedDate = parseJalaliInput(normalizedDate);
+    if (!parsedDate || parsedDate.jd > jalaaliMonthLength(parsedDate.jy, parsedDate.jm)) {
+      setDateError('تاریخ شمسی را به شکل ۱۴۰۵/۰۹/۰۴ وارد کنید.');
+      return;
+    }
+    setDateError('');
     setSearched(true);
-    setShowNotice(false);
+    setShowNotice(true);
+    // The destination is opened for the pilgrim; automated matching awaits a reachable public search page/API.
+    window.open('https://sadra724.ir/', '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -46,14 +57,21 @@ export function RegistrationView() {
               </span>
             </label>
             <label className="block space-y-1.5 text-xs font-bold">
-              تاریخ حرکت
+              تاریخ حرکت (شمسی)
               <span className="relative block">
                 <CalendarDays className="absolute right-3 top-3.5 w-4 h-4 text-slate-400" />
-                <select required value={date} onChange={(e) => { setDate(e.target.value); setSearched(false); }} className="w-full h-11 pr-9 pl-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm">
-                  <option value="">انتخاب تاریخ</option>
-                  {['۱۵ بهمن ۱۴۰۵','۲۰ بهمن ۱۴۰۵','۲۵ بهمن ۱۴۰۵'].map((d) => <option key={d} value={d}>{d}</option>)}
-                </select>
+                <input
+                  required
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={date}
+                  onChange={(e) => { setDate(e.target.value); setSearched(false); setShowNotice(false); setDateError(''); }}
+                  placeholder="۱۴۰۵/۰۹/۰۴"
+                  className="w-full h-11 pr-9 pl-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-center"
+                />
               </span>
+              <span className="block text-[10px] font-medium text-slate-500">سال/ماه/روز؛ نمونه: {toFaDigits(getTodayJalali().formatted)}</span>
+              {dateError && <span className="block text-[11px] text-rose-600">{dateError}</span>}
             </label>
             <label className="block space-y-1.5 text-xs font-bold sm:col-span-2">
               نوع سفر
@@ -63,23 +81,14 @@ export function RegistrationView() {
               </select>
             </label>
             <button type="submit" className="sm:col-span-2 w-full h-12 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm flex items-center justify-center gap-2">
-              <Search className="w-4 h-4" /> جستجوی سفرها
+              <Search className="w-4 h-4" /> جستجو در سایت صدرا و ادامه ثبت‌نام
             </button>
           </form>
-          {searched && (
-            <div className="rounded-2xl border border-dashed border-emerald-300 dark:border-emerald-800 bg-emerald-50/60 dark:bg-emerald-950/20 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-black text-sm">{tripType} – سفر انتخابی</h3>
-                <span className="rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 px-2.5 py-1 text-[10px] font-bold">نمونه آزمایشی</span>
-              </div>
-              <p className="text-xs leading-6 text-slate-600 dark:text-slate-300">استان اعزام: {province}<br />تاریخ حرکت: {date}<br />نوع سفر: {tripType}</p>
-              <p className="text-[11px] leading-5 text-slate-500">ظرفیت، قیمت و شرایط واقعی پس از اتصال به سامانه ثبت‌نام نمایش داده می‌شود.</p>
-              <button type="button" onClick={() => setShowNotice(true)} className="w-full rounded-xl bg-emerald-700 text-white py-3 text-sm font-black">مشاهده و ثبت‌نام</button>
-            </div>
-          )}
+
           {showNotice && (
             <div role="status" className="rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs leading-6 text-amber-900 dark:text-amber-100">
-              اتصال ثبت‌نام واقعی هنوز فعال نیست. پس از دریافت دسترسی فنی سایت sadra724.ir، فرم و ثبت نهایی در همین بخش فعال می‌شود.
+              اطلاعات انتخابی: {province} · {toFaDigits(normalizeJalaliDate(date))} · {tripType}
+              <br />سایت صدرا در صفحه جدید باز شد. در حال حاضر نشانی عمومی صفحه جستجو از دسترس بررسی فنی خارج است؛ بنابراین این نسخه هنوز نمی‌تواند سفر منطبق را خودکار پیدا کند یا دکمه ثبت‌نام همان سفر را از داخل اپ اجرا کند. هیچ ظرفیت یا نتیجه‌ای به‌صورت آزمایشی نمایش داده نمی‌شود.
               <button type="button" onClick={() => setShowNotice(false)} className="block mt-2 font-black underline">بستن</button>
             </div>
           )}
@@ -87,7 +96,7 @@ export function RegistrationView() {
       </section>
       <div className="flex items-start gap-2 rounded-xl bg-slate-100 dark:bg-slate-900 p-3 text-[11px] leading-6 text-slate-500 dark:text-slate-400">
         <ShieldCheck className="w-4 h-4 shrink-0 mt-1 text-emerald-700" />
-        این بخش فعلاً پیش‌نمایش است؛ جستجو و اطلاعات سفر نمونه هستند و هیچ رزرو یا ثبت‌نام واقعی انجام نمی‌شود.
+        جستجوی خودکار و ثبت نهایی فقط پس از شناسایی صفحه عمومی جستجوی سایت صدرا قابل فعال‌سازی است؛ تاریخ این فرم شمسی است و سایت در صفحه جداگانه باز می‌شود.
       </div>
     </div>
   );
