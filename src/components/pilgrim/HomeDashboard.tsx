@@ -96,6 +96,17 @@ export function HomeDashboard({
 }: HomeDashboardProps) {
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const [announcementImageIndex, setAnnouncementImageIndex] = useState(0);
+  const [shrineSlideIndex, setShrineSlideIndex] = useState(0);
+  const shrineSlides = [
+    { src: 'https://alkafeel.net/news/images/main/resized/4f3ffc4d675abfa6b026682e03a6d3dd.jpg', alt: 'حرم امام حسین و حضرت عباس در کربلا' },
+    { src: 'https://www.iis.ac.uk/wp-content/uploads/2021/02/imam-ali-holy-shrine-najaf_-_copy.jpg', alt: 'حرم مطهر امیرالمؤمنین امام علی در نجف' },
+    { src: 'https://imamhussain-fm.com/public/public/uploads/88290-01112026115705696365e15c6c0.jpg', alt: 'حرم مطهر امامین کاظمین در بغداد' },
+    { src: 'https://media.arabicradio.net/original/2022/10/06/638006820563520866.jpg', alt: 'حرم مطهر امامین عسکریین در سامرا' },
+  ];
+  useEffect(() => {
+    const id = window.setInterval(() => setShrineSlideIndex((i) => (i + 1) % shrineSlides.length), 4500);
+    return () => window.clearInterval(id);
+  }, []);
   const currentAnnouncement = announcements.length ? announcements[announcementIndex % announcements.length] : null;
   useEffect(() => {
     if (announcements.length < 2) { setAnnouncementIndex(0); return; }
@@ -375,13 +386,21 @@ export function HomeDashboard({
               <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
               {hasAnnouncements && <span className="mr-auto text-[10px] font-bold tabular-nums">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span>}
             </div>
-            <div className="overflow-hidden rounded-xl border border-emerald-200/80 dark:border-emerald-900/60">
+            <div className="relative overflow-hidden rounded-xl border border-emerald-200/80 dark:border-emerald-900/60">
               <img
-                src="https://commons.wikimedia.org/wiki/Special:FilePath/Imam_Husayn_Shrine_(karbala).jpg"
-                alt="حرم مطهر امام حسین علیه‌السلام در کربلا"
-                className="w-full aspect-[16/9] object-cover"
+                key={shrineSlideIndex}
+                src={shrineSlides[shrineSlideIndex].src}
+                alt={shrineSlides[shrineSlideIndex].alt}
+                className="w-full aspect-[16/9] object-cover transition-opacity duration-500"
                 loading="lazy"
               />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 to-transparent px-3 pt-8 pb-3 flex items-end justify-between gap-2">
+                <span className="text-xs font-bold text-white">{shrineSlides[shrineSlideIndex].alt}</span>
+                <span className="shrink-0 text-[10px] text-white/90">{toFaDigits(shrineSlideIndex + 1)} / {toFaDigits(shrineSlides.length)}</span>
+              </div>
+              <div className="absolute top-3 left-3 flex gap-1.5">
+                {shrineSlides.map((slide, i) => <button key={slide.src} type="button" aria-label={`نمایش تصویر ${i + 1}`} onClick={() => setShrineSlideIndex(i)} className={`h-1.5 rounded-full transition-all ${i === shrineSlideIndex ? 'w-6 bg-white' : 'w-1.5 bg-white/60'}`} />)}
+              </div>
             </div>
             {item ? (
               <article key={item.id} className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-3 space-y-2 animate-in fade-in duration-300">
