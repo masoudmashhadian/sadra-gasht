@@ -38,7 +38,7 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   };
 
-  const handlePointerUp = (event: React.PointerEvent<HTMLElement>) => {
+  const handlePointerUp = (event: PointerEvent<HTMLElement>) => {
     if (!pointerStart.current) return;
     const dx = event.clientX - pointerStart.current.x;
     const dy = event.clientY - pointerStart.current.y;
