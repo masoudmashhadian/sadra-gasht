@@ -313,7 +313,7 @@ export function HomeDashboard({
           {[
             { label: 'پرونده من', icon: FileBadge2, tab: 'pilgrim' as PilgrimTab, tone: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300' },
             { label: 'پرواز', icon: Plane, tab: 'flights' as PilgrimTab, tone: 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300' },
-            { label: 'اعمال زیارت', icon: BookOpen, tab: 'iraq' as PilgrimTab, tone: 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300' },
+            { label: 'اعمال و زیارت‌ها', icon: BookOpen, tab: 'iraq' as PilgrimTab, tone: 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300' },
             { label: 'نقشه حرم', icon: MapPin, tab: 'maps' as PilgrimTab, tone: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' },
             { label: 'ارز و مخارج', icon: Wallet, tab: 'fx' as PilgrimTab, tone: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' },
             { label: 'مترجم', icon: Languages, tab: 'translate' as PilgrimTab, tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300' },

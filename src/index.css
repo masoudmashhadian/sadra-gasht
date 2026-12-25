@@ -274,3 +274,24 @@ body:has(.admin-workspace) :where(
   .sadra-service-map svg,
   .sadra-service-flight svg { animation: none !important; }
 }
+
+/* Subtle motion for every destination in the pilgrim/admin bottom bar. */
+.sadra-bottom-nav button > svg,
+.sadra-bottom-nav button > span:not(.sadra-nav-float):not(.sadra-voice-orbit) svg {
+  transform-origin: center;
+  animation: sadra-bottom-icon 2.6s ease-in-out infinite;
+}
+.sadra-bottom-nav button:nth-child(2) > svg { animation-delay: .18s; }
+.sadra-bottom-nav button:nth-child(3) > svg { animation-delay: .36s; }
+.sadra-bottom-nav button:nth-child(4) > svg { animation-delay: .54s; }
+.sadra-bottom-nav button:nth-child(5) > svg { animation-delay: .72s; }
+@keyframes sadra-bottom-icon {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.07); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sadra-bottom-nav button > svg,
+  .sadra-bottom-nav button > span:not(.sadra-nav-float):not(.sadra-voice-orbit) svg {
+    animation: none !important;
+  }
+}
