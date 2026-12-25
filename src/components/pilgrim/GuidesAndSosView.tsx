@@ -385,6 +385,7 @@ export function GuidesAndSosView({
         ].map((card) => (
           <div
             key={card.title}
+            id={card.title.includes('ارز مسافرتی') ? 'sadra-travel-currency' : undefined}
             className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3"
           >
             <div>
