@@ -181,3 +181,76 @@ body:has(.admin-workspace) :where(
 .admin-workspace .font-mono-num {
   font-family: "IBM Plex Mono", var(--sadra-persian-font) !important;
 }
+
+
+/* Alibaba-inspired mobile navigation: soft floating action and a lively voice assistant. */
+.sadra-bottom-nav {
+  box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.075);
+  padding-top: 0.25rem;
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+.dark .sadra-bottom-nav {
+  box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.24);
+}
+.sadra-nav-float {
+  animation: sadra-nav-float 2.8s ease-in-out infinite;
+  isolation: isolate;
+}
+.sadra-nav-float::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  z-index: -1;
+  border: 1px solid rgba(13, 148, 136, 0.24);
+  border-radius: 1.35rem;
+  animation: sadra-nav-halo 2.8s ease-out infinite;
+}
+.sadra-nav-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  top: 7px;
+  right: 8px;
+  border-radius: 999px;
+  background: #d1fae5;
+  box-shadow: 0 0 9px rgba(209, 250, 229, 0.9);
+}
+.sadra-voice-orbit {
+  position: relative;
+  color: #0f766e;
+  animation: sadra-voice-breathe 2.1s ease-in-out infinite;
+}
+.dark .sadra-voice-orbit { color: #5eead4; }
+.sadra-voice-orbit::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  opacity: 0.25;
+  animation: sadra-voice-pulse 1.8s ease-out infinite;
+}
+@keyframes sadra-nav-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes sadra-nav-halo {
+  0% { transform: scale(0.92); opacity: 0.55; }
+  75%, 100% { transform: scale(1.22); opacity: 0; }
+}
+@keyframes sadra-voice-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes sadra-voice-pulse {
+  0% { transform: scale(0.92); opacity: 0.35; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sadra-nav-float,
+  .sadra-nav-float::before,
+  .sadra-voice-orbit,
+  .sadra-voice-orbit::after {
+    animation: none !important;
+  }
+}
