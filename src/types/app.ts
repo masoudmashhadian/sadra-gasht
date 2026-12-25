@@ -412,7 +412,7 @@ export interface StoredTafwij {
   guests: any[];
 }
 
-export interface StoredAnnouncement { id: string; title: string; message: string; active: boolean; createdAt: string; }
+export interface StoredAnnouncement { id: string; title: string; message: string; images?: string[]; active: boolean; createdAt: string; }
 
 export interface StoreData {
   sessionSecret?: string;
