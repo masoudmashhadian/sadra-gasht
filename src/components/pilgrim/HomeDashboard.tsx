@@ -287,32 +287,25 @@ export function HomeDashboard({
         <PWAInstallButton />
       </div>
 
-      {/* Travel-style welcome hero and quick service shortcuts */}
-      <section dir="rtl" className="relative isolate overflow-hidden rounded-[1.65rem] min-h-[230px] sm:min-h-[270px] border border-teal-900/10 shadow-[0_14px_38px_rgba(15,118,110,0.13)]">
-        <img
-          src={shrineSlides[shrineSlideIndex].src}
-          alt={shrineSlides[shrineSlideIndex].alt}
-          className="absolute inset-0 -z-20 w-full h-full object-cover"
-          loading="eager"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-950/90 via-slate-950/55 to-slate-950/10" />
-        <div className="relative flex min-h-[230px] sm:min-h-[270px] flex-col justify-between p-5 sm:p-7 text-white">
-          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-teal-100">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-white/15 backdrop-blur"><Landmark className="h-4 w-4" /></span>
-            همیار رسمی زائرین صدرا گشت گیتی
-          </div>
-          <div className="max-w-xl space-y-2">
-            <p className="text-xs sm:text-sm font-bold text-amber-200">سفر زیارتی، همراهی در تمام مسیر</p>
-            <h2 className="text-2xl sm:text-3xl font-black leading-tight">همسفر شما در مسیر زیارت</h2>
-            <p className="max-w-md text-xs sm:text-sm leading-6 text-white/85">ثبت‌نام سفر، پیگیری برنامه کاروان و دسترسی به خدمات موردنیاز زائر؛ همه در یک جا.</p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button type="button" onClick={() => onNavigate('registration')} className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-black text-slate-950 shadow-lg shadow-black/20 transition hover:bg-amber-300 active:scale-[0.98]">
-                <CalendarDays className="h-4 w-4" /> جست‌وجو و ثبت‌نام سفر
-              </button>
-              <button type="button" onClick={() => onNavigate('pilgrim')} className="inline-flex items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-4 py-2.5 text-xs font-extrabold text-white backdrop-blur transition hover:bg-white/20">
-                <FileBadge2 className="h-4 w-4" /> پرونده زائر
-              </button>
+      {/* New travel-first home: editorial hero, prominent search entry, and compact service categories */}
+      <section dir="rtl" className="relative isolate overflow-hidden rounded-[2rem] min-h-[260px] sm:min-h-[330px] border border-teal-900/10 shadow-[0_18px_48px_rgba(15,118,110,0.16)]">
+        <img src={shrineSlides[shrineSlideIndex].src} alt={shrineSlides[shrineSlideIndex].alt} className="absolute inset-0 -z-20 h-full w-full object-cover" loading="eager" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-950/90 via-slate-950/55 to-slate-950/5" />
+        <div className="relative flex min-h-[260px] sm:min-h-[330px] flex-col justify-between p-5 sm:p-8 text-white">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-white/90">
+              <span className="grid h-9 w-9 place-items-center rounded-2xl bg-white/15 backdrop-blur"><Landmark className="h-5 w-5" /></span>
+              <span><span className="block text-white/70 text-[10px]">همیار رسمی زائرین</span>صدرا گشت گیتی</span>
             </div>
+            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold backdrop-blur">همراه سفرهای زیارتی</span>
+          </div>
+          <div className="max-w-xl space-y-3">
+            <p className="text-xs sm:text-sm font-bold text-amber-200">از انتخاب سفر تا همراهی در مسیر زیارت</p>
+            <h2 className="text-3xl sm:text-4xl font-black leading-[1.35]">سفر زیارتی‌ات را<br className="sm:hidden" /> با خیال آسوده آغاز کن</h2>
+            <p className="max-w-md text-xs sm:text-sm leading-6 text-white/85">جست‌وجوی اعزام، برنامه کاروان و خدمات موردنیاز زائر؛ یکجا و همیشه همراه شما.</p>
+            <button type="button" onClick={() => onNavigate('registration')} className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-xl shadow-black/20 transition hover:bg-amber-300 active:scale-[0.98]">
+              <CalendarDays className="h-5 w-5" /> جست‌وجوی سفرهای زیارتی
+            </button>
           </div>
           <div className="flex items-center gap-1.5 self-end" aria-label="تصاویر حرم">
             {shrineSlides.map((slide, i) => <button key={slide.src} type="button" aria-label={`نمایش تصویر ${i + 1}`} onClick={() => setShrineSlideIndex(i)} className={`h-1.5 rounded-full transition-all ${i === shrineSlideIndex ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/65'}`} />)}
@@ -320,45 +313,49 @@ export function HomeDashboard({
         </div>
       </section>
 
+      <section dir="rtl" className="relative z-10 -mt-1 sm:-mt-3 rounded-[1.6rem] border border-slate-200/80 bg-white p-3.5 sm:p-5 shadow-[0_12px_36px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-bold text-teal-700 dark:text-teal-300">شروع سریع</p>
+            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">دنبال چه سفری هستی؟</h2>
+          </div>
+          <span className="rounded-xl bg-teal-50 px-3 py-2 text-[10px] font-extrabold text-teal-800 dark:bg-teal-950/50 dark:text-teal-200">عتبات عالیات</span>
+        </div>
+        <button type="button" onClick={() => onNavigate('registration')} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-gradient-to-l from-teal-50 to-white p-3.5 text-right transition hover:border-teal-400 hover:shadow-md dark:border-teal-900/70 dark:from-teal-950/50 dark:to-slate-900">
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-teal-700 text-white shadow-md shadow-teal-900/15"><Compass className="h-5 w-5" /></span>
+            <span className="min-w-0"><span className="block text-sm font-black text-slate-900 dark:text-white">جست‌وجوی اعزام‌ها</span><span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">انتخاب استان، تاریخ، نوع سفر و بررسی قیمت‌ها</span></span>
+          </span>
+          <span className="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-[11px] font-black text-white">جست‌وجو <span aria-hidden="true">←</span></span>
+        </button>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+          <button type="button" onClick={() => onNavigate('registration')} className="rounded-xl bg-slate-50 p-2.5 text-[10px] font-bold text-slate-600 transition hover:bg-amber-50 dark:bg-slate-800 dark:text-slate-300"><CalendarDays className="mx-auto mb-1.5 h-5 w-5 text-amber-600" />انتخاب تاریخ</button>
+          <button type="button" onClick={() => onNavigate('registration')} className="rounded-xl bg-slate-50 p-2.5 text-[10px] font-bold text-slate-600 transition hover:bg-sky-50 dark:bg-slate-800 dark:text-slate-300"><Plane className="mx-auto mb-1.5 h-5 w-5 text-sky-600" />هوایی و زمینی</button>
+          <button type="button" onClick={() => onNavigate('registration')} className="rounded-xl bg-slate-50 p-2.5 text-[10px] font-bold text-slate-600 transition hover:bg-emerald-50 dark:bg-slate-800 dark:text-slate-300"><Wallet className="mx-auto mb-1.5 h-5 w-5 text-emerald-600" />مقایسه قیمت</button>
+        </div>
+      </section>
+
       <section dir="rtl" className="space-y-3">
         <div className="flex items-end justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-bold text-teal-700 dark:text-teal-300">سریع و آسان</p>
-            <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">خدمات پرکاربرد</h2>
-          </div>
-          <span className="text-[10px] font-semibold text-slate-400">همه خدمات سفر در دسترس شما</span>
+          <div><p className="text-[10px] font-bold text-teal-700 dark:text-teal-300">همه‌چیز برای سفر شما</p><h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">خدمات همیار سفر</h2></div>
+          <button type="button" onClick={() => onNavigate('guides')} className="text-[10px] font-extrabold text-teal-700 dark:text-teal-300">راهنمای خدمات ←</button>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-8">
           {[
-            { label: 'ثبت‌نام سفر', detail: 'جست‌وجوی اعزام‌ها', icon: CalendarDays, tab: 'registration' as PilgrimTab, tone: 'amber' },
-            { label: 'پرونده و بیمه', detail: 'اطلاعات و کارت بیمه', icon: FileBadge2, tab: 'pilgrim' as PilgrimTab, tone: 'teal' },
-            { label: 'پرواز من', detail: 'اطلاعات پرواز کاروان', icon: Plane, tab: 'flights' as PilgrimTab, tone: 'sky' },
-            { label: 'اعمال و زیارت', detail: 'مفاتیح و زیارت‌نامه', icon: BookOpen, tab: 'iraq' as PilgrimTab, tone: 'violet' },
-            { label: 'نقشه اماکن', detail: 'مسیریابی و موقعیت', icon: MapPin, tab: 'maps' as PilgrimTab, tone: 'rose' },
-            { label: 'ارز و مخارج', detail: 'راهنمای هزینه سفر', icon: Wallet, tab: 'fx' as PilgrimTab, tone: 'emerald' },
-            { label: 'راهنمای سفر', detail: 'اطلاعات موردنیاز زائر', icon: Compass, tab: 'guides' as PilgrimTab, tone: 'indigo' },
-            { label: 'پشتیبانی', detail: 'کمک و شماره‌های ضروری', icon: Headset, tab: 'sos' as PilgrimTab, tone: 'orange' },
+            { label: 'پرونده من', icon: FileBadge2, tab: 'pilgrim' as PilgrimTab, tone: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300' },
+            { label: 'پرواز', icon: Plane, tab: 'flights' as PilgrimTab, tone: 'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300' },
+            { label: 'اعمال زیارت', icon: BookOpen, tab: 'iraq' as PilgrimTab, tone: 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300' },
+            { label: 'نقشه حرم', icon: MapPin, tab: 'maps' as PilgrimTab, tone: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300' },
+            { label: 'ارز و مخارج', icon: Wallet, tab: 'fx' as PilgrimTab, tone: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' },
+            { label: 'مترجم', icon: Languages, tab: 'translate' as PilgrimTab, tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300' },
+            { label: 'راهنمای سفر', icon: Compass, tab: 'guides' as PilgrimTab, tone: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' },
+            { label: 'پشتیبانی', icon: Headset, tab: 'sos' as PilgrimTab, tone: 'bg-orange-50 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300' },
           ].map((service) => {
             const Icon = service.icon;
-            const tones: Record<string, string> = {
-              amber: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
-              teal: 'bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300',
-              sky: 'bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300',
-              violet: 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
-              rose: 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
-              emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
-              indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300',
-              orange: 'bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300',
-            };
-            return (
-              <button key={service.tab} type="button" onClick={() => onNavigate(service.tab)} className="group flex min-h-[104px] items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-right shadow-[0_3px_14px_rgba(15,23,42,0.035)] transition duration-200 hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-800">
-                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl transition group-hover:scale-105 ${tones[service.tone]}`}><Icon className="h-5 w-5" /></span>
-                <span className="min-w-0">
-                  <span className="block text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100">{service.label}</span>
-                  <span className="mt-1 block text-[10px] leading-4 text-slate-500 dark:text-slate-400">{service.detail}</span>
-                </span>
-              </button>
-            );
+            return <button key={service.tab} type="button" onClick={() => onNavigate(service.tab)} className="group flex min-w-0 flex-col items-center gap-2 text-center">
+              <span className={`grid h-12 w-12 place-items-center rounded-[1.15rem] shadow-sm transition duration-200 group-hover:-translate-y-1 group-hover:shadow-md sm:h-14 sm:w-14 ${service.tone}`}><Icon className="h-5 w-5 sm:h-6 sm:w-6" /></span>
+              <span className="text-[10px] font-extrabold leading-4 text-slate-700 dark:text-slate-200">{service.label}</span>
+            </button>;
           })}
         </div>
       </section>
@@ -562,38 +559,6 @@ export function HomeDashboard({
           </div>
         </section>
       )}
-
-      {/* Quick Tools Grid */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-        {(
-          [
-            { id: 'iraq', label: 'اعمال و مفاتیح', sub: 'زیارات کامل حرم‌ها', icon: BookOpen },
-            { id: 'maps', label: 'نقشه اماکن', sub: 'مسیریاب نشان و گوگل', icon: MapPin },
-            { id: 'flights', label: 'پرواز من', sub: 'ثبت گروهی و تابلو', icon: Plane },
-            { id: 'translate', label: 'مترجم عراقی', sub: 'گفتگو و تلفظ صوتی', icon: Languages },
-            { id: 'fx', label: 'ارز و مخارج', sub: 'دینار، تومان و هزینه', icon: Wallet },
-            { id: 'guides', label: 'راهنمای سفر', sub: 'گذرنامه و عوارض', icon: Compass },
-          ] as const
-        ).map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onNavigate(item.id)}
-              className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 text-right hover:border-teal-600 transition flex flex-col gap-2"
-            >
-              <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 grid place-items-center group-hover:bg-teal-700 group-hover:text-white transition">
-                <Icon className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="text-xs font-black">{item.label}</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">{item.sub}</div>
-              </div>
-            </button>
-          );
-        })}
-      </section>
 
       {/* Prayer Schedule + Daily Companion Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
