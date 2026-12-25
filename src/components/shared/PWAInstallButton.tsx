@@ -80,7 +80,7 @@ export function PWAInstallButton({ variant = 'compact', appName = 'همیار س
   const dialog = showInstallDialog && typeof document !== 'undefined'
     ? createPortal(
         <div
-          className="no-print fixed inset-0 z-[99999] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-4 text-white"
+          className="no-print fixed inset-0 z-[99999] flex items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/75 p-4 pt-[max(1rem,env(safe-area-inset-top))] text-white sm:items-center"
           dir="rtl"
           role="presentation"
           onClick={() => setShowInstallDialog(false)}
@@ -90,7 +90,7 @@ export function PWAInstallButton({ variant = 'compact', appName = 'همیار س
             role="dialog"
             aria-modal="true"
             aria-labelledby="sadra-install-title"
-            className="relative my-auto w-full max-w-sm rounded-[2rem] border border-white/15 bg-gradient-to-br from-teal-950 via-teal-800 to-cyan-950 p-6 text-center shadow-2xl"
+            className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain rounded-[2rem] border border-white/15 bg-gradient-to-br from-teal-950 via-teal-800 to-cyan-950 p-6 text-center shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <button
