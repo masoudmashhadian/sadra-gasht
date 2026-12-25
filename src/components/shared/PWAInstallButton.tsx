@@ -84,7 +84,7 @@ export function PWAInstallButton({ variant = 'compact', appName = 'همیار س
         <span>ارسال لینک</span>
       </button>
       {notice && (
-        <div role="status" className="sr-only" aria-live="polite">{notice}</div>
+        <div role="status" aria-live="polite" className="fixed bottom-24 left-4 right-4 z-[180] rounded-xl bg-slate-900 px-4 py-3 text-center text-xs font-bold leading-6 text-white shadow-xl">{notice}</div>
       )}
     </div>
   );
