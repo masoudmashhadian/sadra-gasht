@@ -88,13 +88,13 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
   };
 
   const publish = async () => {
-    if (!title.trim() || !images.length || busy) return;
+    if (!images.length || busy) return;
     setBusy(true);
     try {
       const r = await fetch(API + '/admin/stories', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim(), images }),
+        body: JSON.stringify({ title: title.trim() || 'استوری صدرا گشت', images }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(requestError(r.status, d.error || 'انتشار استوری ناموفق بود.'));
@@ -126,7 +126,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
       <div><h2 className="text-sm font-black">مدیریت استوری‌ها</h2><p className="mt-1 text-xs leading-5 text-slate-500">تا ۶ عکس در یک استوری، با ترتیب دلخواه؛ فقط سوپر ادمین مجاز به انتشار و حذف است. انقضا پس از ۲۴ ساعت.</p></div>
       <button type="button" onClick={() => void load()} disabled={loading} className="rounded-lg border p-2" aria-label="بروزرسانی"><RefreshCw className="h-4 w-4" /></button>
     </div>
-    <input value={title} onChange={e => setTitle(e.target.value)} maxLength={60} placeholder="عنوان استوری" className="w-full rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800" />
+    <input value={title} onChange={e => setTitle(e.target.value)} maxLength={60} placeholder="عنوان استوری (اختیاری)" className="w-full rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800" />
     <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-fuchsia-400 p-4 text-sm font-bold text-fuchsia-800 dark:text-fuchsia-200">
       <Images className="h-5 w-5" /> انتخاب چند عکس از گالری یا دوربین
       <input type="file" accept="image/*" multiple className="hidden" disabled={busy || images.length >= MAX_IMAGES} onChange={e => { void choose(e.target.files); e.currentTarget.value = ''; }} />
@@ -137,7 +137,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
       <button type="button" onClick={() => setImages(v => v.filter((_, n) => n !== i))} aria-label="حذف عکس انتخاب‌شده" className="absolute left-1 top-1 rounded-full bg-rose-600 p-1.5 text-white"><X className="h-3 w-3" /></button>
     </div>)}</div>}
     <p className="text-[10px] text-slate-500">عکس‌ها به ترتیب انتخاب نمایش داده می‌شوند؛ می‌توانید قبل از انتشار هر عکس را جداگانه حذف کنید. حداکثر ۶ عکس.</p>
-    <button type="button" disabled={!title.trim() || !images.length || busy} onClick={() => void publish()} className="w-full rounded-xl bg-fuchsia-700 py-3 text-sm font-black text-white disabled:opacity-40">{busy ? 'در حال آماده‌سازی یا انجام عملیات...' : 'انتشار استوری'}</button>
+    <button type="button" disabled={!images.length || busy} onClick={() => void publish()} className="w-full rounded-xl bg-fuchsia-700 py-3 text-sm font-black text-white disabled:opacity-40">{busy ? 'در حال آماده‌سازی یا انجام عملیات...' : 'انتشار استوری'}</button>
     <div className="flex items-center justify-between pt-2"><h3 className="text-xs font-black">استوری‌های منتشرشده</h3><span className="text-[10px] text-slate-500">{items.length} استوری</span></div>
     {items.map(s => { const pics = storyImages(s); return <article key={s.id} className="flex items-center gap-3 rounded-xl border p-2 dark:border-slate-700">
       <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg"><img src={pics[0]} alt={s.title} className="h-full w-full object-cover" />{pics.length > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{pics.length} عکس</span>}</div>

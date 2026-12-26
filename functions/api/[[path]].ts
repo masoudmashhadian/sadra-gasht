@@ -187,6 +187,12 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     return json({ error: 'برای ادامه کار، ابتدا باید رمز عبور اولیه سوپر ادمین را تغییر دهید.', mustChangePassword: true }, 403);
   }
 
+  // Read-only session validation for trusted internal services.
+  if (path === '/admin/session-check' && method === 'GET') {
+    if (session!.role !== 'sadra_admin') return json({ ok: false, error: 'فقط سوپر ادمین مجاز است.' }, 403);
+    return json({ ok: true, role: session!.role });
+  }
+
   // ============================================================
   // Public routes
   // ============================================================

@@ -16,19 +16,17 @@ async function authorize(request) {
   const auth = request.headers.get('Authorization') || '';
   if (!/^Bearer\s+\S+/i.test(auth)) return { ok:false, status:401, error:'نشست مدیریت ارسال نشده است. دوباره وارد پنل شوید.' };
   try {
-    // This harmless validation request reaches the SAME API origin used by AdminWorkspace.
-    // The existing API checks role before body validation: 400 means a valid super-admin session,
-    // 403 means a manager, and 401 means an invalid/expired session. The empty payload cannot mutate data.
-    const probe = await fetch(AUTH_BASE + '/api/admin/announcements', {
-      method:'POST',
-      headers:{ Authorization:auth, 'Content-Type':'application/json', 'Accept':'application/json' },
-      body:'{}',
+    // Validate the exact live admin session through a dedicated read-only API route.
+    const probe = await fetch(AUTH_BASE + '/api/admin/session-check', {
+      method:'GET',
+      headers:{ Authorization:auth, 'Accept':'application/json' },
       redirect:'manual'
     });
-    if (probe.status === 400) return { ok:true };
+    const result = await probe.json().catch(() => null);
+    if (probe.status === 200 && result?.ok === true && result?.role === 'sadra_admin') return { ok:true };
     if (probe.status === 401) return { ok:false, status:401, error:'نشست پنل معتبر نیست یا منقضی شده است. دوباره وارد شوید.' };
     if (probe.status === 403) return { ok:false, status:403, error:'فقط سوپر ادمین مجاز به مدیریت استوری‌ها و اطلاعیه‌هاست.' };
-    return { ok:false, status:503, error:'بررسی نشست از همان سرور پنل انجام نشد.' };
+    return { ok:false, status:503, error:'پاسخ اعتبارسنجی نشست از سرور پنل معتبر نبود؛ لطفاً دوباره تلاش کنید.' };
   } catch { return { ok:false, status:503, error:'ارتباط با سرور احراز هویت پنل برقرار نشد.' }; }
 }
 function normalizeStory(story) {
@@ -56,7 +54,7 @@ export default { async fetch(request, env) {
   if (url.pathname === '/api/admin/stories' && request.method === 'GET') return json({ stories:(await getStories(env)).slice(0,MAX_STORIES) });
   if (url.pathname === '/api/admin/stories' && request.method === 'POST') {
     let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
-    const title = clean(body?.title,60);
+    const title = clean(body?.title,60) || 'استوری صدرا گشت';
     const images = Array.isArray(body?.images) ? body.images : typeof body?.image === 'string' ? [body.image] : [];
     if (!title) return json({ error:'عنوان استوری الزامی است.' },400);
     if (!images.length || images.length > MAX_STORY_IMAGES || images.some(x => typeof x !== 'string' || !/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(x) || x.length > MAX_IMAGE_CHARS) || images.reduce((n,x)=>n+x.length,0) > MAX_STORY_CHARS) return json({ error:'عکس‌ها نامعتبرند یا حجم مجموع آن‌ها بیش از حد مجاز است. حداکثر ۶ عکس انتخاب کنید.' },413);
