@@ -39,7 +39,6 @@ import {
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
-import { SadraBrandCarousel } from '@/src/components/shared/SadraBrandCarousel';
 
 interface HomeDashboardProps {
   hotelInfo: HotelCardInfo;
@@ -274,8 +273,6 @@ export function HomeDashboard({
       <div className="flex justify-center" dir="rtl">
         <PWAInstallButton />
       </div>
-
-      <SadraBrandCarousel onSearch={() => onNavigate('registration')} />
 
       <section dir="rtl" className="relative z-10 -mt-1 sm:-mt-3 rounded-[1.6rem] border border-slate-200/80 bg-white p-3.5 sm:p-5 shadow-[0_12px_36px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-3">
