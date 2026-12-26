@@ -292,7 +292,7 @@ export function AppShell({
           {children}
           {workspace === 'pilgrim' && (
             <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
-              <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۶</span>
+              <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۸</span>
               <button
                 type="button"
                 onClick={() => onWorkspaceChange('admin')}
