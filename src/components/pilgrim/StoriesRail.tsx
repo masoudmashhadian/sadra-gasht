@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Play } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 
 type Story = { id:string; title:string; image:string; createdAt:string };
 const API='https://sadra-announcements.masoudcloud-ai.workers.dev/api';
