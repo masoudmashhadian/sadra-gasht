@@ -20,13 +20,15 @@ async function authorize(request) {
     const probe = await fetch(AUTH_BASE + '/api/admin/session-check', {
       method:'GET',
       headers:{ Authorization:auth, 'Accept':'application/json' },
-      redirect:'manual'
+      redirect:'manual',
+      signal: AbortSignal.timeout(8000)
     });
-    const result = await probe.json().catch(() => null);
+    const responseText = await probe.text();
+    let result = null; try { result = JSON.parse(responseText); } catch {}
     if (probe.status === 200 && result?.ok === true && result?.role === 'sadra_admin') return { ok:true };
     if (probe.status === 401) return { ok:false, status:401, error:'نشست پنل معتبر نیست یا منقضی شده است. دوباره وارد شوید.' };
     if (probe.status === 403) return { ok:false, status:403, error:'فقط سوپر ادمین مجاز به مدیریت استوری‌ها و اطلاعیه‌هاست.' };
-    return { ok:false, status:503, error:'پاسخ اعتبارسنجی نشست از سرور پنل معتبر نبود؛ لطفاً دوباره تلاش کنید.' };
+    return { ok:false, status:503, error:'پاسخ اعتبارسنجی نشست نامعتبر بود (HTTP '+probe.status+'). پاسخ: '+responseText.slice(0,180) };
   } catch { return { ok:false, status:503, error:'ارتباط با سرور احراز هویت پنل برقرار نشد.' }; }
 }
 function normalizeStory(story) {
