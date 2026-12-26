@@ -1,4 +1,4 @@
-const rawBase = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'https://sadra-gasht.hamyar-karevan.workers.dev';
+const rawBase = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'https://sadra-gasht-api.pages.dev';
 
 export const API_BASE = rawBase.replace(/\/+$/, '');
 
