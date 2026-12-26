@@ -184,13 +184,30 @@ export default function App() {
   // Server-backed public approved plans (scoped to activeGroupNumber) & pilgrim's own tickets
   const [approvedPlans, setApprovedPlans] = useState<PlanItem[]>([]);
   const [announcements, setAnnouncements] = useState<StoredAnnouncement[]>([]);
+  const knownAnnouncementIds = useRef<Set<string> | null>(null);
   const [myTicketIds, setMyTicketIds] = useState<string[]>(() =>
     safeReadStorage<string[]>(MY_TICKET_IDS_KEY, [])
   );
   const [myTickets, setMyTickets] = useState<SupportTicket[]>([]);
 
   const fetchAnnouncements = useCallback(async () => {
-    try { const res = await fetch(announcementsApiUrl('/api/public/announcements')); const data = await res.json().catch(() => ({})); if (res.ok && Array.isArray(data.announcements)) setAnnouncements(data.announcements); } catch { /* keep last known announcements */ }
+    try {
+      const res = await fetch(announcementsApiUrl('/api/public/announcements'));
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.announcements)) {
+        const next = data.announcements as StoredAnnouncement[];
+        const nextIds = new Set(next.map(item => item.id));
+        const previous = knownAnnouncementIds.current;
+        knownAnnouncementIds.current = nextIds;
+        if (previous && next.length && 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('sadra_notice_notifications_v1') === '1') {
+          const fresh = next.find(item => !previous.has(item.id));
+          if (fresh && 'serviceWorker' in navigator) {
+            void navigator.serviceWorker.ready.then(registration => registration.showNotification('اطلاعیه جدید صدرا گشت', { body: fresh.title, icon: '/pwa-192x192.png', tag: 'sadra-announcement-' + fresh.id, data: { url: '/sadra-gasht/' } })).catch(() => undefined);
+          }
+        }
+        setAnnouncements(next);
+      }
+    } catch { /* keep last known announcements */ }
   }, []);
 
   const fetchPublicPlans = useCallback(async (groupNum: string) => {
