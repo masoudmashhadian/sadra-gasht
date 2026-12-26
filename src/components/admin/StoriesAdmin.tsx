@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { sendJsonWithRetry, TransferError } from '../../lib/transfer';
 import { Camera, Trash2, RefreshCw, X, Images } from 'lucide-react';
 
 const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
 type Story = { id: string; title: string; images?: string[]; image?: string; imageCount?: number; createdAt: string };
 const MAX_IMAGES = 6;
 const MAX_IMAGE_CHARS = 410000;
-const REQUEST_TIMEOUT_MS = 30000;
+const TARGET_IMAGE_CHARS = 230000; // ~170 KB per photo keeps each upload request small enough for weak mobile links
+const REQUEST_TIMEOUT_MS = 60000;
 
 async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
@@ -18,8 +20,13 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
 }
 
 function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof TransferError) {
+    return error.kind === 'stall'
+      ? 'ارسال عکس‌ها به‌خاطر اینترنت ضعیف متوقف شد؛ عکس‌ها حفظ شده‌اند. اینترنت را بررسی کنید و دوباره «انتشار» را بزنید.'
+      : 'ارتباط با سرور برقرار نشد؛ عکس‌ها حفظ شده‌اند. اینترنت را بررسی کنید و دوباره «انتشار» را بزنید.';
+  }
   if (error instanceof DOMException && error.name === 'AbortError') {
-    return 'پاسخ سرور در ۳۰ ثانیه نرسید؛ اتصال یا سرویس انتشار را بررسی کنید و دوباره تلاش کنید.';
+    return 'پاسخ سرور نرسید؛ اینترنت را بررسی کنید و دوباره تلاش کنید.';
   }
   return error instanceof Error ? error.message : fallback;
 }
@@ -27,7 +34,7 @@ function errorMessage(error: unknown, fallback: string): string {
 function compressImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) return reject(new Error('فقط فایل تصویری انتخاب کنید.'));
-    if (file.size > 8 * 1024 * 1024) return reject(new Error('حجم هر عکس قبل از فشرده‌سازی باید کمتر از ۸ مگابایت باشد.'));
+    if (file.size > 25 * 1024 * 1024) return reject(new Error('حجم هر عکس قبل از فشرده‌سازی باید کمتر از ۲۵ مگابایت باشد.'));
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('خواندن عکس انجام نشد.'));
     reader.onload = () => {
@@ -41,14 +48,21 @@ function compressImage(file: File): Promise<string> {
         const ctx = canvas.getContext('2d');
         if (!ctx) return reject(new Error('فشرده‌سازی عکس در این دستگاه پشتیبانی نمی‌شود.'));
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        let quality = 0.72;
-        const encode = () => {
-          const data = canvas.toDataURL('image/webp', quality);
-          if (data.length <= MAX_IMAGE_CHARS) return resolve(data);
-          if (quality > 0.42) { quality -= 0.08; encode(); return; }
-          reject(new Error('حجم عکس پس از فشرده‌سازی هنوز زیاد است؛ عکس دیگری انتخاب کنید.'));
-        };
-        encode();
+        // Try quality first; if the photo is still above the target, shrink the dimensions and retry.
+        const encode = (quality: number): string => canvas.toDataURL('image/webp', quality);
+        let data = encode(0.72);
+        for (let quality = 0.64; data.length > TARGET_IMAGE_CHARS && quality >= 0.45; quality -= 0.08) data = encode(quality);
+        for (let step = 0; data.length > TARGET_IMAGE_CHARS && step < 4 && canvas.width > 480; step++) {
+          const w = Math.round(canvas.width * 0.85), h = Math.round(canvas.height * 0.85);
+          const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+          const tctx = tmp.getContext('2d'); if (!tctx) break;
+          tctx.drawImage(canvas, 0, 0, w, h);
+          canvas.width = w; canvas.height = h; ctx.drawImage(tmp, 0, 0);
+          data = encode(0.55);
+        }
+        if (!data.startsWith('data:image/webp')) return reject(new Error('این دستگاه از فشرده‌سازی WebP پشتیبانی نمی‌کند؛ مرورگر دیگری امتحان کنید.'));
+        if (data.length > MAX_IMAGE_CHARS) return reject(new Error('حجم عکس پس از فشرده‌سازی هنوز زیاد است؛ عکس دیگری انتخاب کنید.'));
+        resolve(data);
       };
       img.src = String(reader.result || '');
     };
@@ -100,29 +114,53 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     setBusy(true);
     setBusyLabel('در حال آماده‌سازی عکس‌ها...');
     try {
-      const ready = await Promise.all(selected.map(compressImage));
-      setImages(current => [...current, ...ready].slice(0, MAX_IMAGES));
+      // One bad photo must not discard the others: keep every photo that compresses, report the rest.
+      const results = await Promise.allSettled(selected.map(compressImage));
+      const ready = results.flatMap(r => r.status === 'fulfilled' ? [r.value] : []);
+      const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (failed) onToast((ready.length ? 'برخی عکس‌ها اضافه نشدند: ' : '') + (failed.reason instanceof Error ? failed.reason.message : 'آماده‌سازی عکس ناموفق بود.'), 'warn');
+      if (ready.length) setImages(current => [...current, ...ready].slice(0, MAX_IMAGES));
     } catch (e) {
       onToast(e instanceof Error ? e.message : 'آماده‌سازی عکس‌ها ناموفق بود.', 'warn');
     } finally { setBusy(false); setBusyLabel(''); }
   };
 
+  // Photos already accepted by the server for the current upload, so a retry only re-sends what is missing.
+  const staged = useRef<{ id: string; sent: (string | undefined)[] } | null>(null);
+  const toFa = (n: number) => n.toLocaleString('fa-IR');
+
   const publish = async () => {
     if (!images.length || busy) return;
     setBusy(true);
-    setBusyLabel('در حال ارسال استوری به سرور...');
     try {
-      const r = await fetchWithTimeout(API + '/admin/stories', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim() || 'استوری صدرا گشت', images }),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(requestError(r.status, d.error || 'انتشار استوری ناموفق بود.'));
-      setItems(Array.isArray(d.stories) ? d.stories : d.story ? [d.story, ...items] : items);
-      setTitle('');
-      setImages([]);
-      onToast('استوری چندعکسی منتشر شد و پس از ۲۴ ساعت منقضی می‌شود.', 'ok');
+      for (let round = 0; round < 2; round++) {
+        if (!staged.current) staged.current = { id: crypto.randomUUID(), sent: [] };
+        const session = staged.current;
+        for (let i = 0; i < images.length; i++) {
+          if (session.sent[i] === images[i]) continue;
+          const label = 'ارسال عکس ' + toFa(i + 1) + ' از ' + toFa(images.length);
+          setBusyLabel(label + '...');
+          const r = await sendJsonWithRetry(API + '/admin/stories/stage', 'POST', token, { uploadId: session.id, index: i, image: images[i] }, {
+            onProgress: pct => setBusyLabel(label + ' (' + toFa(pct) + '٪)'),
+            onRetry: n => setBusyLabel(label + ' — اتصال ضعیف است، تلاش دوباره ' + toFa(n) + '...'),
+          });
+          if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'ارسال عکس ' + toFa(i + 1) + ' ناموفق بود.'));
+          session.sent[i] = images[i];
+        }
+        setBusyLabel('در حال نهایی‌کردن استوری...');
+        const r = await sendJsonWithRetry(API + '/admin/stories', 'POST', token, { title: title.trim() || 'استوری صدرا گشت', uploadId: session.id, count: images.length }, {
+          onRetry: n => setBusyLabel('اتصال ضعیف است، تلاش دوباره ' + toFa(n) + '...'),
+        });
+        if (r.status === 409 && r.data?.code === 'stage_missing' && round === 0) { staged.current = null; continue; }
+        if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'انتشار استوری ناموفق بود.'));
+        const d = r.data || {};
+        setItems(Array.isArray(d.stories) ? d.stories : d.story ? [d.story, ...items] : items);
+        staged.current = null;
+        setTitle('');
+        setImages([]);
+        onToast('استوری چندعکسی منتشر شد و پس از ۲۴ ساعت منقضی می‌شود.', 'ok');
+        return;
+      }
     } catch (e) {
       onToast(errorMessage(e, 'خطا در انتشار استوری'), 'warn');
     } finally { setBusy(false); setBusyLabel(''); }
