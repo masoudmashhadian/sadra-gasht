@@ -88,6 +88,7 @@ function tabPermRequired(tab: AdminTab): AdminPermission | 'super_only' {
       return 'support_desk';
     case 'managers':
     case 'announcements':
+    case 'moments':
       return 'super_only';
   }
 }
@@ -718,6 +719,9 @@ export function AdminWorkspace({
               <div className="space-y-2">{dashboard.announcements.map(a=><div key={a.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-wrap items-start gap-2"><div className="flex-1 min-w-0"><div className="font-bold text-xs">{a.title} <span className={a.active?'text-emerald-600':'text-slate-400'}>· {a.active?'فعال':'غیرفعال'}</span></div><p className="text-xs text-slate-500 mt-1 whitespace-pre-wrap">{a.message}</p></div><button type="button" onClick={async()=>{try{const d=await authFetch('/api/admin/announcements/'+encodeURIComponent(a.id),{method:'PATCH',body:JSON.stringify({active:!a.active})});setDashboard(p=>({...p,announcements:d.announcements||p.announcements}));onToast('وضعیت اطلاعیه تغییر کرد.','ok');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border text-[11px] font-bold">{a.active?'غیرفعال‌کردن':'فعال‌کردن'}</button><button type="button" onClick={async()=>{if(!window.confirm('این اطلاعیه حذف شود؟'))return;try{await authFetch('/api/admin/announcements/'+encodeURIComponent(a.id),{method:'DELETE'});setDashboard(p=>({...p,announcements:p.announcements.filter(x=>x.id!==a.id)}));onToast('اطلاعیه حذف شد.');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-bold">حذف</button></div>)}</div>
             </section>
           )}
+          {activeTab === 'moments' && isSuperAdmin && (
+            <MomentsModeration token={token} onToast={onToast} />
+          )}
           {activeTab === 'overview' && (
             <PlansAdminTab
               plans={dashboard.plans}
@@ -1043,4 +1047,48 @@ function AnnouncementEditor({ onSave }: { onSave: (title: string, message: strin
     </div>
     <button disabled={saving||!title.trim()||!message.trim()} className="rounded-xl bg-teal-700 text-white px-4 py-2.5 text-xs font-black disabled:opacity-50">{saving?'در حال انتشار...':'انتشار اطلاعیه برای همه زائران'}</button>
   </form>;
+}
+
+const MOMENTS_ADMIN_API = 'https://sadra-moments.masoudcloud-ai.workers.dev/api';
+type ModeratedMoment = { id:string; name:string; place:string; text:string; image:string; reports:number; status:'pending'|'approved'|'rejected'; createdAt:string };
+function MomentsModeration({token,onToast}:{token:string;onToast:(msg:string,tone?:'info'|'ok'|'warn')=>void}) {
+  const [items,setItems]=useState<ModeratedMoment[]>([]);
+  const [busy,setBusy]=useState(false);
+  const load=useCallback(async()=>{
+    setBusy(true);
+    try {
+      const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+      const d=await r.json();
+      if(!r.ok) throw new Error(d?.error||'دریافت صف بررسی ناموفق بود.');
+      setItems(Array.isArray(d.posts)?d.posts:[]);
+    } catch(e) { onToast(e instanceof Error?e.message:'خطا در دریافت لحظه‌ها','warn'); }
+    finally { setBusy(false); }
+  },[token,onToast]);
+  useEffect(()=>{void load();},[load]);
+  const review=async(id:string,status:'approved'|'rejected')=>{
+    try {
+      const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments/'+encodeURIComponent(id),{method:'PATCH',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({status})});
+      const d=await r.json(); if(!r.ok) throw new Error(d?.error||'تغییر وضعیت انجام نشد.');
+      setItems(Array.isArray(d.posts)?d.posts:items.map(x=>x.id===id?{...x,status}:x));
+      onToast(status==='approved'?'لحظه تأیید و برای زائران منتشر شد.':'لحظه رد شد.','ok');
+    } catch(e) { onToast(e instanceof Error?e.message:'خطا در بررسی','warn'); }
+  };
+  const remove=async(id:string)=>{
+    if(!window.confirm('این لحظه و عکس آن برای همیشه حذف شود؟')) return;
+    try {
+      const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments/'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+token}});
+      const d=await r.json(); if(!r.ok) throw new Error(d?.error||'حذف انجام نشد.');
+      setItems(v=>v.filter(x=>x.id!==id)); onToast('لحظه و تصویر آن حذف شد.','ok');
+    } catch(e) { onToast(e instanceof Error?e.message:'خطا در حذف','warn'); }
+  };
+  return <section className="space-y-3 rounded-2xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-4">
+    <div className="flex items-center justify-between gap-2"><div><h2 className="font-black text-sm">بررسی و مدیریت لحظه‌ها</h2><p className="mt-1 text-xs text-slate-500">هیچ عکس یا متنی قبل از تأیید شما برای زائران نمایش داده نمی‌شود.</p></div><button type="button" onClick={()=>void load()} disabled={busy} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-50">{busy?'در حال دریافت...':'بروزرسانی صف'}</button></div>
+    {!items.length&&!busy&&<p className="rounded-xl bg-slate-50 dark:bg-slate-800 p-5 text-center text-xs text-slate-500">موردی برای بررسی وجود ندارد.</p>}
+    <div className="space-y-3">{items.map(item=><article key={item.id} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+      {item.image&&<img src={item.image} alt="عکس ارسالی برای بررسی" className="max-h-80 w-full bg-slate-100 object-contain"/>}
+      <div className="space-y-2 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-xs">{item.place} · {new Date(item.createdAt).toLocaleString('fa-IR')}</strong><span className={'text-[11px] font-bold '+(item.status==='approved'?'text-emerald-600':item.status==='rejected'?'text-rose-600':'text-amber-600')}>{item.status==='approved'?'منتشرشده':item.status==='rejected'?'ردشده':'در انتظار بررسی'} · گزارش: {item.reports||0}</span></div>
+      <p className="whitespace-pre-wrap text-sm leading-7">{item.text}</p>
+      <div className="flex flex-wrap gap-2">{item.status!=='approved'&&<button type="button" onClick={()=>void review(item.id,'approved')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">تأیید و انتشار</button>}{item.status==='pending'&&<button type="button" onClick={()=>void review(item.id,'rejected')} className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-bold text-amber-700">رد محتوا</button>}<button type="button" onClick={()=>void remove(item.id)} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-bold text-rose-700">حذف دائمی</button></div></div>
+    </article>)}</div>
+  </section>;
 }
