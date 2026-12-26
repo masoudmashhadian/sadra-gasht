@@ -30,7 +30,6 @@ import { InsuranceAdminTab } from './InsuranceAdminTab';
 import { ManagersAdminTab } from './ManagersAdminTab';
 import { SupportDeskTab } from './SupportDeskTab';
 import { toEnDigits, toFaDigits } from '@/src/utils/jalali';
-import { SadraBrandCarousel } from '@/src/components/shared/SadraBrandCarousel';
 import { HomepageSlidesAdmin } from './HomepageSlidesAdmin';
 import { StoriesAdmin } from './StoriesAdmin';
 
@@ -713,8 +712,6 @@ export function AdminWorkspace({
           </button>
         </div>
       </div>
-
-      <SadraBrandCarousel admin />
 
       {!canAccessTab(activeTab) ? (
         <div className="rounded-2xl border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-6 text-center text-xs font-bold text-amber-800 dark:text-amber-200">
