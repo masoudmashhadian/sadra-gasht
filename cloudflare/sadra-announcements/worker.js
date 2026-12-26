@@ -9,12 +9,12 @@ const MAX_IMAGE_CHARS = 410000;
 const MAX_STORY_CHARS = 2500000;
 const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' };
 const json = (data, status=200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
-const clean = (v, max) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '').trim().slice(0,max) : '';
+const clean = (v, max) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0,max) : '';
 async function read(env) { try { return await env.ANNOUNCEMENTS_KV.get(KEY, 'json') || []; } catch { return []; } }
 async function write(env, items) { await env.ANNOUNCEMENTS_KV.put(KEY, JSON.stringify(items)); }
 async function authorize(request) {
   const auth = request.headers.get('Authorization') || '';
-  if (!/^Bearer\\s+\\S+/i.test(auth)) return { ok:false, status:401, error:'نشست مدیریت ارسال نشده است. دوباره وارد پنل شوید.' };
+  if (!/^Bearer\s+\S+/i.test(auth)) return { ok:false, status:401, error:'نشست مدیریت ارسال نشده است. دوباره وارد پنل شوید.' };
   try {
     // This harmless validation request reaches the SAME API origin used by AdminWorkspace.
     // The existing API checks role before body validation: 400 means a valid super-admin session,
@@ -59,7 +59,7 @@ export default { async fetch(request, env) {
     const title = clean(body?.title,60);
     const images = Array.isArray(body?.images) ? body.images : typeof body?.image === 'string' ? [body.image] : [];
     if (!title) return json({ error:'عنوان استوری الزامی است.' },400);
-    if (!images.length || images.length > MAX_STORY_IMAGES || images.some(x => typeof x !== 'string' || !/^data:image\\/webp;base64,[A-Za-z0-9+/=]+$/.test(x) || x.length > MAX_IMAGE_CHARS) || images.reduce((n,x)=>n+x.length,0) > MAX_STORY_CHARS) return json({ error:'عکس‌ها نامعتبرند یا حجم مجموع آن‌ها بیش از حد مجاز است. حداکثر ۶ عکس انتخاب کنید.' },413);
+    if (!images.length || images.length > MAX_STORY_IMAGES || images.some(x => typeof x !== 'string' || !/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(x) || x.length > MAX_IMAGE_CHARS) || images.reduce((n,x)=>n+x.length,0) > MAX_STORY_CHARS) return json({ error:'عکس‌ها نامعتبرند یا حجم مجموع آن‌ها بیش از حد مجاز است. حداکثر ۶ عکس انتخاب کنید.' },413);
     const active = await getStories(env);
     const story = { id:'story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title, images, createdAt:new Date().toISOString() };
     const stories = [story,...active].slice(0,MAX_STORIES);
@@ -98,7 +98,7 @@ export default { async fetch(request, env) {
   if (url.pathname === '/api/admin/announcements' && request.method === 'POST') {
     let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
     const title = clean(body?.title,120), message = clean(body?.message,1200);
-    const images = Array.isArray(body?.images) ? body.images.filter(x => typeof x === 'string' && /^data:image\\/webp;base64,[A-Za-z0-9+/=]+$/.test(x) && x.length <= 620000).slice(0,6) : [];
+    const images = Array.isArray(body?.images) ? body.images.filter(x => typeof x === 'string' && /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(x) && x.length <= 620000).slice(0,6) : [];
     if (!title || !message) return json({ error:'عنوان و متن اطلاعیه الزامی است.' },400);
     if ((Array.isArray(body?.images) && body.images.length !== images.length) || images.reduce((n,x)=>n+x.length,0)>3700000) return json({ error:'یکی از عکس‌ها نامعتبر یا حجم مجموع عکس‌ها بیش از حد مجاز است.' },413);
     const items = await read(env);
@@ -108,7 +108,7 @@ export default { async fetch(request, env) {
     await write(env,next);
     return json({ announcement:item },201);
   }
-  const match = url.pathname.match(/^\\/api\\/admin\\/announcements\\/([^/]+)$/);
+  const match = url.pathname.match(/^\/api\/admin\/announcements\/([^/]+)$/);
   if (!match) return json({ error:'مسیر API یافت نشد.' },404);
   const id = decodeURIComponent(match[1]);
   const items = await read(env), found = items.find(x=>x.id===id);
