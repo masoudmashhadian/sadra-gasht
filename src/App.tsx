@@ -31,6 +31,7 @@ import {
   wipeLegacyBulkSensitiveStores,
 } from '@/src/utils/cryptoAndStorage';
 import { AppShell } from '@/src/components/shared/AppShell';
+import { AppUpdateButton } from '@/src/components/shared/AppUpdateButton';
 import { ToastBanner, ToastItem } from '@/src/components/shared/Toast';
 import { MafatihReaderModal } from '@/src/components/shared/MafatihReaderModal';
 import { LostAndCompassModal } from '@/src/components/shared/LostAndCompassModal';
@@ -368,6 +369,7 @@ export default function App() {
 
   return (
     <>
+      <AppUpdateButton />
       <AppShell
         workspace={workspace}
         onWorkspaceChange={setWorkspace}

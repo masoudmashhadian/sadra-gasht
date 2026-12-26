@@ -291,15 +291,18 @@ export function AppShell({
         <main className={`flex-1 min-w-0 p-3 sm:p-6 ${showNav ? 'pb-24 lg:pb-10' : 'pb-10'}`}>
           {children}
           {workspace === 'pilgrim' && (
-            <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400 dark:text-slate-500">
-              <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۶</span>
-              <button
-                type="button"
-                onClick={() => onWorkspaceChange('admin')}
-                className="text-slate-400/80 hover:text-teal-700 dark:hover:text-teal-400 transition underline-offset-4 hover:underline"
-              >
-                ورود مدیران
-              </button>
+            <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-col gap-2 text-center text-[10px] leading-5 text-slate-400 dark:text-slate-500">
+              <span>© کلیه حقوق مادی و معنوی این برنامه متعلق به شرکت صدرا گشت گیتی است. هرگونه کپی‌برداری، بازنشر یا استفاده بدون مجوز ممنوع است.</span>
+              <div className="flex items-center justify-center gap-3">
+                <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۸</span>
+                <button
+                  type="button"
+                  onClick={() => onWorkspaceChange('admin')}
+                  className="text-slate-400/80 hover:text-teal-700 dark:hover:text-teal-400 transition underline-offset-4 hover:underline"
+                >
+                  ورود مدیران
+                </button>
+              </div>
             </div>
           )}
         </main>

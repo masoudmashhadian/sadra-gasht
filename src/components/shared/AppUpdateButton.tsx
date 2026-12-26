@@ -6,10 +6,21 @@ export function AppUpdateButton() {
   const { needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker } = useRegisterSW({
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
-      const timer = window.setInterval(() => {
-        void registration.update().catch(() => undefined);
-      }, 60_000);
-      window.addEventListener('pagehide', () => window.clearInterval(timer), { once: true });
+      const checkForUpdate = () => {
+        if (document.visibilityState === 'visible') {
+          void registration.update().catch(() => undefined);
+        }
+      };
+      const timer = window.setInterval(checkForUpdate, 60_000);
+      window.addEventListener('focus', checkForUpdate);
+      document.addEventListener('visibilitychange', checkForUpdate);
+      window.addEventListener('pagehide', () => {
+        window.clearInterval(timer);
+        window.removeEventListener('focus', checkForUpdate);
+        document.removeEventListener('visibilitychange', checkForUpdate);
+      }, { once: true });
+      // Check once after registration, then whenever the app returns to the foreground.
+      checkForUpdate();
     },
   });
 
