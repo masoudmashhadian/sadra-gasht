@@ -5,6 +5,24 @@ const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
 type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string };
 const MAX_IMAGES = 6;
 const MAX_IMAGE_CHARS = 410000;
+const REQUEST_TIMEOUT_MS = 25000;
+
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof DOMException && error.name === 'AbortError') {
+    return 'پاسخ سرور در ۲۵ ثانیه نرسید؛ اتصال یا سرویس انتشار را بررسی کنید و دوباره تلاش کنید.';
+  }
+  return error instanceof Error ? error.message : fallback;
+}
 
 function compressImage(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -48,6 +66,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
   const [title, setTitle] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState('');
   const [loading, setLoading] = useState(false);
 
   const requestError = (status: number, message: string) => {
@@ -61,12 +80,12 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     if (!token) return;
     setLoading(true);
     try {
-      const r = await fetch(API + '/admin/stories', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+      const r = await fetchWithTimeout(API + '/admin/stories', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(requestError(r.status, d.error || 'دریافت استوری‌ها ناموفق بود.'));
       setItems(Array.isArray(d.stories) ? d.stories : []);
     } catch (e) {
-      onToast(e instanceof Error ? e.message : 'خطا در دریافت استوری‌ها', 'warn');
+      onToast(errorMessage(e, 'خطا در دریافت استوری‌ها'), 'warn');
     } finally { setLoading(false); }
   };
 
@@ -79,19 +98,21 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     if (selected.length < files.length) onToast('حداکثر ۶ عکس برای هر استوری می‌توانید انتخاب کنید.', 'warn');
     if (!selected.length) return;
     setBusy(true);
+    setBusyLabel('در حال آماده‌سازی عکس‌ها...');
     try {
       const ready = await Promise.all(selected.map(compressImage));
       setImages(current => [...current, ...ready].slice(0, MAX_IMAGES));
     } catch (e) {
       onToast(e instanceof Error ? e.message : 'آماده‌سازی عکس‌ها ناموفق بود.', 'warn');
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setBusyLabel(''); }
   };
 
   const publish = async () => {
     if (!images.length || busy) return;
     setBusy(true);
+    setBusyLabel('در حال ارسال استوری به سرور...');
     try {
-      const r = await fetch(API + '/admin/stories', {
+      const r = await fetchWithTimeout(API + '/admin/stories', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: title.trim() || 'استوری صدرا گشت', images }),
@@ -103,22 +124,23 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
       setImages([]);
       onToast('استوری چندعکسی منتشر شد و پس از ۲۴ ساعت منقضی می‌شود.', 'ok');
     } catch (e) {
-      onToast(e instanceof Error ? e.message : 'خطا در انتشار استوری', 'warn');
-    } finally { setBusy(false); }
+      onToast(errorMessage(e, 'خطا در انتشار استوری'), 'warn');
+    } finally { setBusy(false); setBusyLabel(''); }
   };
 
   const remove = async (id: string) => {
     if (!window.confirm('این استوری و تمام عکس‌های داخل آن برای همیشه حذف شود؟')) return;
     setBusy(true);
+    setBusyLabel('در حال حذف استوری...');
     try {
-      const r = await fetch(API + '/admin/stories/' + encodeURIComponent(id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+      const r = await fetchWithTimeout(API + '/admin/stories/' + encodeURIComponent(id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(requestError(r.status, d.error || 'حذف استوری ناموفق بود.'));
       setItems(Array.isArray(d.stories) ? d.stories : items.filter(x => x.id !== id));
       onToast('استوری و تمام عکس‌های آن حذف شد.', 'ok');
     } catch (e) {
-      onToast(e instanceof Error ? e.message : 'خطا در حذف استوری', 'warn');
-    } finally { setBusy(false); }
+      onToast(errorMessage(e, 'خطا در حذف استوری'), 'warn');
+    } finally { setBusy(false); setBusyLabel(''); }
   };
 
   return <section className="space-y-3 rounded-2xl border border-fuchsia-200 bg-white p-4 dark:border-fuchsia-900 dark:bg-slate-900">
@@ -137,7 +159,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
       <button type="button" onClick={() => setImages(v => v.filter((_, n) => n !== i))} aria-label="حذف عکس انتخاب‌شده" className="absolute left-1 top-1 rounded-full bg-rose-600 p-1.5 text-white"><X className="h-3 w-3" /></button>
     </div>)}</div>}
     <p className="text-[10px] text-slate-500">عکس‌ها به ترتیب انتخاب نمایش داده می‌شوند؛ می‌توانید قبل از انتشار هر عکس را جداگانه حذف کنید. حداکثر ۶ عکس.</p>
-    <button type="button" disabled={!images.length || busy} onClick={() => void publish()} className="w-full rounded-xl bg-fuchsia-700 py-3 text-sm font-black text-white disabled:opacity-40">{busy ? 'در حال آماده‌سازی یا انجام عملیات...' : 'انتشار استوری'}</button>
+    <button type="button" disabled={!images.length || busy} onClick={() => void publish()} className="w-full rounded-xl bg-fuchsia-700 py-3 text-sm font-black text-white disabled:opacity-40">{busy ? (busyLabel || 'در حال انجام عملیات...') : 'انتشار استوری'}</button>
     <div className="flex items-center justify-between pt-2"><h3 className="text-xs font-black">استوری‌های منتشرشده</h3><span className="text-[10px] text-slate-500">{items.length} استوری</span></div>
     {items.map(s => { const pics = storyImages(s); return <article key={s.id} className="flex items-center gap-3 rounded-xl border p-2 dark:border-slate-700">
       <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg"><img src={pics[0]} alt={s.title} className="h-full w-full object-cover" />{pics.length > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{pics.length} عکس</span>}</div>
