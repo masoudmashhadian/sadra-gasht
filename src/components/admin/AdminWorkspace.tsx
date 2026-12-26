@@ -23,7 +23,7 @@ import {
   StoredAnnouncement,
 } from '@/src/types/app';
 import { PlansAdminTab } from './PlansAdminTab';
-import { apiUrl } from '@/src/utils/api';
+import { apiUrl, announcementsApiUrl } from '@/src/utils/api';
 import { TafwijWorkspace } from './TafwijWorkspace';
 import { PilgrimsAdminTab } from './PilgrimsAdminTab';
 import { InsuranceAdminTab } from './InsuranceAdminTab';
@@ -229,6 +229,14 @@ export function AdminWorkspace({
           insuranceGroups: Array.isArray(data.insuranceGroups) ? data.insuranceGroups : [],
           envManagedAdmin: Boolean(data.envManagedAdmin),
         });
+        try {
+          const announcementRes = await fetch(announcementsApiUrl('/api/admin/announcements'), { headers: { Authorization: `Bearer ${activeTok}` } });
+          const announcementData = await announcementRes.json().catch(() => ({}));
+          if (!announcementRes.ok) throw new Error(announcementData?.error || 'دریافت اطلاعیه‌ها ناموفق بود.');
+          setDashboard((current) => ({ ...current, announcements: Array.isArray(announcementData.announcements) ? announcementData.announcements : [] }));
+        } catch (announcementError) {
+          onToast(announcementError instanceof Error ? announcementError.message : 'خطا در دریافت اطلاعیه‌ها', 'warn');
+        }
       } catch (err) {
         onToast(err instanceof Error ? err.message : 'خطا در ارتباط با سرور', 'warn');
       } finally {
@@ -664,7 +672,7 @@ export function AdminWorkspace({
       <div className="no-print rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 flex-wrap">
           <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span className="text-[10px] text-slate-400" dir="ltr">نسخه 1.0.10</span>
+          <span className="text-[10px] text-slate-400" dir="ltr">نسخه 1.0.11</span>
           <div className="text-xs">
             <strong className="font-black">{session.name}</strong>
             <span className="text-slate-500 font-mono-num"> ({session.username})</span>
@@ -715,8 +723,8 @@ export function AdminWorkspace({
           {activeTab === 'announcements' && isSuperAdmin && (
             <section className="rounded-2xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-4 space-y-3">
               <div><h2 className="font-black text-sm">مدیریت اطلاعیه‌های عمومی</h2><p className="text-xs text-slate-500 mt-1">اطلاعیه‌های فعال برای همه زائران نمایش داده می‌شوند.</p></div>
-              <AnnouncementEditor onSave={async (title, message, images) => { try { const d = await authFetch('/api/admin/announcements',{method:'POST',body:JSON.stringify({title,message,images})}); setDashboard(p=>({...p,announcements:[d.announcement,...p.announcements]})); onToast('اطلاعیه تصویری برای همه زائران منتشر شد.','ok'); return true; } catch(e) { onToast(e instanceof Error?e.message:'خطا در ثبت اطلاعیه','warn'); return false; } }} />
-              <div className="space-y-2">{dashboard.announcements.map(a=><div key={a.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-wrap items-start gap-2"><div className="flex-1 min-w-0"><div className="font-bold text-xs">{a.title} <span className={a.active?'text-emerald-600':'text-slate-400'}>· {a.active?'فعال':'غیرفعال'}</span></div><p className="text-xs text-slate-500 mt-1 whitespace-pre-wrap">{a.message}</p></div><button type="button" onClick={async()=>{try{const d=await authFetch('/api/admin/announcements/'+encodeURIComponent(a.id),{method:'PATCH',body:JSON.stringify({active:!a.active})});setDashboard(p=>({...p,announcements:d.announcements||p.announcements}));onToast('وضعیت اطلاعیه تغییر کرد.','ok');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border text-[11px] font-bold">{a.active?'غیرفعال‌کردن':'فعال‌کردن'}</button><button type="button" onClick={async()=>{if(!window.confirm('این اطلاعیه حذف شود؟'))return;try{await authFetch('/api/admin/announcements/'+encodeURIComponent(a.id),{method:'DELETE'});setDashboard(p=>({...p,announcements:p.announcements.filter(x=>x.id!==a.id)}));onToast('اطلاعیه حذف شد.');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-bold">حذف</button></div>)}</div>
+              <AnnouncementEditor onSave={async (title, message, images) => { try { const d = await authFetch(announcementsApiUrl('/api/admin/announcements'),{method:'POST',body:JSON.stringify({title,message,images})}); setDashboard(p=>({...p,announcements:[d.announcement,...p.announcements]})); onToast('اطلاعیه تصویری برای همه زائران منتشر شد.','ok'); return true; } catch(e) { onToast(e instanceof Error?e.message:'خطا در ثبت اطلاعیه','warn'); return false; } }} />
+              <div className="space-y-2">{dashboard.announcements.map(a=><div key={a.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-wrap items-start gap-2"><div className="flex-1 min-w-0"><div className="font-bold text-xs">{a.title} <span className={a.active?'text-emerald-600':'text-slate-400'}>· {a.active?'فعال':'غیرفعال'}</span></div><p className="text-xs text-slate-500 mt-1 whitespace-pre-wrap">{a.message}</p></div><button type="button" onClick={async()=>{try{const d=await authFetch(announcementsApiUrl('/api/admin/announcements/'+encodeURIComponent(a.id)),{method:'PATCH',body:JSON.stringify({active:!a.active})});setDashboard(p=>({...p,announcements:d.announcements||p.announcements}));onToast('وضعیت اطلاعیه تغییر کرد.','ok');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border text-[11px] font-bold">{a.active?'غیرفعال‌کردن':'فعال‌کردن'}</button><button type="button" onClick={async()=>{if(!window.confirm('این اطلاعیه حذف شود؟'))return;try{await authFetch(announcementsApiUrl('/api/admin/announcements/'+encodeURIComponent(a.id)),{method:'DELETE'});setDashboard(p=>({...p,announcements:p.announcements.filter(x=>x.id!==a.id)}));onToast('اطلاعیه حذف شد.');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-bold">حذف</button></div>)}</div>
             </section>
           )}
           {activeTab === 'moments' && isSuperAdmin && (
