@@ -38,6 +38,12 @@ function normalizeStory(story) {
   if (!valid.length) return null;
   return { id:story.id, title:clean(story.title,60) || 'استوری صدرا گشت', image:valid[0], images:valid.slice(0,MAX_STORY_IMAGES), createdAt:story.createdAt };
 }
+// Admin screens only need a thumbnail and count. Never echo every full-size image
+// (or the just-uploaded story twice) in an admin API response.
+function adminStory(story) {
+  const images = Array.isArray(story.images) ? story.images : typeof story.image === 'string' ? [story.image] : [];
+  return { id:story.id, title:clean(story.title,60) || 'استوری صدرا گشت', image:images[0] || '', imageCount:images.length, createdAt:story.createdAt };
+}
 async function getStories(env) {
   const raw = await env.ANNOUNCEMENTS_KV.get(STORIES_KEY, 'json') || [];
   const cutoff = Date.now() - 24*60*60*1000;
@@ -53,7 +59,7 @@ export default { async fetch(request, env) {
   if (!url.pathname.startsWith('/api/admin/announcements') && !url.pathname.startsWith('/api/admin/stories') && url.pathname !== '/api/admin/slides') return json({ error:'مسیر API یافت نشد.' },404);
   const access = await authorize(request);
   if (!access.ok) return json({ error:access.error },access.status);
-  if (url.pathname === '/api/admin/stories' && request.method === 'GET') return json({ stories:(await getStories(env)).slice(0,MAX_STORIES) });
+  if (url.pathname === '/api/admin/stories' && request.method === 'GET') return json({ stories:(await getStories(env)).slice(0,MAX_STORIES).map(adminStory) });
   if (url.pathname === '/api/admin/stories' && request.method === 'POST') {
     let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
     const title = clean(body?.title,60) || 'استوری صدرا گشت';
@@ -66,7 +72,7 @@ export default { async fetch(request, env) {
     const encoded = JSON.stringify(stories);
     if (new TextEncoder().encode(encoded).length > 23*1024*1024) return json({ error:'فضای ذخیره‌سازی استوری‌ها کافی نیست؛ تعداد یا حجم عکس‌ها را کاهش دهید.' },413);
     await env.ANNOUNCEMENTS_KV.put(STORIES_KEY, encoded);
-    return json({ stories, story },201);
+    return json({ ok:true, story:adminStory(story) },201);
   }
   if (url.pathname.startsWith('/api/admin/stories/') && request.method === 'DELETE') {
     const id = decodeURIComponent(url.pathname.slice('/api/admin/stories/'.length));
@@ -75,7 +81,7 @@ export default { async fetch(request, env) {
     const stories = (Array.isArray(all) ? all : []).filter(x => x && x.id !== id);
     if (stories.length === (Array.isArray(all) ? all.length : 0)) return json({ error:'استوری یافت نشد.' },404);
     await env.ANNOUNCEMENTS_KV.put(STORIES_KEY, JSON.stringify(stories));
-    return json({ ok:true, stories:(await getStories(env)).slice(0,MAX_STORIES) });
+    return json({ ok:true, stories:(await getStories(env)).slice(0,MAX_STORIES).map(adminStory) });
   }
   if (url.pathname === '/api/admin/slides' && request.method === 'GET') { const slides = await env.ANNOUNCEMENTS_KV.get(SLIDES_KEY, 'json') || []; return json({ slides: Array.isArray(slides) ? slides : [] }); }
   if (url.pathname === '/api/admin/slides' && request.method === 'PUT') {
