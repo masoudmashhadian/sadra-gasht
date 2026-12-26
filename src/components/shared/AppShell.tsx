@@ -296,7 +296,7 @@ export function AppShell({
             <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-col gap-2 text-center text-[10px] leading-5 text-slate-400 dark:text-slate-500">
               <span>© کلیه حقوق مادی و معنوی این برنامه متعلق به شرکت صدرا گشت گیتی است. هرگونه کپی‌برداری، بازنشر یا استفاده بدون مجوز ممنوع است.</span>
               <div className="flex items-center justify-center gap-3">
-                <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۹</span>
+                <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۱۰</span>
                 <button
                   type="button"
                   onClick={() => onWorkspaceChange('admin')}
