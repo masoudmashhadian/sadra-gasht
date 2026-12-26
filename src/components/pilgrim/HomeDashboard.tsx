@@ -39,7 +39,6 @@ import {
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
-import { SadraBrandCarousel } from '@/src/components/shared/SadraBrandCarousel';
 
 interface HomeDashboardProps {
   hotelInfo: HotelCardInfo;
@@ -79,6 +78,23 @@ export function HomeDashboard({
   onOpenTravelKit,
   onToast,
 }: HomeDashboardProps) {
+  const [homeLinks, setHomeLinks] = useState<Array<{ title: string; url: string }>>([]);
+  useEffect(() => {
+    let active = true;
+    fetch('https://sadra-announcements.masoudcloud-ai.workers.dev/api/public/slides', { cache: 'no-store' })
+      .then(response => response.json())
+      .then(data => {
+        if (!active || !Array.isArray(data?.slides)) return;
+        const safe = data.slides.filter((item: any) =>
+          typeof item?.title === 'string' && item.title.trim() &&
+          typeof item?.url === 'string' &&
+          ((item.url.startsWith('/') && !item.url.startsWith('//')) || /^https?:\/\//i.test(item.url))
+        ).map((item: any) => ({ title: item.title.trim(), url: item.url }));
+        setHomeLinks(safe.slice(0, 6));
+      }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const [announcementImageIndex, setAnnouncementImageIndex] = useState(0);
   const currentAnnouncement = announcements.length ? announcements[announcementIndex % announcements.length] : null;
@@ -275,7 +291,18 @@ export function HomeDashboard({
         <PWAInstallButton />
       </div>
 
-      <SadraBrandCarousel onSearch={() => onNavigate('registration')} />
+      {homeLinks.length > 0 && (
+        <section dir="rtl" className="rounded-[1.5rem] border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="mb-3 text-sm font-black text-slate-900 dark:text-white">پیوندهای کاربردی</h2>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {homeLinks.map((item, index) => (
+              <a key={index} href={item.url} target={item.url.startsWith('/') ? undefined : '_blank'} rel={item.url.startsWith('/') ? undefined : 'noopener noreferrer'} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-800 transition hover:border-teal-400 hover:bg-teal-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
+                <span>{item.title}</span><span aria-hidden="true" className="text-teal-700 dark:text-teal-300">←</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section dir="rtl" className="relative z-10 -mt-1 sm:-mt-3 rounded-[1.6rem] border border-slate-200/80 bg-white p-3.5 sm:p-5 shadow-[0_12px_36px_rgba(15,23,42,0.07)] dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-3">
