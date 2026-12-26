@@ -1,5 +1,5 @@
 const ORIGIN = 'https://masoudmashhadian.github.io';
-const AUTH_BASE = 'https://sadra-gasht.hamyar-karevan.workers.dev';
+const AUTH_BASE = 'https://sadra-session-check.masoudcloud-ai.workers.dev';
 const KEY = 'announcements_v1';
 const SLIDES_KEY = 'homepage_slides_v1';
 const STORIES_KEY = 'stories_v1';
