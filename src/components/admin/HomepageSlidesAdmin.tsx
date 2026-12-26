@@ -69,19 +69,45 @@ export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast
     });
   };
 
+  const persistSlides = async (nextSlides: Slide[]) => {
+    const response = await fetch(announcementsApiUrl('/api/admin/slides'), {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slides: nextSlides }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || 'ذخیره اسلایدها ناموفق بود.');
+    const saved = Array.isArray(data.slides) ? data.slides : nextSlides;
+    setSlides(saved);
+    return saved;
+  };
+
   const save = async () => {
     setSaving(true);
     try {
-      const response = await fetch(announcementsApiUrl('/api/admin/slides'), {
-        method: 'PUT',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slides }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data?.error || 'ذخیره اسلایدها ناموفق بود.');
-      setSlides(Array.isArray(data.slides) ? data.slides : slides);
-      onToast('تصاویر اسلاید صفحه اصلی برای همه زائران به‌روزرسانی شد.', 'ok');
+      await persistSlides(slides);
+      onToast('تصاویر و ترتیب اسلاید صفحه اصلی برای همه زائران ذخیره شد.', 'ok');
     } catch (e) { onToast(e instanceof Error ? e.message : 'خطا در ذخیره تصاویر', 'warn'); }
+    finally { setSaving(false); }
+  };
+
+  const deleteSlide = async (index: number) => {
+    const next = slides.filter((_, i) => i !== index);
+    setSaving(true);
+    try {
+      await persistSlides(next);
+      onToast('تصویر از اسلاید صفحه اصلی حذف شد.', 'ok');
+    } catch (e) { onToast(e instanceof Error ? e.message : 'حذف تصویر ناموفق بود.', 'warn'); }
+    finally { setSaving(false); }
+  };
+
+  const deleteAllSlides = async () => {
+    if (!slides.length || !window.confirm('همه تصاویر اسلاید بالای صفحه اصلی حذف شوند؟ این کار بلافاصله برای همه زائران اعمال می‌شود.')) return;
+    setSaving(true);
+    try {
+      await persistSlides([]);
+      onToast('همه تصاویر اسلاید حذف شدند؛ تصاویر قبلی دیگر نمایش داده نمی‌شوند.', 'ok');
+    } catch (e) { onToast(e instanceof Error ? e.message : 'حذف تصاویر ناموفق بود.', 'warn'); }
     finally { setSaving(false); }
   };
 
@@ -90,11 +116,14 @@ export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast
       <div><h2 className="font-black text-sm">مدیریت اسلاید بالای صفحه اصلی</h2><p className="mt-1 text-xs text-slate-500">تصاویر این قسمت برای همه زائران تغییر می‌کند؛ حداکثر ۶ عکس.</p></div>
       <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border px-3 py-2 text-xs font-bold">{loading ? 'در حال دریافت...' : 'بازخوانی'}</button>
     </div>
+    <div className="flex flex-wrap gap-2">
     <label className="inline-flex cursor-pointer items-center justify-center rounded-xl bg-teal-700 px-4 py-3 text-xs font-black text-white">
       افزودن عکس از گوشی
       <input type="file" accept="image/*" multiple className="hidden" onChange={e => { void addFiles(e.target.files); e.currentTarget.value = ''; }} />
     </label>
-    {slides.length === 0 && <p className="rounded-xl bg-amber-50 p-3 text-xs leading-6 text-amber-800">هنوز تصویر اختصاصی ذخیره نشده است؛ تصاویر پیش‌فرض فعلی نمایش داده می‌شوند.</p>}
+    <button type="button" onClick={() => void deleteAllSlides()} disabled={saving || loading || slides.length === 0} className="inline-flex items-center justify-center rounded-xl border border-rose-300 px-4 py-3 text-xs font-black text-rose-700 disabled:opacity-40">حذف همه تصاویر قبلی</button>
+    </div>
+    {slides.length === 0 && <p className="rounded-xl bg-amber-50 p-3 text-xs leading-6 text-amber-800">هیچ تصویری ثبت نشده است؛ اسلاید بالای صفحه بدون عکس نمایش داده می‌شود.</p>}
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {slides.map((slide, index) => <div key={index} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
         <img src={slide.src} alt={slide.alt} className="aspect-video w-full object-cover" />
@@ -103,7 +132,7 @@ export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast
           <div className="flex gap-1">
             <button type="button" aria-label="جابجایی به قبل" disabled={index === 0} onClick={() => move(index, -1)} className="rounded-lg border px-2 py-1 text-xs disabled:opacity-30">↑</button>
             <button type="button" aria-label="جابجایی به بعد" disabled={index === slides.length - 1} onClick={() => move(index, 1)} className="rounded-lg border px-2 py-1 text-xs disabled:opacity-30">↓</button>
-            <button type="button" onClick={() => setSlides(current => current.filter((_, i) => i !== index))} className="rounded-lg border border-rose-200 px-2 py-1 text-xs text-rose-600">حذف</button>
+            <button type="button" onClick={() => void deleteSlide(index)} disabled={saving} className="rounded-lg border border-rose-200 px-2 py-1 text-xs text-rose-600">حذف</button>
           </div>
         </div>
       </div>)}
