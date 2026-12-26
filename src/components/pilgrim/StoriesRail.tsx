@@ -24,7 +24,8 @@ export function StoriesRail() {
 
   const close = () => { setOpen(false); setProgress(0); };
   const next = () => {
-    const count = storyImages(stories[active] || { id: '', title: '', images: [] }).length;
+    const currentStory = stories[active];
+    const count = currentStory ? storyImages(currentStory).length : 0;
     if (photo < count - 1) { setPhoto(v => v + 1); setProgress(0); }
     else if (active < stories.length - 1) { setActive(v => v + 1); setPhoto(0); setProgress(0); }
     else close();
