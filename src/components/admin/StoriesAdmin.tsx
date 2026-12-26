@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Camera, Trash2, RefreshCw, X, Images } from 'lucide-react';
 
 const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
-type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string };
+type Story = { id: string; title: string; images?: string[]; image?: string; imageCount?: number; createdAt: string };
 const MAX_IMAGES = 6;
 const MAX_IMAGE_CHARS = 410000;
 const REQUEST_TIMEOUT_MS = 30000;
@@ -162,7 +162,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     <button type="button" disabled={!images.length || busy} onClick={() => void publish()} className="w-full rounded-xl bg-fuchsia-700 py-3 text-sm font-black text-white disabled:opacity-40">{busy ? (busyLabel || 'در حال انجام عملیات...') : 'انتشار استوری'}</button>
     <div className="flex items-center justify-between pt-2"><h3 className="text-xs font-black">استوری‌های منتشرشده</h3><span className="text-[10px] text-slate-500">{items.length} استوری</span></div>
     {items.map(s => { const pics = storyImages(s); return <article key={s.id} className="flex items-center gap-3 rounded-xl border p-2 dark:border-slate-700">
-      <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg"><img src={pics[0]} alt={s.title} className="h-full w-full object-cover" />{pics.length > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{pics.length} عکس</span>}</div>
+      <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg"><img src={pics[0]} alt={s.title} className="h-full w-full object-cover" />{(s.imageCount || pics.length) > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{s.imageCount || pics.length} عکس</span>}</div>
       <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{s.title}</p><p className="mt-1 text-[10px] text-slate-500">{new Date(s.createdAt).toLocaleString('fa-IR')}</p><p className="text-[10px] text-slate-500">انقضای خودکار پس از ۲۴ ساعت</p></div>
       <button type="button" disabled={busy} onClick={() => void remove(s.id)} className="flex shrink-0 items-center gap-1 rounded-lg border border-rose-300 px-2 py-2 text-[10px] font-bold text-rose-700 disabled:opacity-40"><Trash2 className="h-4 w-4" /> حذف استوری</button>
     </article>; })}
