@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { announcementsApiUrl } from '@/src/utils/api';
 
-type Slide = { src: string; alt: string };
+type Slide = { src: string; alt: string; title?: string; url?: string };
 
 export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast: (msg: string, tone?: 'info' | 'ok' | 'warn') => void }) {
   const [slides, setSlides] = useState<Slide[]>([]);
@@ -41,7 +41,7 @@ export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const src = canvas.toDataURL('image/webp', 0.78);
         if (src.length > 620000) { reject(new Error('حجم تصویر زیاد است؛ عکس دیگری انتخاب کنید.')); return; }
-        resolve({ src, alt: 'تصویر اسلاید صدرا گشت گیتی' });
+        resolve({ src, alt: 'تصویر اسلاید صدرا گشت گیتی', title: '', url: '' });
       };
       img.src = String(reader.result);
     };
@@ -59,6 +59,8 @@ export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast
       if (selected.length < files.length) onToast('حداکثر ۶ تصویر قابل ثبت است.', 'warn');
     } catch (e) { onToast(e instanceof Error ? e.message : 'آماده‌سازی تصویر ناموفق بود.', 'warn'); }
   };
+
+  const updateSlide = (index: number, patch: Partial<Slide>) => setSlides(current => current.map((slide, i) => i === index ? { ...slide, ...patch } : slide));
 
   const move = (index: number, direction: -1 | 1) => {
     setSlides(current => {
@@ -86,7 +88,7 @@ export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast
     setSaving(true);
     try {
       await persistSlides(slides);
-      onToast('تصاویر و ترتیب اسلاید صفحه اصلی برای همه زائران ذخیره شد.', 'ok');
+      onToast('اسلایدها، عنوان‌ها و لینک‌ها برای همه زائران ذخیره شد.', 'ok');
     } catch (e) { onToast(e instanceof Error ? e.message : 'خطا در ذخیره تصاویر', 'warn'); }
     finally { setSaving(false); }
   };
@@ -113,7 +115,7 @@ export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast
 
   return <section className="space-y-3 rounded-2xl border border-amber-200 dark:border-amber-900 bg-white dark:bg-slate-900 p-4">
     <div className="flex items-center justify-between gap-2">
-      <div><h2 className="font-black text-sm">مدیریت اسلاید بالای صفحه اصلی</h2><p className="mt-1 text-xs text-slate-500">تصاویر این قسمت برای همه زائران تغییر می‌کند؛ حداکثر ۶ عکس.</p></div>
+      <div><h2 className="font-black text-sm">مدیریت اسلاید بالای صفحه اصلی</h2><p className="mt-1 text-xs text-slate-500">هر اسلاید می‌تواند عنوان و لینک دلخواه داشته باشد؛ حداکثر ۶ مورد.</p></div>
       <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border px-3 py-2 text-xs font-bold">{loading ? 'در حال دریافت...' : 'بازخوانی'}</button>
     </div>
     <div className="flex flex-wrap gap-2">
@@ -127,6 +129,10 @@ export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {slides.map((slide, index) => <div key={index} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
         <img src={slide.src} alt={slide.alt} className="aspect-video w-full object-cover" />
+        <div className="space-y-2 p-2">
+          <label className="block text-[11px] font-bold">عنوان روی اسلاید (اختیاری)<input value={slide.title || ''} onChange={e => updateSlide(index, { title: e.target.value })} maxLength={100} placeholder="مثلاً پروازهای داخلی" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-900" /></label>
+          <label className="block text-[11px] font-bold">لینک مقصد (اختیاری)<input dir="ltr" type="url" value={slide.url || ''} onChange={e => updateSlide(index, { url: e.target.value })} maxLength={500} placeholder="https://sadra724.ir/flight-domestic/" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-900" /></label>
+        </div>
         <div className="flex items-center justify-between gap-1 p-2">
           <span className="text-[11px] font-bold">تصویر {index + 1}</span>
           <div className="flex gap-1">
