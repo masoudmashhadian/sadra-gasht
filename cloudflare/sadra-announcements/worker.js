@@ -1,0 +1,123 @@
+const ORIGIN = 'https://masoudmashhadian.github.io';
+const AUTH_BASE = 'https://sadra-gasht.hamyar-karevan.workers.dev';
+const KEY = 'announcements_v1';
+const SLIDES_KEY = 'homepage_slides_v1';
+const STORIES_KEY = 'stories_v1';
+const MAX_STORIES = 8;
+const MAX_STORY_IMAGES = 6;
+const MAX_IMAGE_CHARS = 410000;
+const MAX_STORY_CHARS = 2500000;
+const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' };
+const json = (data, status=200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+const clean = (v, max) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '').trim().slice(0,max) : '';
+async function read(env) { try { return await env.ANNOUNCEMENTS_KV.get(KEY, 'json') || []; } catch { return []; } }
+async function write(env, items) { await env.ANNOUNCEMENTS_KV.put(KEY, JSON.stringify(items)); }
+async function authorize(request) {
+  const auth = request.headers.get('Authorization') || '';
+  if (!/^Bearer\\s+\\S+/i.test(auth)) return { ok:false, status:401, error:'نشست مدیریت ارسال نشده است. دوباره وارد پنل شوید.' };
+  try {
+    // This harmless validation request reaches the SAME API origin used by AdminWorkspace.
+    // The existing API checks role before body validation: 400 means a valid super-admin session,
+    // 403 means a manager, and 401 means an invalid/expired session. The empty payload cannot mutate data.
+    const probe = await fetch(AUTH_BASE + '/api/admin/announcements', {
+      method:'POST',
+      headers:{ Authorization:auth, 'Content-Type':'application/json', 'Accept':'application/json' },
+      body:'{}',
+      redirect:'manual'
+    });
+    if (probe.status === 400) return { ok:true };
+    if (probe.status === 401) return { ok:false, status:401, error:'نشست پنل معتبر نیست یا منقضی شده است. دوباره وارد شوید.' };
+    if (probe.status === 403) return { ok:false, status:403, error:'فقط سوپر ادمین مجاز به مدیریت استوری‌ها و اطلاعیه‌هاست.' };
+    return { ok:false, status:503, error:'بررسی نشست از همان سرور پنل انجام نشد.' };
+  } catch { return { ok:false, status:503, error:'ارتباط با سرور احراز هویت پنل برقرار نشد.' }; }
+}
+function normalizeStory(story) {
+  if (!story || typeof story.id !== 'string') return null;
+  const images = Array.isArray(story.images) ? story.images : typeof story.image === 'string' ? [story.image] : [];
+  const valid = images.filter(x => typeof x === 'string' && x.startsWith('data:image/webp;base64,'));
+  if (!valid.length) return null;
+  return { id:story.id, title:clean(story.title,60) || 'استوری صدرا گشت', images:valid.slice(0,MAX_STORY_IMAGES), createdAt:story.createdAt };
+}
+async function getStories(env) {
+  const raw = await env.ANNOUNCEMENTS_KV.get(STORIES_KEY, 'json') || [];
+  const cutoff = Date.now() - 24*60*60*1000;
+  return (Array.isArray(raw) ? raw : []).map(normalizeStory).filter(x => x && Date.parse(x.createdAt) >= cutoff).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+export default { async fetch(request, env) {
+  const url = new URL(request.url);
+  if (request.method === 'OPTIONS') return new Response(null, { status:204, headers:cors });
+  if (url.pathname === '/health') return json({ ok:true, service:'sadra-announcements', storage:'cloudflare-kv', auth:'same-admin-api-session', stories:'multi-image' });
+  if (url.pathname === '/api/public/stories' && request.method === 'GET') return json({ stories:(await getStories(env)).slice(0,MAX_STORIES) });
+  if (url.pathname === '/api/public/slides' && request.method === 'GET') { const slides = await env.ANNOUNCEMENTS_KV.get(SLIDES_KEY, 'json') || []; return json({ slides: Array.isArray(slides) ? slides : [] }); }
+  if (url.pathname === '/api/public/announcements' && request.method === 'GET') { const items = await read(env); return json({ announcements: items.filter(x => x.active).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))) }); }
+  if (!url.pathname.startsWith('/api/admin/announcements') && !url.pathname.startsWith('/api/admin/stories') && url.pathname !== '/api/admin/slides') return json({ error:'مسیر API یافت نشد.' },404);
+  const access = await authorize(request);
+  if (!access.ok) return json({ error:access.error },access.status);
+  if (url.pathname === '/api/admin/stories' && request.method === 'GET') return json({ stories:(await getStories(env)).slice(0,MAX_STORIES) });
+  if (url.pathname === '/api/admin/stories' && request.method === 'POST') {
+    let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
+    const title = clean(body?.title,60);
+    const images = Array.isArray(body?.images) ? body.images : typeof body?.image === 'string' ? [body.image] : [];
+    if (!title) return json({ error:'عنوان استوری الزامی است.' },400);
+    if (!images.length || images.length > MAX_STORY_IMAGES || images.some(x => typeof x !== 'string' || !/^data:image\\/webp;base64,[A-Za-z0-9+/=]+$/.test(x) || x.length > MAX_IMAGE_CHARS) || images.reduce((n,x)=>n+x.length,0) > MAX_STORY_CHARS) return json({ error:'عکس‌ها نامعتبرند یا حجم مجموع آن‌ها بیش از حد مجاز است. حداکثر ۶ عکس انتخاب کنید.' },413);
+    const active = await getStories(env);
+    const story = { id:'story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title, images, createdAt:new Date().toISOString() };
+    const stories = [story,...active].slice(0,MAX_STORIES);
+    const encoded = JSON.stringify(stories);
+    if (new TextEncoder().encode(encoded).length > 23*1024*1024) return json({ error:'فضای ذخیره‌سازی استوری‌ها کافی نیست؛ تعداد یا حجم عکس‌ها را کاهش دهید.' },413);
+    await env.ANNOUNCEMENTS_KV.put(STORIES_KEY, encoded);
+    return json({ stories, story },201);
+  }
+  if (url.pathname.startsWith('/api/admin/stories/') && request.method === 'DELETE') {
+    const id = decodeURIComponent(url.pathname.slice('/api/admin/stories/'.length));
+    if (!id || id.includes('/')) return json({ error:'شناسه استوری معتبر نیست.' },400);
+    const all = await env.ANNOUNCEMENTS_KV.get(STORIES_KEY, 'json') || [];
+    const stories = (Array.isArray(all) ? all : []).filter(x => x && x.id !== id);
+    if (stories.length === (Array.isArray(all) ? all.length : 0)) return json({ error:'استوری یافت نشد.' },404);
+    await env.ANNOUNCEMENTS_KV.put(STORIES_KEY, JSON.stringify(stories));
+    return json({ ok:true, stories:(await getStories(env)).slice(0,MAX_STORIES) });
+  }
+  if (url.pathname === '/api/admin/slides' && request.method === 'GET') { const slides = await env.ANNOUNCEMENTS_KV.get(SLIDES_KEY, 'json') || []; return json({ slides: Array.isArray(slides) ? slides : [] }); }
+  if (url.pathname === '/api/admin/slides' && request.method === 'PUT') {
+    let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
+    if (!Array.isArray(body?.slides) || body.slides.length > 6) return json({ error:'حداکثر ۶ تصویر قابل ثبت است.' },400);
+    const slides = [];
+    for (const item of body.slides) {
+      if (typeof item?.src !== 'string' || !item.src.startsWith('data:image/webp;base64,') || item.src.length > 620000) return json({ error:'فرمت یا حجم یکی از تصاویر معتبر نیست.' },413);
+      const slideUrl = clean(item.url,500);
+      if (slideUrl && !(slideUrl.startsWith('/') && !slideUrl.startsWith('//') || slideUrl.startsWith('https://') || slideUrl.startsWith('http://'))) return json({ error:'لینک باید با https:// یا http:// شروع شود یا مسیر داخلی معتبر باشد.' },400);
+      const slideTitle = clean(item.title,100);
+      slides.push({ src:item.src, alt:clean(item.alt,160) || 'تصویر اسلاید صدرا گشت گیتی', ...(slideTitle ? { title:slideTitle } : {}), ...(slideUrl ? { url:slideUrl } : {}) });
+    }
+    const encoded = JSON.stringify(slides);
+    if (new TextEncoder().encode(encoded).length > 3700000) return json({ error:'حجم مجموع تصاویر بیش از حد مجاز است.' },413);
+    await env.ANNOUNCEMENTS_KV.put(SLIDES_KEY, encoded);
+    return json({ ok:true, slides });
+  }
+  if (url.pathname === '/api/admin/announcements' && request.method === 'GET') return json({ announcements:(await read(env)).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))) });
+  if (url.pathname === '/api/admin/announcements' && request.method === 'POST') {
+    let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
+    const title = clean(body?.title,120), message = clean(body?.message,1200);
+    const images = Array.isArray(body?.images) ? body.images.filter(x => typeof x === 'string' && /^data:image\\/webp;base64,[A-Za-z0-9+/=]+$/.test(x) && x.length <= 620000).slice(0,6) : [];
+    if (!title || !message) return json({ error:'عنوان و متن اطلاعیه الزامی است.' },400);
+    if ((Array.isArray(body?.images) && body.images.length !== images.length) || images.reduce((n,x)=>n+x.length,0)>3700000) return json({ error:'یکی از عکس‌ها نامعتبر یا حجم مجموع عکس‌ها بیش از حد مجاز است.' },413);
+    const items = await read(env);
+    const item = { id:'ann-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title, message, ...(images.length?{images}:{}), active:body?.active!==false, createdAt:new Date().toISOString() };
+    const next = [item,...items].slice(0,50);
+    if (new TextEncoder().encode(JSON.stringify(next)).length > 20*1024*1024) return json({ error:'فضای ذخیره‌سازی اطلاعیه‌ها کافی نیست؛ تعداد یا حجم عکس‌ها را کاهش دهید.' },413);
+    await write(env,next);
+    return json({ announcement:item },201);
+  }
+  const match = url.pathname.match(/^\\/api\\/admin\\/announcements\\/([^/]+)$/);
+  if (!match) return json({ error:'مسیر API یافت نشد.' },404);
+  const id = decodeURIComponent(match[1]);
+  const items = await read(env), found = items.find(x=>x.id===id);
+  if (!found) return json({ error:'اطلاعیه یافت نشد.' },404);
+  if (request.method === 'PATCH') {
+    let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
+    const next = items.map(x=>x.id===id?{...x,...(typeof body?.active==='boolean'?{active:body.active}:{}),...(typeof body?.title==='string'?{title:clean(body.title,120)}:{}),...(typeof body?.message==='string'?{message:clean(body.message,1200)}:{})}:x);
+    await write(env,next); return json({ ok:true, announcements:next });
+  }
+  if (request.method === 'DELETE') { await write(env,items.filter(x=>x.id!==id)); return json({ok:true}); }
+  return json({error:'روش درخواست پشتیبانی نمی‌شود.'},405);
+} };
