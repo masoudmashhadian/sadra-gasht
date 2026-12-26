@@ -88,7 +88,7 @@ export function HomeDashboard({
         const safe = data.slides.filter((item: any) =>
           typeof item?.title === 'string' && item.title.trim() &&
           typeof item?.url === 'string' &&
-          ((item.url.startsWith('/') && !item.url.startsWith('//')) || /^https?:\\/\\//i.test(item.url))
+          ((item.url.startsWith('/') && !item.url.startsWith('//')) || /^https?:\/\//i.test(item.url))
         ).map((item: any) => ({ title: item.title.trim(), url: item.url }));
         setHomeLinks(safe.slice(0, 6));
       }).catch(() => undefined);
