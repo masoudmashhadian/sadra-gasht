@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { CalendarDays, Landmark } from 'lucide-react';
 
-const SLIDES = [
+const FALLBACK_SLIDES = [
   { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Karbala.j.jpg/1280px-Karbala.j.jpg', alt: 'حرم مطهر امام حسین علیه‌السلام در کربلا' },
   { src: 'https://alkafeel.net/news/images/main/e3213abfad3c7f348bb7225dd00226f0.jpg', alt: 'حرم مطهر حضرت ابوالفضل العباس علیه‌السلام در کربلا' },
   { src: 'https://iraq.shafaqna.com/wp-content/uploads/2016/08/p-hps-abolfazl-al-abbas-as-shrine-0000079.jpg', alt: 'نمایی دیگر از حرم حضرت عباس علیه‌السلام' },
@@ -14,22 +14,36 @@ interface SadraBrandCarouselProps {
 }
 
 export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarouselProps) {
+  const [slides, setSlides] = useState<Array<{ src: string; alt: string }>>(FALLBACK_SLIDES);
   const [index, setIndex] = useState(0);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const lastChange = useRef(0);
 
   useEffect(() => {
+    let alive = true;
+    fetch('https://sadra-announcements.masoudcloud-ai.workers.dev/api/public/slides', { cache: 'no-store' })
+      .then((response) => response.json())
+      .then((data) => {
+        if (!alive || !Array.isArray(data?.slides)) return;
+        const valid = data.slides.filter((slide: any) => typeof slide?.src === 'string' && slide.src.startsWith('data:image/webp;base64,'))
+          .map((slide: any) => ({ src: slide.src, alt: typeof slide.alt === 'string' ? slide.alt : 'تصویر اسلاید صدرا گشت' }));
+        if (valid.length) { setSlides(valid.slice(0, 6)); setIndex(0); }
+      }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible' && Date.now() - lastChange.current > 900) {
-        setIndex((current) => (current + 1) % SLIDES.length);
+        setIndex((current) => (current + 1) % slides.length);
       }
     }, 6500);
     return () => window.clearInterval(id);
-  }, []);
+  }, [slides.length]);
 
   const change = (next: number) => {
     lastChange.current = Date.now();
-    setIndex((next + SLIDES.length) % SLIDES.length);
+    setIndex((next + slides.length) % slides.length);
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
@@ -48,6 +62,8 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
     }
   };
 
+  const activeSlide = slides[index] || FALLBACK_SLIDES[0];
+
   return (
     <section
       dir="rtl"
@@ -59,8 +75,8 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
       style={{ touchAction: 'pan-y' }}
     >
       <img
-        src={SLIDES[index].src}
-        alt={SLIDES[index].alt}
+        src={activeSlide.src}
+        alt={activeSlide.alt}
         draggable={false}
         className="absolute inset-0 -z-20 h-full w-full object-cover"
         loading="eager"
@@ -86,7 +102,7 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
           )}
         </div>
         <div className="flex items-center gap-1.5 self-end pointer-events-auto" aria-label="انتخاب تصویر">
-          {SLIDES.map((slide, i) => (
+          {slides.map((slide, i) => (
             <button key={slide.src} type="button" aria-label={`نمایش تصویر ${i + 1}`} onClick={() => change(i)} className={`h-1.5 rounded-full transition-all ${i === index ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/65'}`} />
           ))}
         </div>
