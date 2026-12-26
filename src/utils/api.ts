@@ -10,10 +10,10 @@ export function apiUrl(path: string): string {
 
 const rawAnnouncementsBase = (import.meta.env.VITE_ANNOUNCEMENTS_API_BASE as string | undefined) ?? 'https://sadra-announcements.masoudcloud-ai.workers.dev';
 
-export const ANNOUNCEMENTS_API_BASE = rawAnnouncementsBase.replace(/\\/+$/, '');
+export const ANNOUNCEMENTS_API_BASE = rawAnnouncementsBase.replace(/\/+$/, '');
 
 export function announcementsApiUrl(path: string): string {
-  if (/^https?:\\/\\//i.test(path)) return path;
-  const normalized = path.startsWith('/') ? path : `/${path}`;
-  return `${ANNOUNCEMENTS_API_BASE}${normalized}`;
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith('/') ? path : \`/\${path}\`;
+  return \`\${ANNOUNCEMENTS_API_BASE}\${normalized}\`;
 }
