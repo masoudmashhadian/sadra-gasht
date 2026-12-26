@@ -14,6 +14,6 @@ export const ANNOUNCEMENTS_API_BASE = rawAnnouncementsBase.replace(/\/+$/, '');
 
 export function announcementsApiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
-  const normalized = path.startsWith('/') ? path : \`/\${path}\`;
-  return \`\${ANNOUNCEMENTS_API_BASE}\${normalized}\`;
+  const normalized = path.startsWith('/') ? path : '/' + path;
+  return ANNOUNCEMENTS_API_BASE + normalized;
 }
