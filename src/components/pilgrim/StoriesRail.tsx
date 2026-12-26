@@ -37,11 +37,10 @@ export function StoriesRail() {
 
   useEffect(() => {
     if (!open) return;
-    const id = window.setInterval(() => setProgress(p => {
-      if (p >= 100) { window.setTimeout(next, 0); return 0; }
-      return Math.min(100, p + 2);
-    }), 100);
-    return () => window.clearInterval(id);
+    const started = Date.now();
+    const progressId = window.setInterval(() => setProgress(Math.min(100, ((Date.now() - started) / 5000) * 100)), 100);
+    const advanceId = window.setTimeout(next, 5000);
+    return () => { window.clearInterval(progressId); window.clearTimeout(advanceId); };
   }, [open, active, photo, stories]);
 
   useEffect(() => {
