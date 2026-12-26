@@ -32,6 +32,7 @@ import { SupportDeskTab } from './SupportDeskTab';
 import { toEnDigits, toFaDigits } from '@/src/utils/jalali';
 import { SadraBrandCarousel } from '@/src/components/shared/SadraBrandCarousel';
 import { HomepageSlidesAdmin } from './HomepageSlidesAdmin';
+import { StoriesAdmin } from './StoriesAdmin';
 
 export interface AdminSessionInfo {
   role: 'sadra_admin' | 'caravan_manager';
@@ -723,6 +724,7 @@ export function AdminWorkspace({
         <>
           {activeTab === 'announcements' && isSuperAdmin && (
             <>
+            <StoriesAdmin token={token} onToast={onToast} />
             <HomepageSlidesAdmin token={token} onToast={onToast} />
             <section className="rounded-2xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-4 space-y-3">
               <div><h2 className="font-black text-sm">مدیریت اطلاعیه‌های عمومی</h2><p className="text-xs text-slate-500 mt-1">اطلاعیه‌های فعال برای همه زائران نمایش داده می‌شوند.</p></div>

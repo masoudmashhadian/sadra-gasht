@@ -38,6 +38,8 @@ import {
 } from '@/src/utils/prayerTimes';
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
+import { StoriesRail } from '@/src/components/pilgrim/StoriesRail';
+import { NotificationOptIn } from '@/src/components/shared/NotificationOptIn';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 
 interface HomeDashboardProps {
@@ -331,6 +333,8 @@ export function HomeDashboard({
         </div>
       </section>
 
+      <StoriesRail />
+      <NotificationOptIn />
       <section dir="rtl" className="space-y-3">
         <div className="flex items-end justify-between gap-2">
           <div><p className="text-[10px] font-bold text-teal-700 dark:text-teal-300">همه‌چیز برای سفر شما</p><h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">خدمات همیار سفر</h2></div>
