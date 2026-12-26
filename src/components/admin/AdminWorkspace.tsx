@@ -664,7 +664,7 @@ export function AdminWorkspace({
       <div className="no-print rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 flex-wrap">
           <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span className="text-[10px] text-slate-400" dir="ltr">نسخه 1.0.5</span>
+          <span className="text-[10px] text-slate-400" dir="ltr">نسخه 1.0.10</span>
           <div className="text-xs">
             <strong className="font-black">{session.name}</strong>
             <span className="text-slate-500 font-mono-num"> ({session.username})</span>
