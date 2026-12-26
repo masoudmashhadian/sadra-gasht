@@ -22,7 +22,8 @@ export type AdminTab =
   | 'insurance'
   | 'managers'
   | 'support'
-  | 'announcements';
+  | 'announcements'
+  | 'moments';
 
 export interface PrayerTimes {
   imsak: string;

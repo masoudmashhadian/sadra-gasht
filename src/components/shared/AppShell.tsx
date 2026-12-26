@@ -16,6 +16,7 @@ import {
   UserCog,
   Headset,
   Megaphone,
+  ImagePlus,
   Sun,
   Moon,
   Grid2x2,
@@ -71,6 +72,7 @@ const ADMIN_NAV: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[]
   { id: 'managers', label: 'رمزها و سطح دسترسی', icon: UserCog },
   { id: 'support', label: 'پیام‌ها و پشتیبانی', icon: Headset },
   { id: 'announcements', label: 'اطلاعیه‌ها', icon: Megaphone },
+  { id: 'moments', label: 'مدیریت لحظه‌ها', icon: ImagePlus },
 ];
 
 export function AppShell({
