@@ -1,5 +1,5 @@
 import type { KVNamespace, PagesFunction } from '@cloudflare/workers-types';
-import { loadStore, saveStore } from '@/src/kv';
+import { loadStore, saveStore } from '../../src/kv';
 import {
   hashSecret,
   verifySecret,
@@ -8,13 +8,13 @@ import {
   safeEqualString,
   randomBytesHex,
   toEnDigitsLocal,
-} from '@/src/crypto';
+} from '../../src/crypto';
 import {
   normalizeGroup,
   normalizeNationalId,
   normalizeJalali,
   isValidNationalId,
-} from '@/src/utils/jalali';
+} from '../../src/utils/jalali';
 import type {
   StoreData,
   StoredManager,
@@ -24,7 +24,7 @@ import type {
   StoredAnnouncement,
   StoredPlan,
   AdminPermission,
-} from '@/src/types/app';
+} from '../../src/types/app';
 
 const ALL_PERMISSIONS = [
   'plans_view', 'plans_approve', 'tafwij', 'pilgrims_import',
