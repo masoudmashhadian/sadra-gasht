@@ -1,21 +1,149 @@
 import { useEffect, useState } from 'react';
-import { Camera, Trash2, RefreshCw } from 'lucide-react';
-const API='https://sadra-announcements.masoudcloud-ai.workers.dev/api';
-type Story={id:string;title:string;image:string;createdAt:string};
-export function StoriesAdmin({token,onToast}:{token:string;onToast:(msg:string,tone?:'info'|'ok'|'warn')=>void}){
- const [items,setItems]=useState<Story[]>([]),[title,setTitle]=useState(''),[image,setImage]=useState(''),[busy,setBusy]=useState(false);
- const load=async()=>{setBusy(true);try{const r=await fetch(API+'/admin/stories',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'دریافت استوری‌ها ناموفق بود');setItems(Array.isArray(d.stories)?d.stories:[]);}catch(e){onToast(e instanceof Error?e.message:'خطا در دریافت استوری‌ها','warn');}finally{setBusy(false);}};
- useEffect(()=>{void load();},[token]);
- const choose=(file?:File)=>{if(!file)return;if(!file.type.startsWith('image/')||file.size>8*1024*1024){onToast('فقط عکس با حجم اولیه کمتر از ۸ مگابایت انتخاب کنید.','warn');return;}const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,1080/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');if(!ctx){onToast('فشرده‌سازی عکس ممکن نیست.','warn');return;}ctx.drawImage(img,0,0,canvas.width,canvas.height);const data=canvas.toDataURL('image/webp',.68);if(data.length>620000){onToast('حجم عکس زیاد است؛ تصویر دیگری انتخاب کنید.','warn');return;}setImage(data);};img.onerror=()=>onToast('تصویر قابل خواندن نیست.','warn');img.src=String(fr.result||'');};fr.readAsDataURL(file);};
- const publish=async()=>{if(!title.trim()||!image||busy)return;setBusy(true);try{const r=await fetch(API+'/admin/stories',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({title:title.trim(),image})});const d=await r.json();if(!r.ok)throw new Error(d.error||'انتشار استوری ناموفق بود');setItems(d.stories||[d.story,...items]);setTitle('');setImage('');onToast('استوری برای زائران منتشر شد و پس از ۲۴ ساعت خودکار منقضی می‌شود.','ok');}catch(e){onToast(e instanceof Error?e.message:'خطا در انتشار استوری','warn');}finally{setBusy(false);}};
- const remove=async(id:string)=>{if(!window.confirm('این استوری حذف شود؟'))return;try{const r=await fetch(API+'/admin/stories/'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||'حذف ناموفق بود');setItems(d.stories||items.filter(x=>x.id!==id));onToast('استوری حذف شد.','ok');}catch(e){onToast(e instanceof Error?e.message:'خطا در حذف','warn');}};
- return <section className="space-y-3 rounded-2xl border border-fuchsia-200 bg-white p-4 dark:border-fuchsia-900 dark:bg-slate-900">
- <div className="flex items-center justify-between gap-2"><div><h2 className="text-sm font-black">مدیریت استوری‌ها</h2><p className="mt-1 text-xs leading-5 text-slate-500">فقط سوپر ادمین استوری منتشر می‌کند؛ زائران فقط تماشا می‌کنند. هر استوری پس از ۲۴ ساعت خودکار منقضی می‌شود.</p></div><button type="button" onClick={()=>void load()} className="rounded-lg border p-2" aria-label="بروزرسانی"><RefreshCw className="h-4 w-4"/></button></div>
- <input value={title} onChange={e=>setTitle(e.target.value)} maxLength={60} placeholder="عنوان کوتاه استوری" className="w-full rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800"/>
- <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-fuchsia-400 p-4 text-sm font-bold text-fuchsia-800 dark:text-fuchsia-200"><Camera className="h-5 w-5"/> انتخاب عکس استوری<input type="file" accept="image/*" className="hidden" onChange={e=>{choose(e.target.files?.[0]);e.currentTarget.value='';}}/></label>
- {image&&<img src={image} alt="پیش‌نمایش استوری" className="mx-auto max-h-72 rounded-xl object-contain"/>}
- <button type="button" disabled={!title.trim()||!image||busy} onClick={()=>void publish()} className="w-full rounded-xl bg-fuchsia-700 py-3 text-sm font-black text-white disabled:opacity-40">{busy?'در حال انجام...':'انتشار استوری'}</button>
- <div className="grid grid-cols-3 gap-2">{items.map(s=><div key={s.id} className="relative overflow-hidden rounded-xl border"><img src={s.image} alt={s.title} className="aspect-[3/4] w-full object-cover"/><div className="p-2"><p className="truncate text-[11px] font-bold">{s.title}</p><p className="text-[9px] text-slate-500">{new Date(s.createdAt).toLocaleDateString('fa-IR')}</p></div><button type="button" onClick={()=>void remove(s.id)} aria-label="حذف استوری" className="absolute left-1 top-1 rounded-full bg-rose-600 p-1.5 text-white"><Trash2 className="h-3 w-3"/></button></div>)}</div>
- {!items.length&&<p className="text-center text-xs text-slate-500">هنوز استوری فعالی ثبت نشده است.</p>}
- </section>;
+import { Camera, Trash2, RefreshCw, X, Images } from 'lucide-react';
+
+const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
+type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string };
+const MAX_IMAGES = 6;
+const MAX_IMAGE_CHARS = 410000;
+
+function compressImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) return reject(new Error('فقط فایل تصویری انتخاب کنید.'));
+    if (file.size > 8 * 1024 * 1024) return reject(new Error('حجم هر عکس قبل از فشرده‌سازی باید کمتر از ۸ مگابایت باشد.'));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('خواندن عکس انجام نشد.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('تصویر قابل خواندن نیست.'));
+      img.onload = () => {
+        const scale = Math.min(1, 1080 / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('فشرده‌سازی عکس در این دستگاه پشتیبانی نمی‌شود.'));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        let quality = 0.72;
+        const encode = () => {
+          const data = canvas.toDataURL('image/webp', quality);
+          if (data.length <= MAX_IMAGE_CHARS) return resolve(data);
+          if (quality > 0.42) { quality -= 0.08; encode(); return; }
+          reject(new Error('حجم عکس پس از فشرده‌سازی هنوز زیاد است؛ عکس دیگری انتخاب کنید.'));
+        };
+        encode();
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function storyImages(story: Story): string[] {
+  if (Array.isArray(story.images) && story.images.length) return story.images;
+  return story.image ? [story.image] : [];
+}
+
+export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg: string, tone?: 'info' | 'ok' | 'warn') => void }) {
+  const [items, setItems] = useState<Story[]>([]);
+  const [title, setTitle] = useState('');
+  const [images, setImages] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const requestError = (status: number, message: string) => {
+    if (status === 401) return 'نشست پنل منقضی یا نامعتبر است؛ از پنل خارج شوید و دوباره وارد شوید.';
+    if (status === 403) return 'این عملیات فقط برای سوپر ادمین مجاز است.';
+    if (status === 503) return 'سرور احراز هویت در دسترس نیست؛ چند لحظه بعد دوباره تلاش کنید.';
+    return message;
+  };
+
+  const load = async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const r = await fetch(API + '/admin/stories', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(requestError(r.status, d.error || 'دریافت استوری‌ها ناموفق بود.'));
+      setItems(Array.isArray(d.stories) ? d.stories : []);
+    } catch (e) {
+      onToast(e instanceof Error ? e.message : 'خطا در دریافت استوری‌ها', 'warn');
+    } finally { setLoading(false); }
+  };
+
+  useEffect(() => { void load(); }, [token]);
+
+  const choose = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const available = MAX_IMAGES - images.length;
+    const selected = Array.from(files).slice(0, available);
+    if (selected.length < files.length) onToast('حداکثر ۶ عکس برای هر استوری می‌توانید انتخاب کنید.', 'warn');
+    if (!selected.length) return;
+    setBusy(true);
+    try {
+      const ready = await Promise.all(selected.map(compressImage));
+      setImages(current => [...current, ...ready].slice(0, MAX_IMAGES));
+    } catch (e) {
+      onToast(e instanceof Error ? e.message : 'آماده‌سازی عکس‌ها ناموفق بود.', 'warn');
+    } finally { setBusy(false); }
+  };
+
+  const publish = async () => {
+    if (!title.trim() || !images.length || busy) return;
+    setBusy(true);
+    try {
+      const r = await fetch(API + '/admin/stories', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: title.trim(), images }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(requestError(r.status, d.error || 'انتشار استوری ناموفق بود.'));
+      setItems(Array.isArray(d.stories) ? d.stories : d.story ? [d.story, ...items] : items);
+      setTitle('');
+      setImages([]);
+      onToast('استوری چندعکسی منتشر شد و پس از ۲۴ ساعت منقضی می‌شود.', 'ok');
+    } catch (e) {
+      onToast(e instanceof Error ? e.message : 'خطا در انتشار استوری', 'warn');
+    } finally { setBusy(false); }
+  };
+
+  const remove = async (id: string) => {
+    if (!window.confirm('این استوری و تمام عکس‌های داخل آن برای همیشه حذف شود؟')) return;
+    setBusy(true);
+    try {
+      const r = await fetch(API + '/admin/stories/' + encodeURIComponent(id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(requestError(r.status, d.error || 'حذف استوری ناموفق بود.'));
+      setItems(Array.isArray(d.stories) ? d.stories : items.filter(x => x.id !== id));
+      onToast('استوری و تمام عکس‌های آن حذف شد.', 'ok');
+    } catch (e) {
+      onToast(e instanceof Error ? e.message : 'خطا در حذف استوری', 'warn');
+    } finally { setBusy(false); }
+  };
+
+  return <section className="space-y-3 rounded-2xl border border-fuchsia-200 bg-white p-4 dark:border-fuchsia-900 dark:bg-slate-900">
+    <div className="flex items-center justify-between gap-2">
+      <div><h2 className="text-sm font-black">مدیریت استوری‌ها</h2><p className="mt-1 text-xs leading-5 text-slate-500">تا ۶ عکس در یک استوری، با ترتیب دلخواه؛ فقط سوپر ادمین مجاز به انتشار و حذف است. انقضا پس از ۲۴ ساعت.</p></div>
+      <button type="button" onClick={() => void load()} disabled={loading} className="rounded-lg border p-2" aria-label="بروزرسانی"><RefreshCw className="h-4 w-4" /></button>
+    </div>
+    <input value={title} onChange={e => setTitle(e.target.value)} maxLength={60} placeholder="عنوان استوری" className="w-full rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800" />
+    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-fuchsia-400 p-4 text-sm font-bold text-fuchsia-800 dark:text-fuchsia-200">
+      <Images className="h-5 w-5" /> انتخاب چند عکس از گالری یا دوربین
+      <input type="file" accept="image/*" multiple className="hidden" disabled={busy || images.length >= MAX_IMAGES} onChange={e => { void choose(e.target.files); e.currentTarget.value = ''; }} />
+    </label>
+    {images.length > 0 && <div className="grid grid-cols-3 gap-2">{images.map((src, i) => <div key={i} className="relative overflow-hidden rounded-xl border">
+      <img src={src} alt={'عکس ' + (i + 1)} className="aspect-[3/4] w-full object-cover" />
+      <span className="absolute bottom-1 right-1 rounded-full bg-black/70 px-2 py-1 text-[10px] font-bold text-white">{i + 1}</span>
+      <button type="button" onClick={() => setImages(v => v.filter((_, n) => n !== i))} aria-label="حذف عکس انتخاب‌شده" className="absolute left-1 top-1 rounded-full bg-rose-600 p-1.5 text-white"><X className="h-3 w-3" /></button>
+    </div>)}</div>}
+    <p className="text-[10px] text-slate-500">عکس‌ها به ترتیب انتخاب نمایش داده می‌شوند؛ می‌توانید قبل از انتشار هر عکس را جداگانه حذف کنید. حداکثر ۶ عکس.</p>
+    <button type="button" disabled={!title.trim() || !images.length || busy} onClick={() => void publish()} className="w-full rounded-xl bg-fuchsia-700 py-3 text-sm font-black text-white disabled:opacity-40">{busy ? 'در حال آماده‌سازی یا انجام عملیات...' : 'انتشار استوری'}</button>
+    <div className="flex items-center justify-between pt-2"><h3 className="text-xs font-black">استوری‌های منتشرشده</h3><span className="text-[10px] text-slate-500">{items.length} استوری</span></div>
+    {items.map(s => { const pics = storyImages(s); return <article key={s.id} className="flex items-center gap-3 rounded-xl border p-2 dark:border-slate-700">
+      <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg"><img src={pics[0]} alt={s.title} className="h-full w-full object-cover" />{pics.length > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{pics.length} عکس</span>}</div>
+      <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{s.title}</p><p className="mt-1 text-[10px] text-slate-500">{new Date(s.createdAt).toLocaleString('fa-IR')}</p><p className="text-[10px] text-slate-500">انقضای خودکار پس از ۲۴ ساعت</p></div>
+      <button type="button" disabled={busy} onClick={() => void remove(s.id)} className="flex shrink-0 items-center gap-1 rounded-lg border border-rose-300 px-2 py-2 text-[10px] font-bold text-rose-700 disabled:opacity-40"><Trash2 className="h-4 w-4" /> حذف استوری</button>
+    </article>; })}
+    {!items.length && <p className="text-center text-xs text-slate-500">{loading ? 'در حال دریافت استوری‌ها...' : 'هنوز استوری فعالی ثبت نشده است.'}</p>}
+  </section>;
 }
