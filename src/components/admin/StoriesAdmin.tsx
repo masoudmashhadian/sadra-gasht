@@ -5,7 +5,7 @@ const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
 type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string };
 const MAX_IMAGES = 6;
 const MAX_IMAGE_CHARS = 410000;
-const REQUEST_TIMEOUT_MS = 25000;
+const REQUEST_TIMEOUT_MS = 30000;
 
 async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
@@ -19,7 +19,7 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
 
 function errorMessage(error: unknown, fallback: string): string {
   if (error instanceof DOMException && error.name === 'AbortError') {
-    return 'پاسخ سرور در ۲۵ ثانیه نرسید؛ اتصال یا سرویس انتشار را بررسی کنید و دوباره تلاش کنید.';
+    return 'پاسخ سرور در ۳۰ ثانیه نرسید؛ اتصال یا سرویس انتشار را بررسی کنید و دوباره تلاش کنید.';
   }
   return error instanceof Error ? error.message : fallback;
 }
