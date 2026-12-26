@@ -19,4 +19,5 @@ jobs:
           cache: "npm"
       - run: npm install --legacy-peer-deps --no-audit --no-fund
       - run: npm run lint
+      - run: node --check cloudflare/sadra-announcements/worker.js
       - run: npm run build
