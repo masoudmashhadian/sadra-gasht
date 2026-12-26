@@ -9,7 +9,7 @@ interface SadraBrandCarouselProps {
 export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarouselProps) {
   // The homepage intentionally starts without decorative photos. The separate
   // image on the travel-search page is retained.
-  const [slides, setSlides] = useState<Array<{ src: string; alt: string }>>([]);
+  const [slides, setSlides] = useState<Array<{ src: string; alt: string; title?: string; url?: string }>>([]);
   const [index, setIndex] = useState(0);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const lastChange = useRef(0);
@@ -22,7 +22,7 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
         if (!alive || !Array.isArray(data?.slides)) return;
         const valid = data.slides
           .filter((slide: any) => typeof slide?.src === 'string' && slide.src.startsWith('data:image/webp;base64,'))
-          .map((slide: any) => ({ src: slide.src, alt: typeof slide.alt === 'string' ? slide.alt : 'تصویر اسلاید صدرا گشت' }));
+          .map((slide: any) => ({ src: slide.src, alt: typeof slide.alt === 'string' ? slide.alt : 'تصویر اسلاید صدرا گشت', title: typeof slide.title === 'string' ? slide.title : '', url: typeof slide.url === 'string' && (slide.url.startsWith('/') && !slide.url.startsWith('//') || slide.url.startsWith('https://') || slide.url.startsWith('http://')) ? slide.url : '' }));
         setSlides(valid.slice(0, 6));
         setIndex(0);
       })
@@ -74,19 +74,22 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
       style={{ touchAction: 'pan-y' }}
     >
       {activeSlide ? (
-        <img
-          src={activeSlide.src}
-          alt={activeSlide.alt}
-          draggable={false}
-          className="absolute inset-0 -z-20 h-full w-full object-cover"
-          loading="eager"
-          decoding="async"
-        />
+        <>
+          <img
+            src={activeSlide.src}
+            alt={activeSlide.alt}
+            draggable={false}
+            className="absolute inset-0 -z-20 h-full w-full object-cover"
+            loading="eager"
+            decoding="async"
+          />
+          {activeSlide.url && <a href={activeSlide.url} target={activeSlide.url.startsWith('/') ? undefined : '_blank'} rel={activeSlide.url.startsWith('/') ? undefined : 'noopener noreferrer'} aria-label={activeSlide.title || 'باز کردن لینک اسلاید'} className="absolute inset-0 z-0" />}
+        </>
       ) : (
         <div className="absolute inset-0 -z-20 bg-gradient-to-br from-teal-950 via-slate-900 to-slate-800" />
       )}
       <div className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-950/90 via-slate-950/55 to-slate-950/5 pointer-events-none" />
-      <div className="relative flex min-h-[260px] sm:min-h-[330px] flex-col justify-between p-5 sm:p-8 text-white pointer-events-none">
+      <div className="relative z-10 flex min-h-[260px] sm:min-h-[330px] flex-col justify-between p-5 sm:p-8 text-white pointer-events-none">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-white/90">
             <span className="grid h-9 w-9 place-items-center rounded-2xl bg-white/15 backdrop-blur"><Landmark className="h-5 w-5" /></span>
@@ -98,6 +101,7 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
           <p className="text-xs sm:text-sm font-bold text-amber-200">{admin ? 'مدیریت یکپارچه خدمات و سفرهای صدرا' : 'از انتخاب سفر تا همراهی در مسیر زیارت'}</p>
           <h2 className="text-3xl sm:text-4xl font-black leading-[1.35]">{admin ? <>همراه و راهبر<br className="sm:hidden" /> سفرهای صدرا گشت</> : <>سفر زیارتی‌ات را<br className="sm:hidden" /> با خیال آسوده آغاز کن</>}</h2>
           <p className="max-w-md text-xs sm:text-sm leading-6 text-white/85">{admin ? 'اطلاعیه‌ها، برنامه‌ها و امور کاروان را از یک پنل یکپارچه مدیریت کنید.' : 'جست‌وجوی اعزام، برنامه کاروان و خدمات موردنیاز زائر؛ یکجا و همیشه همراه شما.'}</p>
+          {activeSlide?.title && activeSlide.url && <a href={activeSlide.url} target={activeSlide.url.startsWith('/') ? undefined : '_blank'} rel={activeSlide.url.startsWith('/') ? undefined : 'noopener noreferrer'} className="pointer-events-auto inline-flex w-fit rounded-xl border border-white/40 bg-white/15 px-4 py-2 text-sm font-black text-white backdrop-blur">{activeSlide.title} ←</a>}
           {onSearch && (
             <button type="button" onClick={onSearch} className="pointer-events-auto inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-xl shadow-black/20 transition hover:bg-amber-300 active:scale-[0.98]">
               <CalendarDays className="h-5 w-5" /> جست‌وجوی سفرهای زیارتی
