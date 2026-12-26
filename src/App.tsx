@@ -10,7 +10,7 @@ import {
   playSoftAdhanChime,
 } from '@/src/utils/prayerTimes';
 import { OfflineIndicator } from '@/src/components/shared/OfflineIndicator';
-import { apiUrl } from '@/src/utils/api';
+import { apiUrl, announcementsApiUrl } from '@/src/utils/api';
 import {
   AdminTab,
   AppWorkspace,
@@ -190,7 +190,7 @@ export default function App() {
   const [myTickets, setMyTickets] = useState<SupportTicket[]>([]);
 
   const fetchAnnouncements = useCallback(async () => {
-    try { const res = await fetch(apiUrl('/api/public/announcements')); const data = await res.json().catch(() => ({})); if (res.ok && Array.isArray(data.announcements)) setAnnouncements(data.announcements); } catch { /* keep last known announcements */ }
+    try { const res = await fetch(announcementsApiUrl('/api/public/announcements')); const data = await res.json().catch(() => ({})); if (res.ok && Array.isArray(data.announcements)) setAnnouncements(data.announcements); } catch { /* keep last known announcements */ }
   }, []);
 
   const fetchPublicPlans = useCallback(async (groupNum: string) => {
