@@ -27,14 +27,17 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
         if (!alive || !Array.isArray(data?.slides)) return;
         const valid = data.slides.filter((slide: any) => typeof slide?.src === 'string' && slide.src.startsWith('data:image/webp;base64,'))
           .map((slide: any) => ({ src: slide.src, alt: typeof slide.alt === 'string' ? slide.alt : 'تصویر اسلاید صدرا گشت' }));
-        if (valid.length) { setSlides(valid.slice(0, 6)); setIndex(0); }
+        // An explicitly empty server list means the administrator removed every slide.
+        // Do not resurrect the hard-coded legacy photos in that case.
+        setSlides(valid.slice(0, 6));
+        setIndex(0);
       }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && Date.now() - lastChange.current > 900) {
+      if (slides.length > 1 && document.visibilityState === 'visible' && Date.now() - lastChange.current > 900) {
         setIndex((current) => (current + 1) % slides.length);
       }
     }, 6500);
@@ -43,6 +46,7 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
 
   const change = (next: number) => {
     lastChange.current = Date.now();
+    if (!slides.length) return;
     setIndex((next + slides.length) % slides.length);
   };
 
@@ -62,7 +66,7 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
     }
   };
 
-  const activeSlide = slides[index] || FALLBACK_SLIDES[0];
+  const activeSlide = slides[index];
 
   return (
     <section
@@ -74,14 +78,18 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
       className="relative isolate overflow-hidden rounded-[2rem] min-h-[260px] sm:min-h-[330px] border border-teal-900/10 shadow-[0_18px_48px_rgba(15,118,110,0.16)] select-none"
       style={{ touchAction: 'pan-y' }}
     >
-      <img
-        src={activeSlide.src}
-        alt={activeSlide.alt}
-        draggable={false}
-        className="absolute inset-0 -z-20 h-full w-full object-cover"
-        loading="eager"
-        decoding="async"
-      />
+      {activeSlide ? (
+        <img
+          src={activeSlide.src}
+          alt={activeSlide.alt}
+          draggable={false}
+          className="absolute inset-0 -z-20 h-full w-full object-cover"
+          loading="eager"
+          decoding="async"
+        />
+      ) : (
+        <div className="absolute inset-0 -z-20 bg-gradient-to-br from-teal-950 via-slate-900 to-slate-800" />
+      )}
       <div className="absolute inset-0 -z-10 bg-gradient-to-l from-slate-950/90 via-slate-950/55 to-slate-950/5 pointer-events-none" />
       <div className="relative flex min-h-[260px] sm:min-h-[330px] flex-col justify-between p-5 sm:p-8 text-white pointer-events-none">
         <div className="flex items-center justify-between gap-3">
