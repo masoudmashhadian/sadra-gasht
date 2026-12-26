@@ -22,7 +22,7 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
         if (!alive || !Array.isArray(data?.slides)) return;
         const valid = data.slides
           .filter((slide: any) => typeof slide?.src === 'string' && slide.src.startsWith('data:image/webp;base64,'))
-          .map((slide: any) => ({ src: slide.src, alt: typeof slide.alt === 'string' ? slide.alt : 'تصویر اسلاید صدرا گشت', title: typeof slide.title === 'string' ? slide.title : '', url: typeof slide.url === 'string' && (slide.url.startsWith('/') && !slide.url.startsWith('//') || /^https?:\\/\\//i.test(slide.url)) ? slide.url : '' }));
+          .map((slide: any) => ({ src: slide.src, alt: typeof slide.alt === 'string' ? slide.alt : 'تصویر اسلاید صدرا گشت', title: typeof slide.title === 'string' ? slide.title : '', url: typeof slide.url === 'string' && (slide.url.startsWith('/') && !slide.url.startsWith('//') || slide.url.startsWith('https://') || slide.url.startsWith('http://')) ? slide.url : '' }));
         setSlides(valid.slice(0, 6));
         setIndex(0);
       })
