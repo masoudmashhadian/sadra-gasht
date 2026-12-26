@@ -1,20 +1,15 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { CalendarDays, Landmark } from 'lucide-react';
 
-const FALLBACK_SLIDES = [
-  { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Karbala.j.jpg/1280px-Karbala.j.jpg', alt: 'حرم مطهر امام حسین علیه‌السلام در کربلا' },
-  { src: 'https://alkafeel.net/news/images/main/e3213abfad3c7f348bb7225dd00226f0.jpg', alt: 'حرم مطهر حضرت ابوالفضل العباس علیه‌السلام در کربلا' },
-  { src: 'https://iraq.shafaqna.com/wp-content/uploads/2016/08/p-hps-abolfazl-al-abbas-as-shrine-0000079.jpg', alt: 'نمایی دیگر از حرم حضرت عباس علیه‌السلام' },
-  { src: 'https://alkafeel.net/news/images/main/63c2d673a4a7637722831e53aaea703c.jpg', alt: 'نمایی از گنبد و گلدسته‌های حرم حضرت عباس علیه‌السلام' },
-];
-
 interface SadraBrandCarouselProps {
   onSearch?: () => void;
   admin?: boolean;
 }
 
 export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarouselProps) {
-  const [slides, setSlides] = useState<Array<{ src: string; alt: string }>>(FALLBACK_SLIDES);
+  // The homepage intentionally starts without decorative photos. The separate
+  // image on the travel-search page is retained.
+  const [slides, setSlides] = useState<Array<{ src: string; alt: string }>>([]);
   const [index, setIndex] = useState(0);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const lastChange = useRef(0);
@@ -25,13 +20,13 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
       .then((response) => response.json())
       .then((data) => {
         if (!alive || !Array.isArray(data?.slides)) return;
-        const valid = data.slides.filter((slide: any) => typeof slide?.src === 'string' && slide.src.startsWith('data:image/webp;base64,'))
+        const valid = data.slides
+          .filter((slide: any) => typeof slide?.src === 'string' && slide.src.startsWith('data:image/webp;base64,'))
           .map((slide: any) => ({ src: slide.src, alt: typeof slide.alt === 'string' ? slide.alt : 'تصویر اسلاید صدرا گشت' }));
-        // An explicitly empty server list means the administrator removed every slide.
-        // Do not resurrect the hard-coded legacy photos in that case.
         setSlides(valid.slice(0, 6));
         setIndex(0);
-      }).catch(() => undefined);
+      })
+      .catch(() => undefined);
     return () => { alive = false; };
   }, []);
 
@@ -71,7 +66,7 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
   return (
     <section
       dir="rtl"
-      aria-label="اسلایدهای صدرا گشت گیتی"
+      aria-label="همیار سفر صدرا گشت گیتی"
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerCancel={() => { pointerStart.current = null; }}
@@ -109,11 +104,13 @@ export function SadraBrandCarousel({ onSearch, admin = false }: SadraBrandCarous
             </button>
           )}
         </div>
-        <div className="flex items-center gap-1.5 self-end pointer-events-auto" aria-label="انتخاب تصویر">
-          {slides.map((slide, i) => (
-            <button key={slide.src} type="button" aria-label={`نمایش تصویر ${i + 1}`} onClick={() => change(i)} className={`h-1.5 rounded-full transition-all ${i === index ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/65'}`} />
-          ))}
-        </div>
+        {slides.length > 1 && (
+          <div className="flex items-center gap-1.5 self-end pointer-events-auto" aria-label="انتخاب تصویر">
+            {slides.map((slide, i) => (
+              <button key={slide.src} type="button" aria-label={`نمایش تصویر ${i + 1}`} onClick={() => change(i)} className={`h-1.5 rounded-full transition-all ${i === index ? 'w-7 bg-amber-300' : 'w-1.5 bg-white/65'}`} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
