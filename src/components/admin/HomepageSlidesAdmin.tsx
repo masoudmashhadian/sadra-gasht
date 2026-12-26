@@ -131,7 +131,7 @@ export function HomepageSlidesAdmin({ token, onToast }: { token: string; onToast
         <img src={slide.src} alt={slide.alt} className="aspect-video w-full object-cover" />
         <div className="space-y-2 p-2">
           <label className="block text-[11px] font-bold">عنوان روی اسلاید (اختیاری)<input value={slide.title || ''} onChange={e => updateSlide(index, { title: e.target.value })} maxLength={100} placeholder="مثلاً پروازهای داخلی" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-900" /></label>
-          <label className="block text-[11px] font-bold">لینک مقصد (اختیاری)<input dir="ltr" type="url" value={slide.url || ''} onChange={e => updateSlide(index, { url: e.target.value })} maxLength={500} placeholder="https://sadra724.ir/flight-domestic/" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-900" /></label>
+          <label className="block text-[11px] font-bold">لینک مقصد (اختیاری)<input dir="ltr" type="text" value={slide.url || ''} onChange={e => updateSlide(index, { url: e.target.value })} maxLength={500} placeholder="https://sadra724.ir/flight-domestic/" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs text-slate-900" /></label>
         </div>
         <div className="flex items-center justify-between gap-1 p-2">
           <span className="text-[11px] font-bold">تصویر {index + 1}</span>
