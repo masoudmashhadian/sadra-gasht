@@ -167,15 +167,16 @@ export function HomeDashboard({
     dhuhr: boolean;
     maghrib: boolean;
     cityId?: 'najaf' | 'karbala' | 'kazemain' | 'samarra';
-  }>(() =>
-    safeReadStorage('sadra_adhan_prefs_v1', {
+  }>(() => {
+    const saved = safeReadStorage('sadra_adhan_prefs_v1', {
       enabled: false,
-      fajr: true,
-      dhuhr: true,
-      maghrib: true,
+      fajr: false,
+      dhuhr: false,
+      maghrib: false,
       cityId: 'karbala',
-    })
-  );
+    });
+    return { ...saved, enabled: Boolean(saved.fajr || saved.dhuhr || saved.maghrib) };
+  });
 
   useEffect(() => {
     const id = setInterval(() => {
