@@ -113,7 +113,6 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
           data: { url: '/sadra-gasht/' },
         })).catch(() => undefined);
       }
-      setLastStatus('مرورگر اجازه پخش خودکار نداد؛ اعلان یادآوری نمایش داده شد.');
     };
     void check();
     const timer = window.setInterval(() => { void check(); }, 15000);
