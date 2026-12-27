@@ -130,7 +130,7 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => void playAdhan()} disabled={playing} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">
             <Play className="h-3.5 w-3.5" />
-            پخش آزمایشی
+            پخش اذان
           </button>
           {playing && (
             <button type="button" onClick={() => stopAdhan()} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-300">
