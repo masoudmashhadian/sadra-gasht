@@ -15,12 +15,13 @@ const json = (data, status=200) => new Response(JSON.stringify(data), { status, 
 const clean = (v, max) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0,max) : '';
 async function read(env) { try { return await env.ANNOUNCEMENTS_KV.get(KEY, 'json') || []; } catch { return []; } }
 async function write(env, items) { await env.ANNOUNCEMENTS_KV.put(KEY, JSON.stringify(items)); }
-async function authorize(request) {
+async function authorize(request, env) {
   const auth = request.headers.get('Authorization') || '';
   if (!/^Bearer\s+\S+/i.test(auth)) return { ok:false, status:401, error:'نشست مدیریت ارسال نشده است. دوباره وارد پنل شوید.' };
   try {
     // Validate the exact live admin session through a dedicated read-only API route.
-    const probe = await fetch(AUTH_BASE + '/api/admin/session-check', {
+    // Workers on the same account cannot fetch each other over workers.dev (error 1042); use the service binding.
+    const probe = await (env.AUTH_API ? env.AUTH_API.fetch.bind(env.AUTH_API) : fetch)(AUTH_BASE + '/api/admin/session-check', {
       method:'GET',
       headers:{ Authorization:auth, 'Accept':'application/json' },
       redirect:'manual',
@@ -60,7 +61,7 @@ export default { async fetch(request, env) {
   if (url.pathname === '/api/public/slides' && request.method === 'GET') { const slides = await env.ANNOUNCEMENTS_KV.get(SLIDES_KEY, 'json') || []; return json({ slides: Array.isArray(slides) ? slides : [] }); }
   if (url.pathname === '/api/public/announcements' && request.method === 'GET') { const items = await read(env); return json({ announcements: items.filter(x => x.active).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))) }); }
   if (!url.pathname.startsWith('/api/admin/announcements') && !url.pathname.startsWith('/api/admin/stories') && url.pathname !== '/api/admin/slides') return json({ error:'مسیر API یافت نشد.' },404);
-  const access = await authorize(request);
+  const access = await authorize(request, env);
   if (!access.ok) return json({ error:access.error },access.status);
   if (url.pathname === '/api/admin/stories' && request.method === 'GET') return json({ stories:(await getStories(env)).slice(0,MAX_STORIES).map(adminStory) });
   // Step 1 of a resilient upload: one small image per request (weak mobile links stall on a single multi-MB body).
