@@ -105,7 +105,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { void load(); }, [token]);
+  useEffect(() => { void load(); const timer = window.setInterval(() => { void load(); }, 60000); return () => window.clearInterval(timer); }, [token]);
 
   const choose = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -202,7 +202,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
 
   return <section className="space-y-3 rounded-2xl border border-fuchsia-200 bg-white p-4 dark:border-fuchsia-900 dark:bg-slate-900">
     <div className="flex items-center justify-between gap-2">
-      <div><h2 className="text-sm font-black">مدیریت استوری‌ها</h2><p className="mt-1 text-xs leading-5 text-slate-500">تا ۶ عکس در یک استوری، با ترتیب دلخواه؛ فقط سوپر ادمین مجاز به انتشار و حذف است. انقضا پس از ۲۴ ساعت.</p></div>
+      <div><h2 className="text-sm font-black">مدیریت استوری‌ها</h2><p className="mt-1 text-xs leading-5 text-slate-500">استوری‌های ارسالی بدون کد ملی و اطلاعات شخصی به این صف می‌آیند؛ سوپر ادمین می‌تواند پس از بررسی تأیید یا حذف کند. فهرست هر دقیقه خودکار تازه می‌شود و استوری منتشرشده پس از ۲۴ ساعت منقضی می‌شود.</p></div>
       <button type="button" onClick={() => void load()} disabled={loading} className="rounded-lg border p-2" aria-label="بروزرسانی"><RefreshCw className="h-4 w-4" /></button>
     </div>
     <input value={title} onChange={e => setTitle(e.target.value)} maxLength={60} placeholder="عنوان استوری (اختیاری)" className="w-full rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800" />
@@ -220,7 +220,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     <div className="flex items-center justify-between pt-3"><h3 className="text-xs font-black">صف بررسی استوری زائران</h3><span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">{pendingItems.length} در انتظار</span></div>
     {pendingItems.map(s => <article key={s.id} className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/50 p-2 dark:border-amber-900 dark:bg-slate-800">
       <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">{s.image ? <img src={s.image} alt={s.title} className="h-full w-full object-cover" /> : null}</div>
-      <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{s.title || 'استوری زائر'}</p><p className="mt-1 text-[10px] text-slate-600 dark:text-slate-300">{(s as any).pilgrimName || 'زائر تأییدشده'} · کاروان {(s as any).groupNumber || '—'}</p><p className="text-[10px] text-slate-500">{s.createdAt ? new Date(s.createdAt).toLocaleString('fa-IR') : ''} · {(s.imageCount || 1).toLocaleString('fa-IR')} عکس</p></div>
+      <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{s.title || 'استوری زائر'}</p><p className="mt-1 text-[10px] text-slate-600 dark:text-slate-300">ارسال ناشناس از اپ زائر</p><p className="text-[10px] text-slate-500">{s.createdAt ? new Date(s.createdAt).toLocaleString('fa-IR') : ''} · {(s.imageCount || 1).toLocaleString('fa-IR')} عکس</p></div>
       <div className="flex shrink-0 flex-col gap-1"><button type="button" disabled={busy} onClick={() => void moderatePending(s.id, true)} className="rounded-lg bg-emerald-600 px-2 py-2 text-[10px] font-bold text-white disabled:opacity-40">تأیید و انتشار</button><button type="button" disabled={busy} onClick={() => void moderatePending(s.id, false)} className="rounded-lg border border-rose-300 px-2 py-2 text-[10px] font-bold text-rose-700 disabled:opacity-40">رد و حذف</button></div>
     </article>)}
     {!pendingItems.length && <p className="text-center text-xs text-slate-500">استوری در انتظار بررسی وجود ندارد.</p>}
