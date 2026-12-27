@@ -33,7 +33,7 @@ jobs:
       - name: Build for GitHub Pages
         env:
           VITE_BASE: /sadra-gasht/
-          VITE_API_BASE: https://sadra-gasht.hamyar-karevan.workers.dev
+          VITE_API_BASE: https://sadra-gasht-api.masoudcloud-ai.workers.dev
         run: npm run build
 
       - name: Upload Pages artifact
