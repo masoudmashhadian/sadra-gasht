@@ -90,6 +90,7 @@ function tabPermRequired(tab: AdminTab): AdminPermission | 'super_only' {
       return 'support_desk';
     case 'managers':
     case 'announcements':
+    case 'stories':
     case 'moments':
     case 'walletGifts':
       return 'super_only';
@@ -723,7 +724,6 @@ export function AdminWorkspace({
         <>
           {activeTab === 'announcements' && isSuperAdmin && (
             <>
-            <StoriesAdmin token={token} onToast={onToast} />
             <HomepageSlidesAdmin token={token} onToast={onToast} />
             <section className="rounded-2xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-4 space-y-3">
               <div><h2 className="font-black text-sm">مدیریت اطلاعیه‌های عمومی</h2><p className="text-xs text-slate-500 mt-1">اطلاعیه‌های فعال برای همه زائران نمایش داده می‌شوند.</p></div>
@@ -731,6 +731,9 @@ export function AdminWorkspace({
               <div className="space-y-2">{dashboard.announcements.map(a=><div key={a.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-wrap items-start gap-2"><div className="flex-1 min-w-0"><div className="font-bold text-xs">{a.title} <span className={a.active?'text-emerald-600':'text-slate-400'}>· {a.active?'فعال':'غیرفعال'}</span></div><p className="text-xs text-slate-500 mt-1 whitespace-pre-wrap">{a.message}</p></div><button type="button" onClick={async()=>{try{const d=await authFetch(announcementsApiUrl('/api/admin/announcements/'+encodeURIComponent(a.id)),{method:'PATCH',body:JSON.stringify({active:!a.active})});setDashboard(p=>({...p,announcements:d.announcements||p.announcements}));onToast('وضعیت اطلاعیه تغییر کرد.','ok');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border text-[11px] font-bold">{a.active?'غیرفعال‌کردن':'فعال‌کردن'}</button><button type="button" onClick={async()=>{if(!window.confirm('این اطلاعیه حذف شود؟'))return;try{await authFetch(announcementsApiUrl('/api/admin/announcements/'+encodeURIComponent(a.id)),{method:'DELETE'});setDashboard(p=>({...p,announcements:p.announcements.filter(x=>x.id!==a.id)}));onToast('اطلاعیه حذف شد.');}catch(e){onToast(e instanceof Error?e.message:'خطا','warn');}}} className="px-3 py-2 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-bold">حذف</button></div>)}</div>
             </section>
             </>
+          )}
+          {activeTab === 'stories' && isSuperAdmin && (
+            <StoriesAdmin token={token} onToast={onToast} />
           )}
           {activeTab === 'moments' && isSuperAdmin && (
             <MomentsModeration token={token} onToast={onToast} />
