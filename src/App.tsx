@@ -95,6 +95,17 @@ export default function App() {
 
   const handleVoiceCommand = useCallback((spoken: string): string => {
     const command = spoken.normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200f]/g, ' ').replace(/[،؛,.!?؟]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    const spokenAscii = command.replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
+    const travelCities = ['مشهد','قم','کربلا','نجف','کاظمین','سامرا','مکه','مدینه','کیش','قشم'];
+    const travelCity = travelCities.find(city => spokenAscii.includes(city));
+    if (travelCity && (spokenAscii.includes('تور') || spokenAscii.includes('سفر') || spokenAscii.includes('برم') || spokenAscii.includes('برو'))) {
+      const months = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+      const dateMatch = spokenAscii.match(/(\\d{1,2})\\s*(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)/);
+      const dateSuffix = dateMatch ? '/' + String(months.indexOf(dateMatch[2]) + 1).padStart(2, '0') + '/' + String(Number(dateMatch[1])).padStart(2, '0') : undefined;
+      setPilgrimTab('home');
+      window.setTimeout(() => window.dispatchEvent(new CustomEvent('sadra-plan-voice-search', { detail: { city: travelCity, dateSuffix } })), 350);
+      return 'برنامه‌های تأییدشده مقصد ' + travelCity + (dateMatch ? ' برای تاریخ گفته‌شده' : '') + ' را بررسی می‌کنم.';
+    }
     const registrationProvinces = ['آذربایجان شرقی','آذربایجان غربی','اردبیل','اصفهان','البرز','ایلام','بوشهر','تهران','چهارمحال و بختیاری','خراسان جنوبی','خراسان رضوی','خراسان شمالی','خوزستان','زنجان','سمنان','سیستان و بلوچستان','فارس','قزوین','قم','کردستان','کرمان','کرمانشاه','کهگیلویه و بویراحمد','گلستان','گیلان','لرستان','مازندران','مرکزی','هرمزگان','همدان','یزد'];
     const hasProvince = registrationProvinces.some((name) => command.includes(name));
     const hasTravelDates = /\d/.test(command) || ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند','فردا','پس فردا'].some((word) => command.includes(word));
