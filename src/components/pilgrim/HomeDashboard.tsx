@@ -80,6 +80,19 @@ export function HomeDashboard({
   onToast,
 }: HomeDashboardProps) {
   const [homeLinks, setHomeLinks] = useState<Array<{ title: string; url: string }>>([]);
+  const [voicePlanFilter, setVoicePlanFilter] = useState<{ city: string; dateSuffix?: string } | null>(null);
+  useEffect(() => {
+    const onVoicePlanSearch = (event: Event) => {
+      const detail = (event as CustomEvent<{ city?: string; dateSuffix?: string }>).detail || {};
+      if (typeof detail.city === 'string' && detail.city.trim()) {
+        setVoicePlanFilter({ city: detail.city.trim(), dateSuffix: typeof detail.dateSuffix === 'string' ? detail.dateSuffix : undefined });
+        window.setTimeout(() => document.getElementById('sadra-approved-plans')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 450);
+      }
+    };
+    window.addEventListener('sadra-plan-voice-search', onVoicePlanSearch);
+    return () => window.removeEventListener('sadra-plan-voice-search', onVoicePlanSearch);
+  }, []);
+  const visibleApprovedPlans = voicePlanFilter ? approvedPlans.filter(p => p.city.normalize('NFKC').includes(voicePlanFilter.city) && (!voicePlanFilter.dateSuffix || p.date.replace(/\\s/g, '').endsWith(voicePlanFilter.dateSuffix))) : approvedPlans;
   useEffect(() => {
     let active = true;
     fetch('https://sadra-announcements.masoudcloud-ai.workers.dev/api/public/slides', { cache: 'no-store' })
