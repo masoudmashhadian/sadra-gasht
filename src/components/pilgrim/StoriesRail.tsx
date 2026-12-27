@@ -5,7 +5,7 @@ import { PilgrimStoryComposer } from './PilgrimStoryComposer';
 type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string; isOfficial?: boolean };
 type Profile = { id: string; title: string; isOfficial: boolean; items: Story[] };
 const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
-const OFFICIAL_STORY: Story = { id: 'sadra-official-fixed', title: 'صدرا گشت', createdAt: 'always', isOfficial: true };
+const OFFICIAL_STORY: Story = { id: 'sadra-official-fixed', title: 'معرفی رسمی صدرا گشت', createdAt: 'always', isOfficial: true };
 const storyImages = (story: Story): string[] => Array.isArray(story.images) && story.images.length ? story.images : story.image ? [story.image] : [];
 const normalizedTitle = (value: string) => value.normalize('NFKC').replace(/[\u200c\sـ]/g, '').replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').toLowerCase();
 const isSadraOfficialStory = (story: Story) => {
@@ -90,7 +90,7 @@ export function StoriesRail() {
 
   return <>
     <section dir="rtl" className="space-y-2 -mt-1">
-      <div className="flex items-center justify-between"><h2 className="text-sm font-black text-slate-900 dark:text-white">استوری‌های صدرا گشت</h2><span className="text-[10px] text-slate-500">ویژه زائران</span></div>
+      <div className="flex items-center justify-between"><h2 className="text-sm font-black text-slate-900 dark:text-white">استوری‌ها و معرفی صدرا گشت</h2><span className="text-[10px] text-slate-500">معرفی رسمی + استوری زائران</span></div>
       <PilgrimStoryComposer />
       <div className="relative">
         <button type="button" aria-label="حرکت استوری‌ها به راست" onClick={() => railRef.current?.scrollBy({ left: 220, behavior: 'smooth' })} className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white/95 p-1.5 text-slate-700 shadow-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"><ChevronRight className="h-4 w-4" /></button>
@@ -101,8 +101,8 @@ export function StoriesRail() {
               <img src={p.isOfficial ? '/pwa-192x192.png' : storyImages(p.items[0])[0]} alt="" className="h-full w-full rounded-full object-cover" />
             </span>
           </span>
-          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.title}</span>
-          {p.isOfficial && <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">رسمی</span>}
+          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.isOfficial ? 'معرفی صدرا' : p.title}</span>
+          {p.isOfficial && <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">معرفی شرکت و راه‌های ارتباطی</span>}
         </button>)}
         </div>
         <button type="button" aria-label="حرکت استوری‌ها به چپ" onClick={() => railRef.current?.scrollBy({ left: -220, behavior: 'smooth' })} className="absolute left-0 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white/95 p-1.5 text-slate-700 shadow-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"><ChevronLeft className="h-4 w-4" /></button>
@@ -115,8 +115,10 @@ export function StoriesRail() {
         {current.isOfficial ? (
           <div dir="rtl" className="flex h-full flex-col items-center justify-center px-7 pt-14 pb-8 text-center text-white">
             <div className="mb-6 rounded-[2rem] bg-white p-3 shadow-xl"><img src="/pwa-192x192.png" alt="نشان صدرا گشت گیتی" className="h-28 w-28 rounded-2xl object-contain" /></div>
-            <div className="text-xs font-bold tracking-wide text-amber-200">همیار رسمی زائرین</div>
+            <div className="rounded-full border border-amber-200/50 bg-amber-300/15 px-4 py-2 text-xs font-black tracking-wide text-amber-100">استوری معرفی رسمی شرکت</div>
+            <div className="mt-4 text-xs font-bold tracking-wide text-amber-200">همیار رسمی زائرین</div>
             <h2 className="mt-2 text-2xl font-black">صدرا گشت گیتی</h2>
+            <p className="mt-2 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-amber-100">این بخش برای آشنایی با شرکت، خدمات سفر و راه‌های تماس با پشتیبانی است.</p>
             <p className="mt-3 text-sm leading-7 text-teal-50">همراه مطمئن شما در سفرهای زیارتی؛ برای سفری آرام‌تر، منظم‌تر و خاطره‌انگیزتر.</p>
             <div className="mt-8 grid w-full gap-3">
               <a href="tel:02174405" className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-black text-teal-900"><Headset className="h-4 w-4" /> پشتیبانی: ۰۲۱-۷۴۴۰۵</a>

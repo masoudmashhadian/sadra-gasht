@@ -81,11 +81,17 @@ export default { async fetch(request, env) {
     if (!STAGE_ID.test(uploadId) || !Number.isInteger(index) || index < 0 || index >= MAX_STORY_IMAGES) return json({ error:'شناسه ارسال یا شماره عکس نامعتبر است.' },400,anonymousCors);
     if (typeof image !== 'string' || !WEBP.test(image) || image.length > MAX_IMAGE_CHARS) return json({ error:'عکس نامعتبر است یا حجم آن بیش از حد مجاز است.' },413,anonymousCors);
     const owner = await anonymousStoryOwner(request);
-    await env.ANNOUNCEMENTS_KV.put(PILGRIM_STAGE_PREFIX + owner + ':' + uploadId + ':' + index, image, { expirationTtl:3600 });
+    try {
+      await env.ANNOUNCEMENTS_KV.put(PILGRIM_STAGE_PREFIX + owner + ':' + uploadId + ':' + index, image, { expirationTtl:3600 });
+    } catch (error) {
+      console.error('pilgrim-story-stage-storage-failed', error);
+      return json({ error:'ذخیره عکس روی سرور انجام نشد؛ چند لحظه بعد دوباره تلاش کنید.', code:'stage_storage_failed' },503,anonymousCors);
+    }
     return json({ ok:true, index },200,anonymousCors);
   }
   if (url.pathname === '/api/pilgrim/stories' && request.method === 'POST') {
     let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400,anonymousCors); }
+    try {
     const owner = await anonymousStoryOwner(request);
     const limitKey = 'anonymous_story_daily:' + owner;
     const used = Number(await env.ANNOUNCEMENTS_KV.get(limitKey) || 0);
@@ -112,6 +118,10 @@ export default { async fetch(request, env) {
     await env.ANNOUNCEMENTS_KV.put(limitKey,String(used+1),{expirationTtl:86400});
     await Promise.all(stagedKeys.map(k=>env.ANNOUNCEMENTS_KV.delete(k).catch(()=>undefined)));
     return json({ok:true,message:'استوری بدون اطلاعات هویتی برای بررسی ادمین ارسال شد.'},201,anonymousCors);
+    } catch (error) {
+      console.error('pilgrim-story-submit-storage-failed', error);
+      return json({ error:'ثبت استوری روی سرور انجام نشد؛ عکس‌ها را دوباره ارسال کنید.', code:'story_storage_failed' },503,anonymousCors);
+    }
   }
   if (url.pathname === '/api/public/slides' && request.method === 'GET') { const slides = await env.ANNOUNCEMENTS_KV.get(SLIDES_KEY, 'json') || []; return json({ slides: Array.isArray(slides) ? slides : [] }); }
   if (url.pathname === '/api/public/announcements' && request.method === 'GET') { const items = await read(env); return json({ announcements: items.filter(x => x.active).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))) }); }
