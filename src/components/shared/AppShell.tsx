@@ -34,6 +34,7 @@ import { getTodayJalali, JALALI_MONTHS, toFaDigits } from '@/src/utils/jalali';
 import { getTimeInTimeZone } from '@/src/utils/prayerTimes';
 import { PWAInstallButton } from './PWAInstallButton';
 import { DomesticFlightSearch } from './DomesticFlightSearch';
+import { StoriesRail } from '@/src/components/pilgrim/StoriesRail';
 
 interface AppShellProps {
   workspace: AppWorkspace;
@@ -187,6 +188,12 @@ export function AppShell({
         </div>
       </header>
 
+      {workspace === 'pilgrim' && pilgrimTab === 'home' && (
+        <div className="no-print w-full max-w-7xl mx-auto px-3 pt-3 sm:px-6 sm:pt-4">
+          <StoriesRail />
+        </div>
+      )}
+
       {/* Main Layout: Desktop RTL Sidebar + Fluid Content */}
       <div className="flex-1 w-full max-w-7xl mx-auto flex">
         {showNav && (
@@ -296,7 +303,7 @@ export function AppShell({
             <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-col gap-2 text-center text-[10px] leading-5 text-slate-400 dark:text-slate-500">
               <span>© کلیه حقوق مادی و معنوی این برنامه متعلق به شرکت صدرا گشت گیتی است. هرگونه کپی‌برداری، بازنشر یا استفاده بدون مجوز ممنوع است.</span>
               <div className="flex items-center justify-center gap-3">
-                <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۲۷</span>
+                <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۲۸</span>
                 <button
                   type="button"
                   onClick={() => onWorkspaceChange('admin')}
