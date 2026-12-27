@@ -17,6 +17,7 @@ import {
   Headset,
   Megaphone,
   ImagePlus,
+  Gift,
   Sun,
   Moon,
   Grid2x2,
@@ -75,6 +76,7 @@ const ADMIN_NAV: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[]
   { id: 'support', label: 'پیام‌ها و پشتیبانی', icon: Headset },
   { id: 'announcements', label: 'اطلاعیه‌ها', icon: Megaphone },
   { id: 'moments', label: 'مدیریت لحظه‌ها', icon: ImagePlus },
+  { id: 'walletGifts', label: 'پاکت‌های هدیه', icon: Gift },
 ];
 
 export function AppShell({
