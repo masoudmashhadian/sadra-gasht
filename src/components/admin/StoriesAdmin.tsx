@@ -6,7 +6,7 @@ const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
 type Story = { id: string; title: string; images?: string[]; image?: string; imageCount?: number; createdAt: string };
 const MAX_IMAGES = 6;
 const MAX_IMAGE_CHARS = 220000;
-const TARGET_IMAGE_CHARS = 230000; // ~170 KB per photo keeps each upload request small enough for weak mobile links
+const TARGET_IMAGE_CHARS = 200000; // ~170 KB per photo keeps each upload request small enough for weak mobile links
 const REQUEST_TIMEOUT_MS = 60000;
 
 async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
