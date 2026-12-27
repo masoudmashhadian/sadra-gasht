@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Headset, MessageCircle } from 'lucide-react';
 import { PilgrimStoryComposer } from './PilgrimStoryComposer';
 
-type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string; isOfficial?: boolean };
+type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string; isOfficial?: boolean; authorType?: 'pilgrim' | 'manager' | 'legacy' };
 type Profile = { id: string; title: string; isOfficial: boolean; items: Story[] };
 const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
 const OFFICIAL_STORY: Story = { id: 'sadra-official-fixed', title: 'معرفی رسمی صدرا گشت', createdAt: 'always', isOfficial: true };
@@ -10,6 +10,18 @@ const storyImages = (story: Story): string[] => Array.isArray(story.images) && s
 
 export function StoriesRail() {
   const [stories, setStories] = useState<Story[]>([]);
+  const [openedOrder, setOpenedOrder] = useState<Story[] | null>(null);
+  const [seenStories, setSeenStories] = useState<Set<string>>(() => {
+    try { return new Set<string>(JSON.parse(localStorage.getItem('sadra-story-seen-v1') || '[]')); } catch { return new Set<string>(); }
+  });
+  const markSeen = (story: Story) => {
+    setSeenStories(previous => {
+      if (previous.has(story.id)) return previous;
+      const next = new Set(previous); next.add(story.id);
+      try { localStorage.setItem('sadra-story-seen-v1', JSON.stringify([...next])); } catch { /* storage may be unavailable */ }
+      return next;
+    });
+  };
   const railRef = useRef<HTMLDivElement>(null);
   const [activeProfile, setActiveProfile] = useState(0);
   const [activeStory, setActiveStory] = useState(0);
@@ -20,11 +32,11 @@ export function StoriesRail() {
     // Keep the permanent company introduction separate from pilgrim-submitted stories.
     // Public stories are only visible here after admin approval by the announcements API.
     const result: Profile[] = [
-      { id: 'sadra-official-profile', title: 'معرفی صدرا', isOfficial: true, items: [OFFICIAL_STORY] },
+      { id: 'sadra-official-profile', title: 'صدرا گشت', isOfficial: true, items: [OFFICIAL_STORY] },
     ];
-    if (stories.length) result.push({ id: 'pilgrim-stories-profile', title: 'استوری زائران', isOfficial: false, items: stories });
+    if (stories.length) result.push({ id: 'pilgrim-stories-profile', title: 'استوری‌ها', isOfficial: false, items: open && openedOrder ? openedOrder : [...stories].sort((a, b) => Number(seenStories.has(a.id)) - Number(seenStories.has(b.id))) });
     return result;
-  }, [stories]);
+  }, [stories, seenStories, open, openedOrder]);
 
   useEffect(() => {
     let live = true;
@@ -36,7 +48,11 @@ export function StoriesRail() {
     return () => { live = false; window.clearInterval(id); };
   }, []);
 
-  const close = () => { setOpen(false); setProgress(0); };
+  const close = () => { setOpen(false); setOpenedOrder(null); setProgress(0); };
+  useEffect(() => {
+    if (!open || !current) return;
+    markSeen(current);
+  }, [open, activeProfile, activeStory, stories]);
   const next = () => {
     const profile = profiles[activeProfile];
     const current = profile?.items[activeStory];
@@ -92,14 +108,14 @@ export function StoriesRail() {
       <div className="relative">
         <button type="button" aria-label="حرکت استوری‌ها به راست" onClick={() => railRef.current?.scrollBy({ left: 220, behavior: 'smooth' })} className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white/95 p-1.5 text-slate-700 shadow-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"><ChevronRight className="h-4 w-4" /></button>
         <div ref={railRef} dir="rtl" className="flex w-full gap-3 overflow-x-auto overscroll-x-contain touch-pan-x snap-x snap-mandatory scroll-smooth px-1 pb-3 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700">
-        {profiles.map((p, i) => <button key={p.id} type="button" onClick={() => { setActiveProfile(i); setActiveStory(0); setPhoto(0); setProgress(0); setOpen(true); }} className="w-[76px] shrink-0 snap-start text-center">
-          <span className={`mx-auto grid h-[68px] w-[68px] place-items-center rounded-full p-[3px] shadow-sm ${p.isOfficial ? 'bg-gradient-to-tr from-amber-300 via-yellow-500 to-amber-700' : 'bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600'}`}>
+        {profiles.map((p, i) => <button key={p.id} type="button" onClick={() => { setOpenedOrder(p.isOfficial ? null : p.items); setActiveProfile(i); setActiveStory(p.isOfficial ? 0 : Math.max(0, p.items.findIndex(item => !seenStories.has(item.id)))); setPhoto(0); setProgress(0); setOpen(true); }} className="w-[76px] shrink-0 snap-start text-center">
+          <span className={`mx-auto grid h-[68px] w-[68px] place-items-center rounded-full p-[3px] shadow-sm ${p.isOfficial ? (seenStories.has(OFFICIAL_STORY.id) ? 'bg-slate-400' : 'bg-gradient-to-tr from-amber-300 via-yellow-500 to-amber-700') : p.items.every(item => seenStories.has(item.id)) ? 'bg-slate-400' : 'bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600'}`}>
             <span className="grid h-full w-full place-items-center overflow-hidden rounded-full bg-white p-[2px] dark:bg-slate-900">
               <img src={p.isOfficial ? '/pwa-192x192.png' : storyImages(p.items[0])[0]} alt="" className="h-full w-full rounded-full object-cover" />
             </span>
           </span>
-          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.isOfficial ? 'معرفی صدرا' : 'استوری زائران'}</span>
-          {p.isOfficial ? <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">معرفی رسمی شرکت</span> : <span className="block text-[9px] font-bold text-rose-700 dark:text-rose-400">منتشرشده با تأیید ادمین</span>}
+          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.isOfficial ? 'صدرا گشت' : 'استوری‌ها'}</span>
+          {p.isOfficial ? <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">معرفی رسمی و خدمات</span> : null}
         </button>)}
         </div>
         <button type="button" aria-label="حرکت استوری‌ها به چپ" onClick={() => railRef.current?.scrollBy({ left: -220, behavior: 'smooth' })} className="absolute left-0 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white/95 p-1.5 text-slate-700 shadow-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"><ChevronLeft className="h-4 w-4" /></button>
@@ -108,7 +124,7 @@ export function StoriesRail() {
     {open && current && (current.isOfficial || currentImages[photo]) && <div role="dialog" aria-modal="true" aria-label="نمایش استوری" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-2">
       <div className={`relative flex h-[min(94dvh,820px)] w-full max-w-md flex-col overflow-hidden rounded-2xl ${current.isOfficial ? 'bg-gradient-to-b from-teal-900 via-teal-800 to-slate-950' : 'bg-slate-950'}`}>
         <div className="absolute left-3 right-3 top-3 z-20 flex gap-1"><span className="h-1 flex-1 overflow-hidden rounded-full bg-white/30"><span className="block h-full bg-white" style={{ width: progress + '%' }} /></span></div>
-        <div className="absolute left-3 right-3 top-7 z-20 flex items-center justify-between text-white"><strong className="text-sm">{current.title}</strong><div className="flex items-center gap-2"><span className="text-[10px]">{current.isOfficial ? 'استوری رسمی' : `${photo + 1} از ${currentImages.length}`}</span><button type="button" onClick={close} aria-label="بستن" className="rounded-full bg-black/50 p-2"><X className="h-5 w-5" /></button></div></div>
+        <div className="absolute left-3 right-3 top-7 z-20 flex items-center justify-between text-white"><strong className="text-sm">{current.title}</strong><div className="flex items-center gap-2">{(current.isOfficial || current.authorType === 'pilgrim' || current.authorType === 'manager') && <span className="rounded-full border border-white/30 bg-white/15 px-2 py-1 text-[10px] font-bold">{current.isOfficial ? 'استوری رسمی صدرا گشت' : current.authorType === 'pilgrim' ? 'ارسال زائر' : 'ارسال مدیر'}</span>}<span className="text-[10px]">{current.isOfficial ? 'معرفی شرکت' : `${photo + 1} از ${currentImages.length}`}</span><button type="button" onClick={close} aria-label="بستن" className="rounded-full bg-black/50 p-2"><X className="h-5 w-5" /></button></div></div>
         {current.isOfficial ? (
           <div dir="rtl" className="flex h-full flex-col items-center justify-center px-7 pt-14 pb-8 text-center text-white">
             <div className="mb-6 rounded-[2rem] bg-white p-3 shadow-xl"><img src="/pwa-192x192.png" alt="نشان صدرا گشت گیتی" className="h-28 w-28 rounded-2xl object-contain" /></div>
@@ -121,7 +137,7 @@ export function StoriesRail() {
               <a href="tel:02174405" className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-black text-teal-900"><Headset className="h-4 w-4" /> پشتیبانی: ۰۲۱-۷۴۴۰۵</a>
               <a href="https://ble.ir/sadra724bot" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-sm font-bold text-white"><MessageCircle className="h-4 w-4" /> ارتباط در پیام‌رسان بله</a>
             </div>
-            <p className="mt-8 text-[10px] text-teal-100/70">این استوری رسمی و ثابت صدرا گشت است.</p>
+            <p className="mt-8 text-[10px] text-teal-100/70">معرفی رسمی صدرا گشت گیتی؛ اطلاعات شرکت، خدمات سفر و راه‌های ارتباطی.</p>
           </div>
         ) : (
           <>
