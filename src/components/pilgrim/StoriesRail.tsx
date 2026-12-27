@@ -21,11 +21,10 @@ export function StoriesRail() {
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const profiles = useMemo<Profile[]>(() => {
-    const officialStories = stories.filter(isSadraOfficialStory);
-    const communityStories = stories.filter(story => !isSadraOfficialStory(story));
+    // All stories published from the Sadra admin panel belong to the single
+    // official Sadra profile, regardless of the custom title chosen by admin.
     return [
-      { id: 'sadra-official-profile', title: 'صدرا گشت', isOfficial: true, items: [OFFICIAL_STORY, ...officialStories] },
-      ...communityStories.map(story => ({ id: story.id, title: story.title, isOfficial: false, items: [story] })),
+      { id: 'sadra-official-profile', title: 'صدرا گشت', isOfficial: true, items: [OFFICIAL_STORY, ...stories] },
     ];
   }, [stories]);
 
