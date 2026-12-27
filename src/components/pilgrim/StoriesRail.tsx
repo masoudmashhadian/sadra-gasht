@@ -1,18 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Headset, MessageCircle } from 'lucide-react';
 
 type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string; isOfficial?: boolean };
+type Profile = { id: string; title: string; isOfficial: boolean; items: Story[] };
 const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
 const OFFICIAL_STORY: Story = { id: 'sadra-official-fixed', title: 'صدرا گشت', createdAt: 'always', isOfficial: true };
 const storyImages = (story: Story): string[] => Array.isArray(story.images) && story.images.length ? story.images : story.image ? [story.image] : [];
+const normalizedTitle = (value: string) => value.normalize('NFKC').replace(/[\u200c\sـ]/g, '').replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').toLowerCase();
+const isSadraOfficialStory = (story: Story) => ['صدراگشت', 'صدراگشتگیتی', 'همیاررسمیزائرین'].includes(normalizedTitle(story.title));
 
 export function StoriesRail() {
   const [stories, setStories] = useState<Story[]>([]);
-  const [active, setActive] = useState(0);
+  const [activeProfile, setActiveProfile] = useState(0);
+  const [activeStory, setActiveStory] = useState(0);
   const [photo, setPhoto] = useState(0);
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState(0);
-  const allStories = [OFFICIAL_STORY, ...stories];
+  const profiles = useMemo<Profile[]>(() => {
+    const officialStories = stories.filter(isSadraOfficialStory);
+    const communityStories = stories.filter(story => !isSadraOfficialStory(story));
+    return [
+      { id: 'sadra-official-profile', title: 'صدرا گشت', isOfficial: true, items: [OFFICIAL_STORY, ...officialStories] },
+      ...communityStories.map(story => ({ id: story.id, title: story.title, isOfficial: false, items: [story] })),
+    ];
+  }, [stories]);
 
   useEffect(() => {
     let live = true;
@@ -26,18 +37,29 @@ export function StoriesRail() {
 
   const close = () => { setOpen(false); setProgress(0); };
   const next = () => {
-    const currentStory = allStories[active];
-    const count = currentStory?.isOfficial ? 1 : currentStory ? storyImages(currentStory).length : 0;
+    const profile = profiles[activeProfile];
+    const current = profile?.items[activeStory];
+    const count = current?.isOfficial ? 1 : current ? storyImages(current).length : 0;
     if (photo < count - 1) { setPhoto(v => v + 1); setProgress(0); }
-    else if (active < allStories.length - 1) { setActive(v => v + 1); setPhoto(0); setProgress(0); }
+    else if (profile && activeStory < profile.items.length - 1) { setActiveStory(v => v + 1); setPhoto(0); setProgress(0); }
+    else if (activeProfile < profiles.length - 1) { setActiveProfile(v => v + 1); setActiveStory(0); setPhoto(0); setProgress(0); }
     else close();
   };
   const previous = () => {
     if (photo > 0) { setPhoto(v => v - 1); setProgress(0); }
-    else if (active > 0) {
-      const prev = active - 1;
-      const previousStory = allStories[prev];
-      setActive(prev);
+    else if (activeStory > 0) {
+      const prev = activeStory - 1;
+      const previousStory = profiles[activeProfile].items[prev];
+      setActiveStory(prev);
+      setPhoto(Math.max(0, (previousStory.isOfficial ? 1 : storyImages(previousStory).length) - 1));
+      setProgress(0);
+    } else if (activeProfile > 0) {
+      const prevProfile = activeProfile - 1;
+      const profile = profiles[prevProfile];
+      const prevStory = profile.items.length - 1;
+      const previousStory = profile.items[prevStory];
+      setActiveProfile(prevProfile);
+      setActiveStory(prevStory);
       setPhoto(Math.max(0, (previousStory.isOfficial ? 1 : storyImages(previousStory).length) - 1));
       setProgress(0);
     } else setProgress(0);
@@ -49,30 +71,31 @@ export function StoriesRail() {
     const progressId = window.setInterval(() => setProgress(Math.min(100, ((Date.now() - started) / 5000) * 100)), 100);
     const advanceId = window.setTimeout(next, 5000);
     return () => { window.clearInterval(progressId); window.clearTimeout(advanceId); };
-  }, [open, active, photo, stories]);
+  }, [open, activeProfile, activeStory, photo, stories]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') previous(); if (e.key === 'ArrowLeft') next(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, active, photo, stories]);
+  }, [open, activeProfile, activeStory, photo, stories]);
 
-  const current = allStories[active];
+  const profile = profiles[activeProfile];
+  const current = profile?.items[activeStory];
   const currentImages = current ? storyImages(current) : [];
 
   return <>
-    <section dir="rtl" className="space-y-2">
+    <section dir="rtl" className="space-y-2 -mt-1">
       <div className="flex items-center justify-between"><h2 className="text-sm font-black text-slate-900 dark:text-white">استوری‌های صدرا گشت</h2><span className="text-[10px] text-slate-500">ویژه زائران</span></div>
       <div className="flex gap-3 overflow-x-auto pb-2">
-        {allStories.map((s, i) => <button key={s.id} type="button" onClick={() => { setActive(i); setPhoto(0); setProgress(0); setOpen(true); }} className="w-[76px] shrink-0 text-center">
-          <span className={`mx-auto grid h-[68px] w-[68px] place-items-center rounded-full p-[3px] shadow-sm ${s.isOfficial ? 'bg-gradient-to-tr from-amber-300 via-yellow-500 to-amber-700' : 'bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600'}`}>
+        {profiles.map((p, i) => <button key={p.id} type="button" onClick={() => { setActiveProfile(i); setActiveStory(0); setPhoto(0); setProgress(0); setOpen(true); }} className="w-[76px] shrink-0 text-center">
+          <span className={`mx-auto grid h-[68px] w-[68px] place-items-center rounded-full p-[3px] shadow-sm ${p.isOfficial ? 'bg-gradient-to-tr from-amber-300 via-yellow-500 to-amber-700' : 'bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600'}`}>
             <span className="grid h-full w-full place-items-center overflow-hidden rounded-full bg-white p-[2px] dark:bg-slate-900">
-              <img src={s.isOfficial ? '/pwa-192x192.png' : storyImages(s)[0]} alt="" className="h-full w-full rounded-full object-cover" />
+              <img src={p.isOfficial ? '/pwa-192x192.png' : storyImages(p.items[0])[0]} alt="" className="h-full w-full rounded-full object-cover" />
             </span>
           </span>
-          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{s.title}</span>
-          {s.isOfficial && <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">رسمی</span>}
+          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.title}</span>
+          {p.isOfficial && <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">رسمی</span>}
         </button>)}
       </div>
     </section>
