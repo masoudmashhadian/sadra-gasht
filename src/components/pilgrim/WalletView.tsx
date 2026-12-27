@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { apiUrl } from '@/src/utils/api';
 import {
   Wallet, Gift, PlusCircle, ArrowDownToLine, History, ShieldCheck,
   CreditCard, Sparkles, CheckCircle2, XCircle, Clock3, Banknote,
@@ -31,6 +32,20 @@ export function WalletView() {
   const [giftOpened, setGiftOpened] = useState(false);
   const [sheba, setSheba] = useState('');
   const [withdrawAmount, setWithdrawAmount] = useState('20000');
+  const [minimumWithdrawal, setMinimumWithdrawal] = useState(20000);
+
+  useEffect(() => {
+    let active = true;
+    fetch(apiUrl('/api/public/wallet/withdrawal-settings'), { cache: 'no-store' })
+      .then(res => res.ok ? res.json() : Promise.reject(new Error('settings unavailable')))
+      .then(data => {
+        if (!active || !Number.isSafeInteger(data?.minimumToman) || data.minimumToman < 20000) return;
+        setMinimumWithdrawal(data.minimumToman);
+        setWithdrawAmount(current => parseToman(current) < data.minimumToman ? String(data.minimumToman) : current);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   const [notice, setNotice] = useState('');
   const [showInfo, setShowInfo] = useState(true);
 
@@ -75,8 +90,8 @@ export function WalletView() {
   const requestDemoWithdrawal = () => {
     const value = parseToman(withdrawAmount);
     const normalizedSheba = sheba.replace(/\s/g, '').toUpperCase();
-    if (!Number.isSafeInteger(value) || value < 20000) {
-      setNotice('حداقل مبلغ برداشت ۲۰٬۰۰۰ تومان است.');
+    if (!Number.isSafeInteger(value) || value < minimumWithdrawal) {
+      setNotice('حداقل مبلغ برداشت ' + money(minimumWithdrawal) + ' تومان است.');
       return;
     }
     if (value > balance) {
@@ -175,7 +190,7 @@ export function WalletView() {
                 <span className="inline-flex rounded-full bg-rose-100 px-2.5 py-1 text-[9px] font-black text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">هدیه ویژه صدرا گشت</span>
                 <h2 className="mt-2 text-base font-black text-slate-900 dark:text-white">یک هدیه ویژه برای شما!</h2>
                 <p className="mt-1 text-xs leading-6 text-slate-600 dark:text-slate-300">این پاکت، هدیه اعتباری شماست؛ ادمین آن را برایتان می‌فرستد و با بازکردنش هدیه به کیف پول اضافه می‌شود.</p>
-                <span className="mt-2 inline-flex items-center gap-1 text-xs font-black text-rose-700 dark:text-rose-300">{giftOpened ? 'هدیه دریافت شد' : 'مشاهده پاکت هدیه'} <Sparkles className="h-3.5 w-3.5" /></span>
+                <span className="mt-2 inline-flex items-center gap-1 text-xs font-black text-rose-700 dark:text-rose-300">{giftOpened ? 'هدیه دریافت شد' : 'مشاهده پاکت هدیه ویژه زائر'} <Sparkles className="h-3.5 w-3.5" /></span>
               </div>
             </div>
           </button>
@@ -194,7 +209,7 @@ export function WalletView() {
         <section className="relative overflow-hidden rounded-[2rem] border border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5 shadow-sm dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-amber-950/20 sm:p-7">
           <div className="absolute -left-12 -top-12 h-40 w-40 rounded-full bg-rose-200/50 blur-3xl dark:bg-rose-500/10" />
           <div className="relative text-center">
-            <span className="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[10px] font-black text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">پاکت هدیه صدرا گشت</span>
+            <span className="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[10px] font-black text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">پاکت هدیه ویژه زائران صدرا گشت</span>
             <h2 className="mt-3 text-xl font-black text-slate-900 dark:text-white">یک هدیه ویژه برای شما!</h2>
             <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-300">با مهر و همراهی صدرا گشت گیتی</p>
             <div className="relative mx-auto mt-7 h-48 w-64 max-w-full">
@@ -255,12 +270,12 @@ export function WalletView() {
       {tab === 'withdraw' && (
         <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-5">
           <div className="flex items-center gap-2"><ArrowDownToLine className="h-5 w-5 text-teal-700" /><h2 className="text-sm font-black">برداشت وجه</h2></div>
-          <div className="mt-4 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-[10px] text-slate-500">موجودی قابل برداشت آزمایشی</p><p className="mt-1 text-xl font-black">{money(balance)} تومان</p><p className="mt-1 text-[10px] text-slate-500">حداقل درخواست: ۲۰٬۰۰۰ تومان</p></div>
+          <div className="mt-4 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800"><p className="text-[10px] text-slate-500">موجودی قابل برداشت آزمایشی</p><p className="mt-1 text-xl font-black">{money(balance)} تومان</p><p className="mt-1 text-[10px] text-slate-500">حداقل درخواست: {money(minimumWithdrawal)} تومان</p></div>
           <label className="mt-4 block text-xs font-bold">مبلغ درخواست (تومان)</label>
           <input inputMode="numeric" value={withdrawAmount} onChange={e => setWithdrawAmount(e.target.value.replace(/[^0-9۰-۹]/g, ''))} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-black dark:border-slate-700 dark:bg-slate-800" />
           <label className="mt-4 block text-xs font-bold">شماره شبا برای آزمایش</label>
           <input dir="ltr" value={sheba} onChange={e => setSheba(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,26))} placeholder="IR000000000000000000000000" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-sm font-bold tracking-wider dark:border-slate-700 dark:bg-slate-800" />
-          <button type="button" disabled={balance < 20000} onClick={requestDemoWithdrawal} className="mt-4 w-full rounded-xl bg-teal-700 px-4 py-3.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700">ثبت درخواست برداشت آزمایشی</button>
+          <button type="button" disabled={balance < minimumWithdrawal} onClick={requestDemoWithdrawal} className="mt-4 w-full rounded-xl bg-teal-700 px-4 py-3.5 text-xs font-black text-white disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700">ثبت درخواست برداشت آزمایشی</button>
           <p className="mt-3 text-[10px] leading-5 text-slate-500">در نسخه واقعی، مالکیت شبا بررسی و درخواست پس از تأیید مدیر یا اتصال سرویس پرداخت انجام می‌شود. این نسخه هیچ وجهی واریز نمی‌کند.</p>
         </section>
       )}
