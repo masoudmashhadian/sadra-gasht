@@ -10,7 +10,7 @@ const storyImages = (story: Story): string[] => Array.isArray(story.images) && s
 
 export function StoriesRail() {
   const [stories, setStories] = useState<Story[]>([]);
-  const [openedOrder, setOpenedOrder] = useState<Story[] | null>(null);
+  const [openedProfiles, setOpenedProfiles] = useState<Profile[] | null>(null);
   const [seenStories, setSeenStories] = useState<Set<string>>(() => {
     try { return new Set<string>(JSON.parse(localStorage.getItem('sadra-story-seen-v1') || '[]')); } catch { return new Set<string>(); }
   });
@@ -34,9 +34,10 @@ export function StoriesRail() {
     const result: Profile[] = [
       { id: 'sadra-official-profile', title: 'صدرا گشت', isOfficial: true, items: [OFFICIAL_STORY] },
     ];
-    if (stories.length) result.push({ id: 'pilgrim-stories-profile', title: 'استوری‌ها', isOfficial: false, items: open && openedOrder ? openedOrder : [...stories].sort((a, b) => Number(seenStories.has(a.id)) - Number(seenStories.has(b.id))) });
-    return result;
-  }, [stories, seenStories, open, openedOrder]);
+    const orderedStories = [...stories].sort((a, b) => Number(seenStories.has(a.id)) - Number(seenStories.has(b.id)));
+    for (const story of orderedStories) result.push({ id: 'story-profile-' + story.id, title: story.authorType === 'manager' ? 'مدیر' : story.authorType === 'pilgrim' ? 'زائر' : 'استوری', isOfficial: false, items: [story] });
+    return open && openedProfiles ? openedProfiles : result;
+  }, [stories, seenStories, open, openedProfiles]);
 
   useEffect(() => {
     let live = true;
@@ -48,7 +49,7 @@ export function StoriesRail() {
     return () => { live = false; window.clearInterval(id); };
   }, []);
 
-  const close = () => { setOpen(false); setOpenedOrder(null); setProgress(0); };
+  const close = () => { setOpen(false); setOpenedProfiles(null); setProgress(0); };
   useEffect(() => {
     if (!open || !current) return;
     markSeen(current);
@@ -108,13 +109,13 @@ export function StoriesRail() {
       <div className="relative">
         <button type="button" aria-label="حرکت استوری‌ها به راست" onClick={() => railRef.current?.scrollBy({ left: 220, behavior: 'smooth' })} className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white/95 p-1.5 text-slate-700 shadow-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"><ChevronRight className="h-4 w-4" /></button>
         <div ref={railRef} dir="rtl" className="flex w-full gap-3 overflow-x-auto overscroll-x-contain touch-pan-x snap-x snap-mandatory scroll-smooth px-1 pb-3 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700">
-        {profiles.map((p, i) => <button key={p.id} type="button" onClick={() => { setOpenedOrder(p.isOfficial ? null : p.items); setActiveProfile(i); setActiveStory(p.isOfficial ? 0 : Math.max(0, p.items.findIndex(item => !seenStories.has(item.id)))); setPhoto(0); setProgress(0); setOpen(true); }} className="w-[76px] shrink-0 snap-start text-center">
+        {profiles.map((p, i) => <button key={p.id} type="button" onClick={() => { setOpenedProfiles(profiles); setActiveProfile(i); setActiveStory(0); setPhoto(0); setProgress(0); setOpen(true); }} className="w-[76px] shrink-0 snap-start text-center">
           <span className={`mx-auto grid h-[68px] w-[68px] place-items-center rounded-full p-[3px] shadow-sm ${p.isOfficial ? (seenStories.has(OFFICIAL_STORY.id) ? 'bg-slate-400' : 'bg-gradient-to-tr from-amber-300 via-yellow-500 to-amber-700') : p.items.every(item => seenStories.has(item.id)) ? 'bg-slate-400' : 'bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600'}`}>
             <span className="grid h-full w-full place-items-center overflow-hidden rounded-full bg-white p-[2px] dark:bg-slate-900">
               <img src={p.isOfficial ? '/pwa-192x192.png' : storyImages(p.items[0])[0]} alt="" className="h-full w-full rounded-full object-cover" />
             </span>
           </span>
-          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.isOfficial ? 'صدرا گشت' : 'استوری‌ها'}</span>
+          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.isOfficial ? 'صدرا گشت' : p.title}</span>
           {p.isOfficial ? <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">معرفی رسمی و خدمات</span> : null}
         </button>)}
         </div>
