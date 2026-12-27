@@ -418,7 +418,7 @@ export default function App() {
         {workspace === 'pilgrim' ? (
           <>
             {pilgrimTab === 'wallet' && <WalletView />}
-            {pilgrimTab === 'registration' && <RegistrationView />
+            {pilgrimTab === 'registration' && <RegistrationView />}
             {pilgrimTab === 'moments' && <MomentsView />}
             {pilgrimTab === 'home' && (
               <HomeDashboard
