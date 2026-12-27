@@ -56,8 +56,9 @@ async function getStories(env) {
 
 const PENDING_STORIES_KEY = 'pending_pilgrim_stories_v1';
 const PILGRIM_STAGE_PREFIX = 'pilgrim_story_stage_v1:';
+const toEnglishDigits = value => String(value ?? '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 async function verifyPilgrim(body, env) {
-  const nationalCode = clean(body?.nationalCode, 10).replace(/\D/g, '');
+  const nationalCode = toEnglishDigits(clean(body?.nationalCode, 20)).replace(/\D/g, '').slice(0,10);
   const groupNumber = clean(body?.groupNumber, 24);
   const departureDate = clean(body?.departureDate, 20);
   if (!/^\d{10}$/.test(nationalCode) || !groupNumber || !departureDate) return { ok:false, status:400, error:'کد ملی، شماره کاروان و تاریخ اعزام را کامل وارد کنید.' };
