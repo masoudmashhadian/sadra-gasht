@@ -33,7 +33,7 @@ export function WalletGiftsAdmin({ token }: { token: string }) {
   }, [token]);
 
   const saveMinimumWithdrawal = async () => {
-    const normalized = minimumInput.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٬,\\s]/g, '');
+    const normalized = minimumInput.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٬,\s]/g, '');
     const value = Number(normalized);
     if (!Number.isSafeInteger(value) || value < 20000 || value > 1000000000) {
       setSettingsNotice('حداقل برداشت باید بین ۲۰٬۰۰۰ تا ۱٬۰۰۰٬۰۰۰٬۰۰۰ تومان باشد.');
