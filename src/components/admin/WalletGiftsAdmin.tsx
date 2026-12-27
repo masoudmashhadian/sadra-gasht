@@ -27,7 +27,7 @@ export function WalletGiftsAdmin() {
 
   return <div dir="rtl" className="space-y-4">
     <section className="rounded-3xl border border-rose-200 bg-gradient-to-l from-rose-50 via-white to-amber-50 p-4 shadow-sm dark:border-rose-900/50 dark:from-rose-950/30 dark:via-slate-900 dark:to-amber-950/20 sm:p-5">
-      <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg"><Gift className="h-6 w-6" /></span><div><h2 className="text-sm font-black">مدیریت پاکت هدیه زائران</h2><p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">ساخت و پیش‌نمایش هدیه برای همه زائران، یک کاروان یا یک زائر</p></div></div>
+      <div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg"><Gift className="h-6 w-6" /></span><div><h2 className="text-sm font-black">مدیریت پاکت هدیه زائران</h2><p className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">ارسال هدیه اعتباری به شکل پاکت قابل بازکردن در کیف پول زائر</p></div></div>
       <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-6 text-amber-900"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /><span>حالت آزمایشی: این بخش فعلاً فقط پیش‌نمایش می‌سازد. ارسال واقعی، افزایش موجودی و ثبت تراکنش تا آماده‌شدن API امن کیف پول غیرفعال است.</span></div>
     </section>
     <div className="grid gap-4 lg:grid-cols-2">
@@ -54,7 +54,7 @@ export function WalletGiftsAdmin() {
         {notice && <p role="status" className="rounded-xl bg-slate-50 p-3 text-[11px] leading-6 text-slate-700 dark:bg-slate-800 dark:text-slate-200">{notice}</p>}
       </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-        <h3 className="text-xs font-black">پیش‌نمایش کارت هدیه زائر</h3>
+        <h3 className="text-xs font-black">پیش‌نمایش پاکت هدیه زائر</h3><p className="mt-1 text-[11px] leading-5 text-slate-500">زائر این پاکت را در کیف پول می‌بیند، باز می‌کند و پیام و مبلغ هدیه را مشاهده می‌کند.</p>
         {draft ? <div className="mt-4 overflow-hidden rounded-[1.7rem] border border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-4 text-center dark:border-rose-900 dark:from-rose-950/30 dark:via-slate-900 dark:to-amber-950/20">
           <span className="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[9px] font-black text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">هدیه ویژه صدرا گشت</span>
           <div className="relative mx-auto mt-5 h-36 w-52">
