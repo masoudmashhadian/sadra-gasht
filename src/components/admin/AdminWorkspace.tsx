@@ -1061,45 +1061,47 @@ function AnnouncementEditor({ onSave }: { onSave: (title: string, message: strin
 }
 
 const MOMENTS_ADMIN_API = 'https://sadra-moments.masoudcloud-ai.workers.dev/api';
-type ModeratedMoment = { id:string; name:string; place:string; text:string; image:string; reports:number; status:'pending'|'approved'|'rejected'; createdAt:string };
+type ModeratedComment={id:string;text:string;status:'pending'|'approved'|'rejected';createdAt:string;authorName?:string};
+type ModeratedMoment={id:string;name:string;place:string;text:string;image:string;reports:number;status:'pending'|'approved'|'rejected';createdAt:string;authorName?:string;comments?:ModeratedComment[]};
 function MomentsModeration({token,onToast}:{token:string;onToast:(msg:string,tone?:'info'|'ok'|'warn')=>void}) {
-  const [items,setItems]=useState<ModeratedMoment[]>([]);
-  const [busy,setBusy]=useState(false);
-  const load=useCallback(async()=>{
-    setBusy(true);
-    try {
-      const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-      const d=await r.json();
-      if(!r.ok) throw new Error(d?.error||'دریافت صف بررسی ناموفق بود.');
-      setItems(Array.isArray(d.posts)?d.posts:[]);
-    } catch(e) { onToast(e instanceof Error?e.message:'خطا در دریافت لحظه‌ها','warn'); }
-    finally { setBusy(false); }
-  },[token,onToast]);
-  useEffect(()=>{void load();},[load]);
-  const review=async(id:string,status:'approved'|'rejected')=>{
-    try {
-      const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments/'+encodeURIComponent(id),{method:'PATCH',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({status})});
-      const d=await r.json(); if(!r.ok) throw new Error(d?.error||'تغییر وضعیت انجام نشد.');
-      setItems(Array.isArray(d.posts)?d.posts:items.map(x=>x.id===id?{...x,status}:x));
-      onToast(status==='approved'?'لحظه تأیید و برای زائران منتشر شد.':'لحظه رد شد.','ok');
-    } catch(e) { onToast(e instanceof Error?e.message:'خطا در بررسی','warn'); }
-  };
-  const remove=async(id:string)=>{
-    if(!window.confirm('این لحظه و عکس آن برای همیشه حذف شود؟')) return;
-    try {
-      const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments/'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+token}});
-      const d=await r.json(); if(!r.ok) throw new Error(d?.error||'حذف انجام نشد.');
-      setItems(v=>v.filter(x=>x.id!==id)); onToast('لحظه و تصویر آن حذف شد.','ok');
-    } catch(e) { onToast(e instanceof Error?e.message:'خطا در حذف','warn'); }
-  };
-  return <section className="space-y-3 rounded-2xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-4">
-    <div className="flex items-center justify-between gap-2"><div><h2 className="font-black text-sm">بررسی و مدیریت لحظه‌ها</h2><p className="mt-1 text-xs text-slate-500">هیچ عکس یا متنی قبل از تأیید شما برای زائران نمایش داده نمی‌شود.</p></div><button type="button" onClick={()=>void load()} disabled={busy} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-50">{busy?'در حال دریافت...':'بروزرسانی صف'}</button></div>
-    {!items.length&&!busy&&<p className="rounded-xl bg-slate-50 dark:bg-slate-800 p-5 text-center text-xs text-slate-500">موردی برای بررسی وجود ندارد.</p>}
-    <div className="space-y-3">{items.map(item=><article key={item.id} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-      {item.image&&<img src={item.image} alt="عکس ارسالی برای بررسی" className="max-h-80 w-full bg-slate-100 object-contain"/>}
-      <div className="space-y-2 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-xs">{item.place} · {new Date(item.createdAt).toLocaleString('fa-IR')}</strong><span className={'text-[11px] font-bold '+(item.status==='approved'?'text-emerald-600':item.status==='rejected'?'text-rose-600':'text-amber-600')}>{item.status==='approved'?'منتشرشده':item.status==='rejected'?'ردشده':'در انتظار بررسی'} · گزارش: {item.reports||0}</span></div>
-      <p className="whitespace-pre-wrap text-sm leading-7">{item.text}</p>
-      <div className="flex flex-wrap gap-2">{item.status!=='approved'&&<button type="button" onClick={()=>void review(item.id,'approved')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">تأیید و انتشار</button>}{item.status==='pending'&&<button type="button" onClick={()=>void review(item.id,'rejected')} className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-bold text-amber-700">رد محتوا</button>}<button type="button" onClick={()=>void remove(item.id)} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-bold text-rose-700">حذف دائمی</button></div></div>
-    </article>)}</div>
-  </section>;
+ const [items,setItems]=useState<ModeratedMoment[]>([]);
+ const [busy,setBusy]=useState(false);
+ const load=useCallback(async()=>{
+  setBusy(true);
+  try{const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments',{headers:{Authorization:'Bearer '+token},cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d?.error||'دریافت صف بررسی ناموفق بود.');setItems(Array.isArray(d.posts)?d.posts:[]);}
+  catch(e){onToast(e instanceof Error?e.message:'خطا در دریافت لحظه‌ها','warn');}
+  finally{setBusy(false);}
+ },[token,onToast]);
+ useEffect(()=>{void load();},[load]);
+ const review=async(id:string,status:'approved'|'rejected')=>{
+  try{const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments/'+encodeURIComponent(id),{method:'PATCH',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({status})});const d=await r.json();if(!r.ok)throw new Error(d?.error||'تغییر وضعیت انجام نشد.');setItems(Array.isArray(d.posts)?d.posts:items.map(x=>x.id===id?{...x,status}:x));onToast(status==='approved'?'لحظه تأیید و برای زائران منتشر شد.':'لحظه رد شد.','ok');}
+  catch(e){onToast(e instanceof Error?e.message:'خطا در بررسی','warn');}
+ };
+ const remove=async(id:string)=>{
+  if(!window.confirm('این لحظه و عکس آن برای همیشه حذف شود؟'))return;
+  try{const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments/'+encodeURIComponent(id),{method:'DELETE',headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d?.error||'حذف انجام نشد.');setItems(v=>v.filter(x=>x.id!==id));onToast('لحظه و تصویر آن حذف شد.','ok');}
+  catch(e){onToast(e instanceof Error?e.message:'خطا در حذف','warn');}
+ };
+ const reviewComment=async(postId:string,commentId:string,status:'approved'|'rejected')=>{
+  try{const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments/'+encodeURIComponent(postId)+'/comments/'+encodeURIComponent(commentId),{method:'PATCH',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({status})});const d=await r.json();if(!r.ok)throw new Error(d?.error||'بررسی دیدگاه انجام نشد.');setItems(Array.isArray(d.posts)?d.posts:items);onToast(status==='approved'?'دیدگاه تأیید شد.':'دیدگاه رد شد.','ok');}
+  catch(e){onToast(e instanceof Error?e.message:'خطا در بررسی دیدگاه','warn');}
+ };
+ const removeComment=async(postId:string,commentId:string)=>{
+  if(!window.confirm('این دیدگاه حذف شود؟'))return;
+  try{const r=await fetch(MOMENTS_ADMIN_API+'/admin/moments/'+encodeURIComponent(postId)+'/comments/'+encodeURIComponent(commentId),{method:'DELETE',headers:{Authorization:'Bearer '+token}});const d=await r.json();if(!r.ok)throw new Error(d?.error||'حذف دیدگاه انجام نشد.');setItems(v=>v.map(p=>p.id===postId?{...p,comments:(p.comments||[]).filter(c=>c.id!==commentId)}:p));onToast('دیدگاه حذف شد.','ok');}
+  catch(e){onToast(e instanceof Error?e.message:'خطا در حذف دیدگاه','warn');}
+ };
+ const pendingComments=items.reduce((n,p)=>n+(p.comments||[]).filter(c=>c.status==='pending').length,0);
+ return <section className="space-y-3 rounded-2xl border border-teal-200 bg-white p-4 dark:border-teal-900 dark:bg-slate-900">
+  <div className="flex items-center justify-between gap-2"><div><h2 className="font-black text-sm">بررسی و مدیریت لحظه‌ها و دیدگاه‌ها</h2><p className="mt-1 text-xs text-slate-500">عکس‌ها، متن‌ها و دیدگاه‌ها تا تأیید مدیر منتشر نمی‌شوند. هویت زائر در این سامانه هنوز احراز نشده و نام واقعی نمایش داده نمی‌شود.</p><p className="mt-1 text-[11px] font-bold text-amber-700">دیدگاه‌های در انتظار بررسی: {pendingComments}</p></div><button type="button" onClick={()=>void load()} disabled={busy} className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-50">{busy?'در حال دریافت...':'بروزرسانی صف'}</button></div>
+  {!items.length&&!busy&&<p className="rounded-xl bg-slate-50 p-5 text-center text-xs text-slate-500 dark:bg-slate-800">موردی برای بررسی وجود ندارد.</p>}
+  <div className="space-y-3">{items.map(item=><article key={item.id} className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+   {item.image&&<img src={item.image} alt="عکس ارسالی برای بررسی" className="max-h-80 w-full bg-slate-100 object-contain"/>}
+   <div className="space-y-2 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-xs">{item.place} · {new Date(item.createdAt).toLocaleString('fa-IR')}</strong><span className={'text-[11px] font-bold '+(item.status==='approved'?'text-emerald-600':item.status==='rejected'?'text-rose-600':'text-amber-600')}>{item.status==='approved'?'منتشرشده':item.status==='rejected'?'ردشده':'در انتظار بررسی'} · گزارش: {item.reports||0}</span></div>
+    <p className="text-[11px] text-slate-500">{item.authorName||'نام زائر احراز نشده است'}</p><p className="whitespace-pre-wrap text-sm leading-7">{item.text}</p>
+    <div className="flex flex-wrap gap-2">{item.status!=='approved'&&<button type="button" onClick={()=>void review(item.id,'approved')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white">تأیید و انتشار</button>}{item.status==='pending'&&<button type="button" onClick={()=>void review(item.id,'rejected')} className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-bold text-amber-700">رد محتوا</button>}<button type="button" onClick={()=>void remove(item.id)} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-bold text-rose-700">حذف دائمی</button></div>
+    {!!item.comments?.length&&<div className="mt-3 space-y-2 border-t pt-3 dark:border-slate-700"><h3 className="text-xs font-black">دیدگاه‌ها ({item.comments.length})</h3>{item.comments.map(c=><div key={c.id} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><div className="mb-1 flex flex-wrap items-center justify-between gap-2"><span className="text-[11px] font-bold">{c.authorName||'زائر بدون احراز هویت'} · {new Date(c.createdAt).toLocaleString('fa-IR')}</span><span className={'text-[10px] font-bold '+(c.status==='approved'?'text-emerald-600':c.status==='rejected'?'text-rose-600':'text-amber-600')}>{c.status==='approved'?'منتشرشده':c.status==='rejected'?'ردشده':'در انتظار'}</span></div><p className="whitespace-pre-wrap text-xs leading-6">{c.text}</p><div className="mt-2 flex flex-wrap gap-2">{c.status!=='approved'&&<button type="button" onClick={()=>void reviewComment(item.id,c.id,'approved')} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white">تأیید دیدگاه</button>}{c.status==='pending'&&<button type="button" onClick={()=>void reviewComment(item.id,c.id,'rejected')} className="rounded-lg border border-amber-300 px-3 py-1.5 text-[11px] font-bold text-amber-700">رد دیدگاه</button>}<button type="button" onClick={()=>void removeComment(item.id,c.id)} className="rounded-lg border border-rose-300 px-3 py-1.5 text-[11px] font-bold text-rose-700">حذف دیدگاه</button></div></div>)}</div>}
+   </div>
+  </article>)}</div>
+ </section>;
 }

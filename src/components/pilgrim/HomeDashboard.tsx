@@ -80,6 +80,19 @@ export function HomeDashboard({
   onToast,
 }: HomeDashboardProps) {
   const [homeLinks, setHomeLinks] = useState<Array<{ title: string; url: string }>>([]);
+  const [voicePlanFilter, setVoicePlanFilter] = useState<{ city: string; dateSuffix?: string } | null>(null);
+  useEffect(() => {
+    const onVoicePlanSearch = (event: Event) => {
+      const detail = (event as CustomEvent<{ city?: string; dateSuffix?: string }>).detail || {};
+      if (typeof detail.city === 'string' && detail.city.trim()) {
+        setVoicePlanFilter({ city: detail.city.trim(), dateSuffix: typeof detail.dateSuffix === 'string' ? detail.dateSuffix : undefined });
+        window.setTimeout(() => document.getElementById('sadra-approved-plans')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 450);
+      }
+    };
+    window.addEventListener('sadra-plan-voice-search', onVoicePlanSearch);
+    return () => window.removeEventListener('sadra-plan-voice-search', onVoicePlanSearch);
+  }, []);
+  const visibleApprovedPlans = voicePlanFilter ? approvedPlans.filter(p => p.city.normalize('NFKC').includes(voicePlanFilter.city) && (!voicePlanFilter.dateSuffix || p.date.replace(/\s/g, '').endsWith(voicePlanFilter.dateSuffix))) : approvedPlans;
   useEffect(() => {
     let active = true;
     fetch('https://sadra-announcements.masoudcloud-ai.workers.dev/api/public/slides', { cache: 'no-store' })
@@ -292,6 +305,8 @@ export function HomeDashboard({
         <PWAInstallButton />
       </div>
 
+      <StoriesRail />
+
       {homeLinks.length > 0 && (
         <section dir="rtl" className="rounded-[1.5rem] border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <h2 className="mb-3 text-sm font-black text-slate-900 dark:text-white">پیوندهای کاربردی</h2>
@@ -332,7 +347,6 @@ export function HomeDashboard({
         </div>
       </section>
 
-      <StoriesRail />
       <NotificationOptIn />
       <section dir="rtl" className="space-y-3">
         <div className="flex items-end justify-between gap-2">
@@ -365,7 +379,7 @@ export function HomeDashboard({
           <section dir="rtl" aria-live="polite" className="order-0 rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5">
             <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
               <Megaphone className="w-4 h-4 shrink-0" />
-              <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
+              <h3 className="text-xs sm:text-sm font-black">{voicePlanFilter ? "برنامه‌های تأییدشده مقصد " + voicePlanFilter.city : "برنامه و اطلاعیه‌های فعال کاروان صدرا"}</h3>
               {hasAnnouncements && <span className="mr-auto text-[10px] font-bold tabular-nums">{toFaDigits(announcementIndex + 1)} / {toFaDigits(announcements.length)}</span>}
             </div>
             {item ? (
@@ -511,14 +525,16 @@ export function HomeDashboard({
       </div>
 
       {/* Approved Caravan Dispatches (Synced directly from Admin Plans Tab) */}
-      {approvedPlans.length > 0 && (
-        <section className="rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 space-y-2.5">
+      {(approvedPlans.length > 0 || voicePlanFilter) && (
+        <section id="sadra-approved-plans" className="rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-white dark:bg-slate-900 p-4 space-y-2.5 shadow-sm">
           <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
             <Megaphone className="w-4 h-4 shrink-0" />
-            <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
+            <h3 className="text-xs sm:text-sm font-black">{voicePlanFilter ? "برنامه‌های تأییدشده مقصد " + voicePlanFilter.city : "برنامه و اطلاعیه‌های فعال کاروان صدرا"}</h3>
           </div>
+          {voicePlanFilter && <button type="button" onClick={() => setVoicePlanFilter(null)} className="rounded-lg border px-2.5 py-1.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">نمایش همه برنامه‌ها</button>}
+          {voicePlanFilter && !visibleApprovedPlans.length && <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500 dark:bg-slate-800">در برنامه‌های تأییدشدهٔ موجود، موردی برای این مقصد و تاریخ پیدا نشد.</p>}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {approvedPlans.slice(0, 4).map((p) => (
+            {visibleApprovedPlans.slice(0, 8).map((p) => (
               <div
                 key={p.id}
                 className="rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-3 space-y-1"
