@@ -209,32 +209,16 @@ export function HomeDashboard({
     }
   }
 
-  const enableAdhan = async () => {
-    if (adhanPrefs.enabled) {
-      const next = { ...adhanPrefs, enabled: false, cityId };
-      setAdhanPrefs(next);
-      safeWriteStorage('sadra_adhan_prefs_v1', next);
-      onToast('یادآور اذان غیرفعال شد.');
-      return;
+  const setPrayerReminder = async (key: 'fajr' | 'dhuhr' | 'maghrib', checked: boolean) => {
+    if (checked && 'Notification' in window && Notification.permission === 'default') {
+      try { await Notification.requestPermission(); } catch { /* in-app reminder remains available */ }
     }
-
-    let granted = false;
-    if ('Notification' in window) {
-      if (Notification.permission === 'granted') granted = true;
-      else if (Notification.permission === 'default') {
-        const res = await Notification.requestPermission();
-        granted = res === 'granted';
-      }
-    }
-    const next = { ...adhanPrefs, enabled: true, cityId };
+    const next = { ...adhanPrefs, [key]: checked, enabled: key === 'fajr'
+      ? checked || adhanPrefs.dhuhr || adhanPrefs.maghrib
+      : key === 'dhuhr' ? adhanPrefs.fajr || checked || adhanPrefs.maghrib
+      : adhanPrefs.fajr || adhanPrefs.dhuhr || checked, cityId };
     setAdhanPrefs(next);
     safeWriteStorage('sadra_adhan_prefs_v1', next);
-    onToast(
-      granted
-        ? `یادآور اذان برای ${activeCity.shortName} فعال شد.`
-        : `یادآور درون‌برنامه‌ای اذان برای ${activeCity.shortName} فعال شد.`,
-      'ok'
-    );
   };
 
   useEffect(() => {
@@ -559,16 +543,9 @@ export function HomeDashboard({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-black">اوقات شرعی امروز ({activeCity.shortName})</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">محاسبه دقیق به افق عراق</p>
             </div>
             <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${adhanPrefs.enabled ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>{adhanPrefs.enabled ? 'یادآور روشن است' : 'یادآور خاموش است'}</span>
           </div>
-          <p className="text-[11px] leading-6 text-slate-600 dark:text-slate-300">برای شنیدن نمونه اذان، «پخش آزمایشی» را بزنید؛ صدا حداکثر ۶۰ ثانیه پخش می‌شود. یادآور زمان اذان مستقل است و با کلید روشن/خاموش می‌شود؛ زمان‌های صبح، ظهر و مغرب را هم می‌توانید جداگانه انتخاب کنید.</p>
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-2.5 dark:border-teal-900 dark:bg-teal-950/30">
-            <div className="min-w-0"><div className="text-xs font-black text-slate-800 dark:text-slate-100">یادآوری خودکار وقت اذان</div><div className="mt-1 text-[10px] leading-5 text-slate-600 dark:text-slate-300">{adhanPrefs.enabled ? 'روشن؛ یادآوری برای اوقات انتخاب‌شده فعال است.' : 'خاموش؛ تا فعال نکنید یادآوری انجام نمی‌شود.'}</div></div>
-            <button type="button" role="switch" aria-checked={adhanPrefs.enabled} onClick={enableAdhan} className={`shrink-0 rounded-xl px-4 py-2.5 text-xs font-black transition ${adhanPrefs.enabled ? 'bg-rose-600 text-white' : 'bg-teal-700 text-white hover:bg-teal-800'}`}>{adhanPrefs.enabled ? 'غیرفعال کردن' : 'فعال کردن'}</button>
-          </div>
-
           <AdhanAudioPlayer
             enabled={adhanPrefs.enabled}
             fajr={adhanPrefs.fajr}
@@ -611,9 +588,7 @@ export function HomeDashboard({
                   type="checkbox"
                   checked={adhanPrefs.fajr}
                   onChange={(e) => {
-                    const n = { ...adhanPrefs, fajr: e.target.checked, cityId };
-                    setAdhanPrefs(n);
-                    safeWriteStorage('sadra_adhan_prefs_v1', n);
+                    void setPrayerReminder('fajr', e.target.checked);
                   }}
                 />
                 صبح
@@ -623,9 +598,7 @@ export function HomeDashboard({
                   type="checkbox"
                   checked={adhanPrefs.dhuhr}
                   onChange={(e) => {
-                    const n = { ...adhanPrefs, dhuhr: e.target.checked, cityId };
-                    setAdhanPrefs(n);
-                    safeWriteStorage('sadra_adhan_prefs_v1', n);
+                    void setPrayerReminder('dhuhr', e.target.checked);
                   }}
                 />
                 ظهر
@@ -635,9 +608,7 @@ export function HomeDashboard({
                   type="checkbox"
                   checked={adhanPrefs.maghrib}
                   onChange={(e) => {
-                    const n = { ...adhanPrefs, maghrib: e.target.checked, cityId };
-                    setAdhanPrefs(n);
-                    safeWriteStorage('sadra_adhan_prefs_v1', n);
+                    void setPrayerReminder('maghrib', e.target.checked);
                   }}
                 />
                 مغرب
