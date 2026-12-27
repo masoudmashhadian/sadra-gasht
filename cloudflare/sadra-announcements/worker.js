@@ -57,10 +57,10 @@ async function getStories(env) {
 const PENDING_STORIES_KEY = 'pending_pilgrim_stories_v1';
 const PILGRIM_STAGE_PREFIX = 'pilgrim_story_stage_v1:';
 async function verifyPilgrim(body, env) {
-  const nationalCode = clean(body?.nationalCode, 10).replace(/\\D/g, '');
+  const nationalCode = clean(body?.nationalCode, 10).replace(/\D/g, '');
   const groupNumber = clean(body?.groupNumber, 24);
   const departureDate = clean(body?.departureDate, 20);
-  if (!/^\\d{10}$/.test(nationalCode) || !groupNumber || !departureDate) return { ok:false, status:400, error:'کد ملی، شماره کاروان و تاریخ اعزام را کامل وارد کنید.' };
+  if (!/^\d{10}$/.test(nationalCode) || !groupNumber || !departureDate) return { ok:false, status:400, error:'کد ملی، شماره کاروان و تاریخ اعزام را کامل وارد کنید.' };
   try {
     if (!env.AUTH_API) return { ok:false, status:503, error:'سرویس احراز پرونده زائر در دسترس نیست.' };
     const response = await env.AUTH_API.fetch(AUTH_BASE + '/api/pilgrim/lookup', {
@@ -116,9 +116,10 @@ export default { async fetch(request, env) {
     }
     const all = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
     const pending = Array.isArray(all) ? all : [];
+    if (pending.length >= 100) return json({ error:'صف بررسی استوری‌ها پر است؛ لطفاً بعداً دوباره تلاش کنید.' },429);
     const story = { id:'pilgrim-story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(body?.title,60) || 'استوری زائر', images, image:images[0], imageCount:images.length, createdAt:new Date().toISOString(), status:'pending', pilgrimName:clean(verified.pilgrim.fullName || verified.pilgrim.name,80) || 'زائر تأییدشده', groupNumber:verified.groupNumber };
     pending.unshift(story);
-    await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,JSON.stringify(pending.slice(0,100)));
+    await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,JSON.stringify(pending));
     await env.ANNOUNCEMENTS_KV.put(limitKey,String(used+1),{expirationTtl:86400});
     await Promise.all(stagedKeys.map(k=>env.ANNOUNCEMENTS_KV.delete(k).catch(()=>undefined)));
     return json({ok:true,message:'استوری برای بررسی سوپرادمین ارسال شد.'},201);
@@ -132,7 +133,7 @@ export default { async fetch(request, env) {
     const pending = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
     return json({ stories:(await getStories(env)).slice(0,MAX_STORIES).map(adminStory), pendingStories:(Array.isArray(pending)?pending:[]).map(adminStory) });
   }
-  const pendingMatch = url.pathname.match(/^\\/api\\/admin\\/stories\\/pending\\/([^/]+)$/);
+  const pendingMatch = url.pathname.match(/^\/api\/admin\/stories\/pending\/([^/]+)$/);
   if (pendingMatch && request.method === 'DELETE') {
     const id = decodeURIComponent(pendingMatch[1]);
     const pending = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
@@ -141,7 +142,7 @@ export default { async fetch(request, env) {
     await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,JSON.stringify(next));
     return json({ok:true,pendingStories:next.map(adminStory)});
   }
-  const approveMatch = url.pathname.match(/^\\/api\\/admin\\/stories\\/pending\\/([^/]+)\\/approve$/);
+  const approveMatch = url.pathname.match(/^\/api\/admin\/stories\/pending\/([^/]+)\/approve$/);
   if (approveMatch && request.method === 'POST') {
     const id = decodeURIComponent(approveMatch[1]);
     const pending = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
