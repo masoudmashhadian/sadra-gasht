@@ -17,6 +17,7 @@ import {
   Headset,
   Megaphone,
   ImagePlus,
+  Camera,
   Gift,
   Sun,
   Moon,
@@ -75,6 +76,7 @@ const ADMIN_NAV: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[]
   { id: 'managers', label: 'رمزها و سطح دسترسی', icon: UserCog },
   { id: 'support', label: 'پیام‌ها و پشتیبانی', icon: Headset },
   { id: 'announcements', label: 'اطلاعیه‌ها', icon: Megaphone },
+  { id: 'stories', label: 'مدیریت استوری‌ها', icon: Camera },
   { id: 'moments', label: 'مدیریت لحظه‌ها', icon: ImagePlus },
   { id: 'walletGifts', label: 'پاکت‌های هدیه', icon: Gift },
 ];
