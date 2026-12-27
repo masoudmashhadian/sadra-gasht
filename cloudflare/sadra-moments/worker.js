@@ -15,9 +15,9 @@ async function writePosts(env,posts){await env.MOMENTS_KV.put(KEY,JSON.stringify
 async function digest(v){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function isSuperAdmin(request,env){
  const auth=request.headers.get("Authorization")||"";
- if(!/^Bearer\s+\S+$/i.test(auth))return false;
+ if(!/^Bearer\s+\S+$/i.test(auth)||!env.AUTH)return false;
  try{
-  const probe=await fetch("https://sadra-gasht-api.masoudcloud-ai.workers.dev/api/admin/session-check",{method:"GET",headers:{Authorization:auth,Accept:"application/json"},cache:"no-store"});
+  const probe=await env.AUTH.fetch(new Request("https://internal/api/admin/session-check",{method:"GET",headers:{Authorization:auth,Accept:"application/json"}}));
   const result=await probe.json().catch(()=>null);
   return probe.status===200&&result?.ok===true&&result?.role==="sadra_admin";
  }catch{return false;}
