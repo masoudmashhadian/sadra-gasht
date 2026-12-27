@@ -11,7 +11,11 @@ const MAX_STORY_IMAGES = 6;
 const MAX_IMAGE_CHARS = 410000;
 const MAX_STORY_CHARS = 2500000;
 const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' };
-const json = (data, status=200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+// Pilgrim story submission is anonymous and uses no cookies or credentials. Allow browser
+// origins for these public upload routes so an installed PWA / alternate app origin cannot
+// fail its JSON preflight. Admin routes retain the canonical-origin CORS policy.
+const anonymousCors = { ...cors, 'Access-Control-Allow-Origin': '*' };
+const json = (data, status=200, headers=cors) => new Response(JSON.stringify(data), { status, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const clean = (v, max) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0,max) : '';
 async function read(env) { try { return await env.ANNOUNCEMENTS_KV.get(KEY, 'json') || []; } catch { return []; } }
 async function write(env, items) { await env.ANNOUNCEMENTS_KV.put(KEY, JSON.stringify(items)); }
@@ -67,47 +71,47 @@ async function anonymousStoryOwner(request) {
 
 export default { async fetch(request, env) {
   const url = new URL(request.url);
-  if (request.method === 'OPTIONS') return new Response(null, { status:204, headers:cors });
+  if (request.method === 'OPTIONS') return new Response(null, { status:204, headers:url.pathname.startsWith('/api/pilgrim/stories') ? anonymousCors : cors });
   if (url.pathname === '/health') return json({ ok:true, service:'sadra-announcements', storage:'cloudflare-kv', auth:'same-admin-api-session', stories:'multi-image' });
   if (url.pathname === '/api/public/stories' && request.method === 'GET') return json({ stories:(await getStories(env)).slice(0,MAX_STORIES) });
   // Anonymous story submissions are queued for admin approval; no national code or pilgrim profile is requested.
   if (url.pathname === '/api/pilgrim/stories/stage' && request.method === 'POST') {
-    let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
+    let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400,anonymousCors); }
     const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '', index = Number(body?.index), image = body?.image;
-    if (!STAGE_ID.test(uploadId) || !Number.isInteger(index) || index < 0 || index >= MAX_STORY_IMAGES) return json({ error:'شناسه ارسال یا شماره عکس نامعتبر است.' },400);
-    if (typeof image !== 'string' || !WEBP.test(image) || image.length > MAX_IMAGE_CHARS) return json({ error:'عکس نامعتبر است یا حجم آن بیش از حد مجاز است.' },413);
+    if (!STAGE_ID.test(uploadId) || !Number.isInteger(index) || index < 0 || index >= MAX_STORY_IMAGES) return json({ error:'شناسه ارسال یا شماره عکس نامعتبر است.' },400,anonymousCors);
+    if (typeof image !== 'string' || !WEBP.test(image) || image.length > MAX_IMAGE_CHARS) return json({ error:'عکس نامعتبر است یا حجم آن بیش از حد مجاز است.' },413,anonymousCors);
     const owner = await anonymousStoryOwner(request);
     await env.ANNOUNCEMENTS_KV.put(PILGRIM_STAGE_PREFIX + owner + ':' + uploadId + ':' + index, image, { expirationTtl:3600 });
-    return json({ ok:true, index });
+    return json({ ok:true, index },200,anonymousCors);
   }
   if (url.pathname === '/api/pilgrim/stories' && request.method === 'POST') {
-    let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
+    let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400,anonymousCors); }
     const owner = await anonymousStoryOwner(request);
     const limitKey = 'anonymous_story_daily:' + owner;
     const used = Number(await env.ANNOUNCEMENTS_KV.get(limitKey) || 0);
-    if (used >= ANONYMOUS_DAILY_LIMIT) return json({ error:'برای جلوگیری از ارسال ناخواسته، از این اینترنت در ۲۴ ساعت حداکثر ۵ استوری می‌توان فرستاد.' },429);
+    if (used >= ANONYMOUS_DAILY_LIMIT) return json({ error:'برای جلوگیری از ارسال ناخواسته، از این اینترنت در ۲۴ ساعت حداکثر ۵ استوری می‌توان فرستاد.' },429,anonymousCors);
     const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '';
     const count = Number(body?.count);
-    if (!STAGE_ID.test(uploadId) || !Number.isInteger(count) || count < 1 || count > MAX_STORY_IMAGES) return json({ error:'اطلاعات ارسال استوری نامعتبر است.' },400);
+    if (!STAGE_ID.test(uploadId) || !Number.isInteger(count) || count < 1 || count > MAX_STORY_IMAGES) return json({ error:'اطلاعات ارسال استوری نامعتبر است.' },400,anonymousCors);
     const images = [];
     const stagedKeys = [];
     for (let i=0;i<count;i++) {
       const key = PILGRIM_STAGE_PREFIX + owner + ':' + uploadId + ':' + i;
       const image = await env.ANNOUNCEMENTS_KV.get(key);
-      if (!image) return json({ error:'بخشی از عکس‌ها به سرور نرسیده است؛ دوباره ارسال کنید.',code:'stage_missing' },409);
+      if (!image) return json({ error:'بخشی از عکس‌ها به سرور نرسیده است؛ دوباره ارسال کنید.',code:'stage_missing' },409,anonymousCors);
       images.push(image); stagedKeys.push(key);
     }
     const all = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
     const pending = Array.isArray(all) ? all : [];
-    if (pending.length >= 12) return json({ error:'صف بررسی استوری‌ها موقتاً پر است؛ لطفاً بعداً دوباره تلاش کنید.' },429);
+    if (pending.length >= 12) return json({ error:'صف بررسی استوری‌ها موقتاً پر است؛ لطفاً بعداً دوباره تلاش کنید.' },429,anonymousCors);
     const story = { id:'anonymous-story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(body?.title,60) || 'استوری زائر', images, image:images[0], imageCount:images.length, createdAt:new Date().toISOString(), status:'pending' };
     pending.unshift(story);
     const encodedPending = JSON.stringify(pending);
-    if (new TextEncoder().encode(encodedPending).length > 23*1024*1024) return json({ error:'فضای صف بررسی کافی نیست؛ لطفاً بعداً دوباره تلاش کنید.' },413);
+    if (new TextEncoder().encode(encodedPending).length > 23*1024*1024) return json({ error:'فضای صف بررسی کافی نیست؛ لطفاً بعداً دوباره تلاش کنید.' },413,anonymousCors);
     await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,encodedPending);
     await env.ANNOUNCEMENTS_KV.put(limitKey,String(used+1),{expirationTtl:86400});
     await Promise.all(stagedKeys.map(k=>env.ANNOUNCEMENTS_KV.delete(k).catch(()=>undefined)));
-    return json({ok:true,message:'استوری بدون اطلاعات هویتی برای بررسی ادمین ارسال شد.'},201);
+    return json({ok:true,message:'استوری بدون اطلاعات هویتی برای بررسی ادمین ارسال شد.'},201,anonymousCors);
   }
   if (url.pathname === '/api/public/slides' && request.method === 'GET') { const slides = await env.ANNOUNCEMENTS_KV.get(SLIDES_KEY, 'json') || []; return json({ slides: Array.isArray(slides) ? slides : [] }); }
   if (url.pathname === '/api/public/announcements' && request.method === 'GET') { const items = await read(env); return json({ announcements: items.filter(x => x.active).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))) }); }
