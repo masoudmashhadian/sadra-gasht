@@ -84,7 +84,7 @@ export function PilgrimStoryComposer() {
         {images.length > 0 && <div className="grid grid-cols-3 gap-2">{images.map((src,i) => <div key={i} className="relative overflow-hidden rounded-lg"><img src={src} alt={'عکس '+(i+1)} className="aspect-[3/4] w-full object-cover" /><button type="button" onClick={() => setImages(v => v.filter((_,n) => n !== i))} aria-label="حذف عکس" className="absolute left-1 top-1 rounded-full bg-rose-600 p-1 text-white"><X className="h-3 w-3" /></button></div>)}</div>}
         
         {message && <p role="status" className="rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-700">{message}</p>}
-        <button type="button" disabled={busy || !images.length} onClick={() => void submit()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 py-3 text-sm font-black text-white disabled:opacity-50">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> در حال ارسال...</> : <><Send className="h-4 w-4" /> ارسال برای ادمین</>}</button>
+        <button type="button" disabled={busy || !images.length} onClick={() => void submit()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 py-3 text-sm font-black text-white disabled:opacity-50">{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> در حال ارسال...</> : <><Send className="h-4 w-4" /> ارسال</>}</button>
       </div>
     </div>}
   </div>;
