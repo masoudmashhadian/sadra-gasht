@@ -46,7 +46,7 @@ function normalizeStory(story) {
 // (or the just-uploaded story twice) in an admin API response.
 function adminStory(story) {
   const images = Array.isArray(story.images) ? story.images : typeof story.image === 'string' ? [story.image] : [];
-  return { id:story.id, title:clean(story.title,60) || 'استوری صدرا گشت', image:images[0] || '', imageCount:images.length, createdAt:story.createdAt };
+  return { id:story.id, title:clean(story.title,60) || 'استوری زائر', image:images[0] || '', imageCount:images.length, createdAt:story.createdAt, ...(story.status === 'pending' ? { pilgrimName:clean(story.pilgrimName,80), groupNumber:clean(story.groupNumber,24) } : {}) };
 }
 async function getStories(env) {
   const raw = await env.ANNOUNCEMENTS_KV.get(STORIES_KEY, 'json') || [];
