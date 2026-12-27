@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Play, Volume2 } from 'lucide-react';
+import { Play, Square, Volume2 } from 'lucide-react';
 
 const ADHAN_AUDIO_URL = 'https://ashora.ir/download/azan/Qalvash.mp3';
-const ADHAN_SOURCE_PAGE = 'https://shiamedia.com/play-nmy5f';
+const MAX_PLAY_SECONDS = 60;
 
 type Props = {
   enabled: boolean;
@@ -36,9 +36,21 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
-  const [lastStatus, setLastStatus] = useState('برای پخش خودکار، ابتدا یک‌بار پخش آزمایشی را لمس کنید.');
+  const [lastStatus, setLastStatus] = useState('برای پخش آزمایشی، دکمه پخش را لمس کنید.');
 
-  const playFullAdhan = async () => {
+  const stopAdhan = (automatic = false) => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    setPlaying(false);
+    setLastStatus(automatic
+      ? 'پخش اذان پس از ۶۰ ثانیه به‌طور خودکار متوقف شد.'
+      : 'پخش اذان متوقف شد.');
+  };
+
+  const playShortAdhan = async () => {
     const audio = audioRef.current;
     if (!audio) return;
     try {
@@ -46,10 +58,10 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
       audio.currentTime = 0;
       await audio.play();
       setPlaying(true);
-      setLastStatus('پخش اذان راغب مصطفی غلوش آغاز شد.');
+      setLastStatus('پخش کوتاه اذان آغاز شد؛ حداکثر زمان پخش ۶۰ ثانیه است.');
     } catch {
       setAudioError(true);
-      setLastStatus('پخش مستقیم در این مرورگر ممکن نشد؛ پیوند منبع جایگزین را باز کنید.');
+      setLastStatus('پخش آنلاین اذان در این لحظه ممکن نشد؛ اتصال اینترنت را بررسی کنید.');
     }
   };
 
@@ -58,17 +70,30 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
     if (!audio) return;
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
-    const onEnded = () => { setPlaying(false); setLastStatus('پخش اذان به پایان رسید.'); };
-    const onError = () => { setAudioError(true); setLastStatus('منبع صوتی پاسخ نداد؛ از پیوند جایگزین استفاده کنید.'); };
+    const onEnded = () => {
+      setPlaying(false);
+      setLastStatus('پخش اذان به پایان رسید.');
+    };
+    const onTimeUpdate = () => {
+      if (audio.currentTime >= MAX_PLAY_SECONDS) stopAdhan(true);
+    };
+    const onError = () => {
+      setAudioError(true);
+      setPlaying(false);
+      setLastStatus('منبع پخش آنلاین اذان پاسخ نداد؛ کمی بعد دوباره تلاش کنید.');
+    };
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('ended', onEnded);
+    audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('error', onError);
     return () => {
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('timeupdate', onTimeUpdate);
       audio.removeEventListener('error', onError);
+      audio.pause();
     };
   }, []);
 
@@ -85,7 +110,7 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
       const playedKey = `sadra_adhan_played_${now.date}_${scheduled.key}_${now.time}`;
       if (localStorage.getItem('sadra_adhan_last_played') === playedKey) return;
       localStorage.setItem('sadra_adhan_last_played', playedKey);
-      setLastStatus(`${scheduled.label} در ${cityName}: تلاش برای پخش اذان کامل.`);
+      setLastStatus(`${scheduled.label} در ${cityName}: پخش کوتاه اذان.`);
       const audio = audioRef.current;
       if (audio) {
         try {
@@ -115,16 +140,34 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800 dark:text-slate-100">
           <Volume2 className="h-4 w-4 text-teal-700 dark:text-teal-300" />
-          اذان کامل استاد راغب مصطفی غلوش
+          پخش آنلاین اذان استاد راغب مصطفی غلوش
         </div>
-        <button type="button" onClick={() => void playFullAdhan()} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800">
-          <Play className="h-3.5 w-3.5" />
-          {playing ? 'پخش دوباره اذان' : 'پخش آزمایشی اذان'}
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => void playShortAdhan()} disabled={playing} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">
+            <Play className="h-3.5 w-3.5" />
+            پخش آزمایشی
+          </button>
+          {playing && (
+            <button type="button" onClick={() => stopAdhan(false)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-300">
+              <Square className="h-3.5 w-3.5" />
+              قطع اذان
+            </button>
+          )}
+        </div>
       </div>
-      <audio ref={audioRef} src={ADHAN_AUDIO_URL} preload="none" controls playsInline className="w-full" />
+      <audio
+        ref={audioRef}
+        src={ADHAN_AUDIO_URL}
+        preload="none"
+        playsInline
+        controls={false}
+        controlsList="nodownload noplaybackrate"
+        disablePictureInPicture
+        onContextMenu={event => event.preventDefault()}
+      />
       <p className="text-[11px] leading-5 text-slate-600 dark:text-slate-300">{lastStatus}</p>
-      {audioError && <a className="text-xs font-bold text-teal-800 underline dark:text-teal-300" href={ADHAN_SOURCE_PAGE} target="_blank" rel="noopener noreferrer">باز کردن پخش اذان در منبع جایگزین</a>}
+      <p className="text-[10px] leading-5 text-slate-500 dark:text-slate-400">پخش به‌صورت آنلاین و بدون دکمه دانلود است و پس از حداکثر یک دقیقه خودکار قطع می‌شود؛ در هر لحظه هم می‌توانید آن را متوقف کنید.</p>
+      {audioError && <p className="text-xs font-bold text-rose-700 dark:text-rose-300">پخش‌کننده به فایل صوتی دسترسی پیدا نکرد.</p>}
       {enabled && <p className="text-[10px] leading-5 text-amber-800 dark:text-amber-300">یادآور فعال است؛ پخش زمان‌بندی‌شده فقط تا وقتی مرورگر اجازه اجرای صفحه را بدهد قابل اتکاست. برای بیدارباش هنگام بسته‌بودن کامل برنامه، نسخه بومی اندروید لازم است.</p>}
     </div>
   );
