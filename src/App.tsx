@@ -100,7 +100,7 @@ export default function App() {
     const travelCity = travelCities.find(city => spokenAscii.includes(city));
     if (travelCity && (spokenAscii.includes('تور') || spokenAscii.includes('سفر') || spokenAscii.includes('برم') || spokenAscii.includes('برو'))) {
       const months = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
-      const dateMatch = spokenAscii.match(/(\\d{1,2})\\s*(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)/);
+      const dateMatch = spokenAscii.match(/(\d{1,2})\s*(فروردین|اردیبهشت|خرداد|تیر|مرداد|شهریور|مهر|آبان|آذر|دی|بهمن|اسفند)/);
       const dateSuffix = dateMatch ? '/' + String(months.indexOf(dateMatch[2]) + 1).padStart(2, '0') + '/' + String(Number(dateMatch[1])).padStart(2, '0') : undefined;
       setPilgrimTab('home');
       window.setTimeout(() => window.dispatchEvent(new CustomEvent('sadra-plan-voice-search', { detail: { city: travelCity, dateSuffix } })), 350);
