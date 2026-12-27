@@ -92,7 +92,7 @@ export function HomeDashboard({
     window.addEventListener('sadra-plan-voice-search', onVoicePlanSearch);
     return () => window.removeEventListener('sadra-plan-voice-search', onVoicePlanSearch);
   }, []);
-  const visibleApprovedPlans = voicePlanFilter ? approvedPlans.filter(p => p.city.normalize('NFKC').includes(voicePlanFilter.city) && (!voicePlanFilter.dateSuffix || p.date.replace(/\\s/g, '').endsWith(voicePlanFilter.dateSuffix))) : approvedPlans;
+  const visibleApprovedPlans = voicePlanFilter ? approvedPlans.filter(p => p.city.normalize('NFKC').includes(voicePlanFilter.city) && (!voicePlanFilter.dateSuffix || p.date.replace(/\s/g, '').endsWith(voicePlanFilter.dateSuffix))) : approvedPlans;
   useEffect(() => {
     let active = true;
     fetch('https://sadra-announcements.masoudcloud-ai.workers.dev/api/public/slides', { cache: 'no-store' })
@@ -529,7 +529,7 @@ export function HomeDashboard({
         <section id="sadra-approved-plans" className="rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-white dark:bg-slate-900 p-4 space-y-2.5 shadow-sm">
           <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-200">
             <Megaphone className="w-4 h-4 shrink-0" />
-            <h3 className="text-xs sm:text-sm font-black">برنامه و اطلاعیه‌های فعال کاروان صدرا</h3>
+            <h3 className="text-xs sm:text-sm font-black">{voicePlanFilter ? "برنامه‌های تأییدشده مقصد " + voicePlanFilter.city : "برنامه و اطلاعیه‌های فعال کاروان صدرا"}</h3>
           </div>
           {voicePlanFilter && <button type="button" onClick={() => setVoicePlanFilter(null)} className="rounded-lg border px-2.5 py-1.5 text-[10px] font-bold text-slate-600 dark:text-slate-300">نمایش همه برنامه‌ها</button>}
           {voicePlanFilter && !visibleApprovedPlans.length && <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500 dark:bg-slate-800">در برنامه‌های تأییدشدهٔ موجود، موردی برای این مقصد و تاریخ پیدا نشد.</p>}
