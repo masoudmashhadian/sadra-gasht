@@ -103,6 +103,8 @@ export function StoriesRail() {
           <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.title}</span>
           {p.isOfficial && <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">رسمی</span>}
         </button>)}
+        </div>
+        <button type="button" aria-label="حرکت استوری‌ها به چپ" onClick={() => railRef.current?.scrollBy({ left: -220, behavior: 'smooth' })} className="absolute left-0 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white/95 p-1.5 text-slate-700 shadow-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"><ChevronLeft className="h-4 w-4" /></button>
       </div>
     </section>
     {open && current && (current.isOfficial || currentImages[photo]) && <div role="dialog" aria-modal="true" aria-label="نمایش استوری" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-2">
