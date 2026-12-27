@@ -77,6 +77,7 @@ function storyImages(story: Story): string[] {
 
 export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg: string, tone?: 'info' | 'ok' | 'warn') => void }) {
   const [items, setItems] = useState<Story[]>([]);
+  const [pendingItems, setPendingItems] = useState<Story[]>([]);
   const [title, setTitle] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -98,6 +99,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(requestError(r.status, d.error || 'دریافت استوری‌ها ناموفق بود.'));
       setItems(Array.isArray(d.stories) ? d.stories : []);
+      setPendingItems(Array.isArray(d.pendingStories) ? d.pendingStories : []);
     } catch (e) {
       onToast(errorMessage(e, 'خطا در دریافت استوری‌ها'), 'warn');
     } finally { setLoading(false); }
@@ -166,6 +168,23 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     } finally { setBusy(false); setBusyLabel(''); }
   };
 
+  const moderatePending = async (id: string, approve: boolean) => {
+    if (busy) return;
+    setBusy(true);
+    setBusyLabel(approve ? 'در حال تأیید و انتشار...' : 'در حال رد و حذف...');
+    try {
+      const url = API + '/admin/stories/pending/' + encodeURIComponent(id) + (approve ? '/approve' : '');
+      const r = await fetchWithTimeout(url, { method: approve ? 'POST' : 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(requestError(r.status, d.error || 'مدیریت استوری ناموفق بود.'));
+      setPendingItems(Array.isArray(d.pendingStories) ? d.pendingStories : pendingItems.filter(x => x.id !== id));
+      if (approve && d.story) setItems(current => [d.story, ...current].slice(0, 8));
+      onToast(approve ? 'استوری پس از تأیید منتشر شد.' : 'استوری رد و حذف شد.', 'ok');
+    } catch (e) {
+      onToast(errorMessage(e, 'خطا در بررسی استوری'), 'warn');
+    } finally { setBusy(false); setBusyLabel(''); }
+  };
+
   const remove = async (id: string) => {
     if (!window.confirm('این استوری و تمام عکس‌های داخل آن برای همیشه حذف شود؟')) return;
     setBusy(true);
@@ -198,6 +217,13 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     </div>)}</div>}
     <p className="text-[10px] text-slate-500">عکس‌ها به ترتیب انتخاب نمایش داده می‌شوند؛ می‌توانید قبل از انتشار هر عکس را جداگانه حذف کنید. حداکثر ۶ عکس.</p>
     <button type="button" disabled={!images.length || busy} onClick={() => void publish()} className="w-full rounded-xl bg-fuchsia-700 py-3 text-sm font-black text-white disabled:opacity-40">{busy ? (busyLabel || 'در حال انجام عملیات...') : 'انتشار استوری'}</button>
+    <div className="flex items-center justify-between pt-3"><h3 className="text-xs font-black">صف بررسی استوری زائران</h3><span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800">{pendingItems.length} در انتظار</span></div>
+    {pendingItems.map(s => <article key={s.id} className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/50 p-2 dark:border-amber-900 dark:bg-slate-800">
+      <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">{s.image ? <img src={s.image} alt={s.title} className="h-full w-full object-cover" /> : null}</div>
+      <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{s.title || 'استوری زائر'}</p><p className="mt-1 text-[10px] text-slate-600 dark:text-slate-300">{(s as any).pilgrimName || 'زائر تأییدشده'} · کاروان {(s as any).groupNumber || '—'}</p><p className="text-[10px] text-slate-500">{s.createdAt ? new Date(s.createdAt).toLocaleString('fa-IR') : ''} · {(s.imageCount || 1).toLocaleString('fa-IR')} عکس</p></div>
+      <div className="flex shrink-0 flex-col gap-1"><button type="button" disabled={busy} onClick={() => void moderatePending(s.id, true)} className="rounded-lg bg-emerald-600 px-2 py-2 text-[10px] font-bold text-white disabled:opacity-40">تأیید و انتشار</button><button type="button" disabled={busy} onClick={() => void moderatePending(s.id, false)} className="rounded-lg border border-rose-300 px-2 py-2 text-[10px] font-bold text-rose-700 disabled:opacity-40">رد و حذف</button></div>
+    </article>)}
+    {!pendingItems.length && <p className="text-center text-xs text-slate-500">استوری در انتظار بررسی وجود ندارد.</p>}
     <div className="flex items-center justify-between pt-2"><h3 className="text-xs font-black">استوری‌های منتشرشده</h3><span className="text-[10px] text-slate-500">{items.length} استوری</span></div>
     {items.map(s => { const pics = storyImages(s); return <article key={s.id} className="flex items-center gap-3 rounded-xl border p-2 dark:border-slate-700">
       <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg"><img src={pics[0]} alt={s.title} className="h-full w-full object-cover" />{(s.imageCount || pics.length) > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-black/75 px-1.5 py-0.5 text-[10px] text-white">{s.imageCount || pics.length} عکس</span>}</div>

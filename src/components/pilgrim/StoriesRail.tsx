@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Headset, MessageCircle } from 'lucide-react';
+import { PilgrimStoryComposer } from './PilgrimStoryComposer';
 
 type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string; isOfficial?: boolean };
 type Profile = { id: string; title: string; isOfficial: boolean; items: Story[] };
@@ -90,6 +91,7 @@ export function StoriesRail() {
   return <>
     <section dir="rtl" className="space-y-2 -mt-1">
       <div className="flex items-center justify-between"><h2 className="text-sm font-black text-slate-900 dark:text-white">استوری‌های صدرا گشت</h2><span className="text-[10px] text-slate-500">ویژه زائران</span></div>
+      <PilgrimStoryComposer />
       <div className="relative">
         <button type="button" aria-label="حرکت استوری‌ها به راست" onClick={() => railRef.current?.scrollBy({ left: 220, behavior: 'smooth' })} className="absolute right-0 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white/95 p-1.5 text-slate-700 shadow-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"><ChevronRight className="h-4 w-4" /></button>
         <div ref={railRef} dir="rtl" className="flex w-full gap-3 overflow-x-auto overscroll-x-contain touch-pan-x snap-x snap-mandatory scroll-smooth px-1 pb-3 [scrollbar-width:thin] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700">
