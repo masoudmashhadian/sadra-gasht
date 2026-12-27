@@ -165,7 +165,6 @@ export function AppShell({
         ) : null}
 
         <div className="flex items-center gap-1.5 shrink-0">
-          {workspace === 'pilgrim' && <PWAInstallButton variant="compact" />}
           {workspace === 'pilgrim' && (
             <button
               type="button"
@@ -548,6 +547,12 @@ export function AppShell({
                 <X className="w-4 h-4" />
               </button>
             </div>
+            {workspace === 'pilgrim' && (
+              <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-3 dark:border-teal-900 dark:bg-teal-950/30">
+                <div className="mb-2 text-xs font-bold text-teal-900 dark:text-teal-100">نصب همیار سفر روی گوشی</div>
+                <PWAInstallButton variant="banner" />
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               {workspace === 'pilgrim' ? (
                 <>
