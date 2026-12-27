@@ -24,7 +24,8 @@ export type AdminTab =
   | 'managers'
   | 'support'
   | 'announcements'
-  | 'moments';
+  | 'moments'
+  | 'walletGifts';
 
 export interface PrayerTimes {
   imsak: string;

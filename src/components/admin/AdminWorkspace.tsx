@@ -32,6 +32,7 @@ import { SupportDeskTab } from './SupportDeskTab';
 import { toEnDigits, toFaDigits } from '@/src/utils/jalali';
 import { HomepageSlidesAdmin } from './HomepageSlidesAdmin';
 import { StoriesAdmin } from './StoriesAdmin';
+import { WalletGiftsAdmin } from './WalletGiftsAdmin';
 
 export interface AdminSessionInfo {
   role: 'sadra_admin' | 'caravan_manager';
@@ -90,6 +91,7 @@ function tabPermRequired(tab: AdminTab): AdminPermission | 'super_only' {
     case 'managers':
     case 'announcements':
     case 'moments':
+    case 'walletGifts':
       return 'super_only';
   }
 }
@@ -733,6 +735,7 @@ export function AdminWorkspace({
           {activeTab === 'moments' && isSuperAdmin && (
             <MomentsModeration token={token} onToast={onToast} />
           )}
+          {activeTab === 'walletGifts' && isSuperAdmin && <WalletGiftsAdmin />}
           {activeTab === 'overview' && (
             <PlansAdminTab
               plans={dashboard.plans}

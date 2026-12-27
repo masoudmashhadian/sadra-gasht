@@ -5,7 +5,7 @@ import {
   ArrowDownLeft, ArrowUpLeft, LockKeyhole, Info,
 } from 'lucide-react';
 
-type WalletTab = 'home' | 'charge' | 'withdraw' | 'transactions';
+type WalletTab = 'home' | 'gifts' | 'charge' | 'withdraw' | 'transactions';
 type DemoTransaction = {
   id: string;
   title: string;
@@ -49,7 +49,7 @@ export function WalletView() {
   };
 
   const startPayment = () => {
-    const value = Number(amount.replace(/[٬,٬]/g, ''));
+    const value = parseToman(amount);
     if (!Number.isSafeInteger(value) || value < 5000 || value > 10000000) {
       setNotice('مبلغ شارژ باید بین ۵ هزار تا ۱۰ میلیون تومان باشد.');
       return;
@@ -73,7 +73,7 @@ export function WalletView() {
   };
 
   const requestDemoWithdrawal = () => {
-    const value = Number(withdrawAmount.replace(/[٬,٬]/g, ''));
+    const value = parseToman(withdrawAmount);
     const normalizedSheba = sheba.replace(/\s/g, '').toUpperCase();
     if (!Number.isSafeInteger(value) || value < 20000) {
       setNotice('حداقل مبلغ برداشت ۲۰٬۰۰۰ تومان است.');
@@ -95,6 +95,7 @@ export function WalletView() {
 
   const tabs: { id: WalletTab; label: string; icon: typeof Wallet }[] = [
     { id: 'home', label: 'کیف پول', icon: Wallet },
+    { id: 'gifts', label: 'پاکت هدیه', icon: Gift },
     { id: 'charge', label: 'شارژ کیف پول', icon: PlusCircle },
     { id: 'withdraw', label: 'برداشت وجه', icon: ArrowDownToLine },
     { id: 'transactions', label: 'تراکنش‌ها', icon: History },
@@ -157,19 +158,27 @@ export function WalletView() {
 
       {tab === 'home' && (
         <div className="space-y-3">
-          <section className="overflow-hidden rounded-3xl border border-rose-200 bg-gradient-to-l from-rose-50 via-white to-amber-50 p-4 shadow-sm dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-amber-950/20 sm:p-5">
-            <div className="flex items-start gap-3">
-              <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-lg shadow-rose-500/20"><Gift className="h-7 w-7" /></div>
+          <button type="button" onClick={() => setTab('gifts')} className="group relative block w-full overflow-hidden rounded-[1.8rem] border border-rose-200 bg-gradient-to-l from-rose-50 via-white to-amber-50 p-4 text-right shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-amber-950/20 sm:p-5">
+            <div className="absolute -left-8 -top-8 h-28 w-28 rounded-full bg-rose-200/50 blur-2xl dark:bg-rose-500/10" />
+            <div className="relative flex items-center gap-4">
+              <div className="relative grid h-24 w-28 shrink-0 place-items-center">
+                <div className="absolute bottom-2 h-14 w-24 rounded-xl border border-rose-300 bg-gradient-to-br from-rose-500 via-rose-600 to-orange-500 shadow-lg shadow-rose-500/25" />
+                <div className="absolute bottom-2 h-14 w-24 overflow-hidden rounded-xl">
+                  <div className="absolute inset-x-0 top-0 h-8 origin-top bg-gradient-to-br from-orange-300 to-rose-400 [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+                  <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-rose-800/25 to-transparent" />
+                </div>
+                <div className="absolute bottom-7 z-10 grid h-9 w-9 place-items-center rounded-full border-2 border-amber-100 bg-gradient-to-br from-amber-300 to-yellow-500 text-rose-800 shadow-md"><Gift className="h-5 w-5" /></div>
+                <Sparkles className="absolute right-0 top-1 h-5 w-5 text-amber-500" />
+                <Sparkles className="absolute left-1 top-4 h-4 w-4 text-rose-400" />
+              </div>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2"><h2 className="text-sm font-black text-slate-900 dark:text-white">پاکت هدیه صدرا گشت</h2><span className="rounded-full bg-rose-100 px-2 py-0.5 text-[9px] font-black text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">نمونه تست</span></div>
-                <p className="mt-1 text-xs leading-6 text-slate-600 dark:text-slate-300">یک هدیه خوش‌آمدگویی برای تجربه بازکردن پاکت هدیه در کیف پول.</p>
-                <button type="button" disabled={giftOpened} onClick={openGift} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-rose-600 to-orange-500 px-4 py-2.5 text-xs font-black text-white shadow-md disabled:cursor-not-allowed disabled:opacity-50">
-                  <Sparkles className="h-4 w-4" /> {giftOpened ? 'پاکت باز شده' : 'باز کردن پاکت هدیه'}
-                </button>
+                <span className="inline-flex rounded-full bg-rose-100 px-2.5 py-1 text-[9px] font-black text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">هدیه ویژه صدرا گشت</span>
+                <h2 className="mt-2 text-base font-black text-slate-900 dark:text-white">یک هدیه ویژه برای شما!</h2>
+                <p className="mt-1 text-xs leading-6 text-slate-600 dark:text-slate-300">پاکت را باز کنید و هدیهٔ خوش‌آمدگویی آزمایشی خود را ببینید.</p>
+                <span className="mt-2 inline-flex items-center gap-1 text-xs font-black text-rose-700 dark:text-rose-300">{giftOpened ? 'هدیه دریافت شد' : 'مشاهده پاکت هدیه'} <Sparkles className="h-3.5 w-3.5" /></span>
               </div>
             </div>
-            {giftOpened && <p className="mt-3 rounded-xl bg-white/80 p-2 text-center text-xs font-black text-rose-700 dark:bg-slate-800 dark:text-rose-200">🎉 تبریک! ۱۵٬۰۰۰ تومان هدیه آزمایشی دریافت کردید.</p>}
-          </section>
+          </button>
           <section className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
             <h2 className="text-sm font-black">دسترسی سریع</h2>
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -179,6 +188,37 @@ export function WalletView() {
             <p className="mt-3 text-[10px] leading-5 text-slate-500">حداقل برداشت در نسخه نهایی: ۲۰٬۰۰۰ تومان. ثبت درخواست این نسخه فقط نمایشی است.</p>
           </section>
         </div>
+      )}
+
+      {tab === 'gifts' && (
+        <section className="relative overflow-hidden rounded-[2rem] border border-rose-200 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5 shadow-sm dark:border-rose-900/60 dark:from-rose-950/30 dark:via-slate-900 dark:to-amber-950/20 sm:p-7">
+          <div className="absolute -left-12 -top-12 h-40 w-40 rounded-full bg-rose-200/50 blur-3xl dark:bg-rose-500/10" />
+          <div className="relative text-center">
+            <span className="inline-flex rounded-full bg-rose-100 px-3 py-1 text-[10px] font-black text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">پاکت هدیه صدرا گشت</span>
+            <h2 className="mt-3 text-xl font-black text-slate-900 dark:text-white">یک هدیه ویژه برای شما!</h2>
+            <p className="mt-2 text-xs leading-6 text-slate-600 dark:text-slate-300">با مهر و همراهی صدرا گشت گیتی</p>
+            <div className="relative mx-auto mt-7 h-48 w-64 max-w-full">
+              <div className="absolute inset-x-3 bottom-2 h-32 rounded-2xl border border-rose-300 bg-gradient-to-br from-rose-500 via-rose-600 to-orange-500 shadow-2xl shadow-rose-600/25" />
+              <div className="absolute inset-x-3 bottom-2 h-32 overflow-hidden rounded-2xl">
+                <div className="absolute inset-x-0 top-0 h-24 origin-top bg-gradient-to-br from-orange-300 via-rose-300 to-rose-400 [clip-path:polygon(0_0,100%_0,50%_100%)]" />
+                <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-rose-950/20 to-transparent" />
+              </div>
+              <div className="absolute bottom-14 left-1/2 z-10 grid h-16 w-16 -translate-x-1/2 place-items-center rounded-full border-[5px] border-amber-100 bg-gradient-to-br from-amber-300 to-yellow-500 text-rose-800 shadow-xl"><Gift className="h-8 w-8" /></div>
+              <Sparkles className="absolute right-0 top-2 h-7 w-7 text-amber-500" />
+              <Sparkles className="absolute left-0 top-9 h-5 w-5 text-rose-400" />
+              <Sparkles className="absolute bottom-0 right-5 h-4 w-4 text-orange-400" />
+            </div>
+            <div className="relative mx-auto mt-4 max-w-sm rounded-2xl border border-rose-100 bg-white/90 p-4 shadow-sm dark:border-rose-900 dark:bg-slate-800/90">
+              <p className="text-xs font-bold text-slate-600 dark:text-slate-300">هدیه خوش‌آمدگویی آزمایشی</p>
+              <p className="mt-1 text-3xl font-black text-rose-700 dark:text-rose-300">۱۵٬۰۰۰ <span className="text-sm">تومان</span></p>
+              <button type="button" disabled={giftOpened} onClick={openGift} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-rose-600 to-orange-500 px-4 py-3.5 text-sm font-black text-white shadow-lg shadow-rose-600/20 disabled:opacity-50">
+                <Sparkles className="h-4 w-4" /> {giftOpened ? 'این پاکت قبلاً باز شده' : 'باز کردن پاکت هدیه'}
+              </button>
+              {giftOpened && <p className="mt-3 text-xs font-black text-emerald-700 dark:text-emerald-300">🎉 تبریک! اعتبار آزمایشی به موجودی نمایشی اضافه شد.</p>}
+            </div>
+            <p className="mt-4 text-[10px] leading-5 text-slate-500">این پاکت فقط نمونهٔ نمایشی است؛ هدیهٔ واقعی باید از پنل ادمین و کیف پول امن سرور ارسال شود.</p>
+          </div>
+        </section>
       )}
 
       {tab === 'charge' && (
