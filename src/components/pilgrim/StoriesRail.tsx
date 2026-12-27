@@ -7,11 +7,6 @@ type Profile = { id: string; title: string; isOfficial: boolean; items: Story[] 
 const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
 const OFFICIAL_STORY: Story = { id: 'sadra-official-fixed', title: 'معرفی رسمی صدرا گشت', createdAt: 'always', isOfficial: true };
 const storyImages = (story: Story): string[] => Array.isArray(story.images) && story.images.length ? story.images : story.image ? [story.image] : [];
-const normalizedTitle = (value: string) => value.normalize('NFKC').replace(/[\u200c\sـ]/g, '').replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').toLowerCase();
-const isSadraOfficialStory = (story: Story) => {
-  const title = normalizedTitle(story.title || '');
-  return story.isOfficial === true || title.includes('صدرا') || title.includes('همیاررسمیزائرین');
-};
 
 export function StoriesRail() {
   const [stories, setStories] = useState<Story[]>([]);
@@ -22,11 +17,13 @@ export function StoriesRail() {
   const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState(0);
   const profiles = useMemo<Profile[]>(() => {
-    // All stories published from the Sadra admin panel belong to the single
-    // official Sadra profile, regardless of the custom title chosen by admin.
-    return [
-      { id: 'sadra-official-profile', title: 'صدرا گشت', isOfficial: true, items: [OFFICIAL_STORY, ...stories] },
+    // Keep the permanent company introduction separate from pilgrim-submitted stories.
+    // Public stories are only visible here after admin approval by the announcements API.
+    const result: Profile[] = [
+      { id: 'sadra-official-profile', title: 'معرفی صدرا', isOfficial: true, items: [OFFICIAL_STORY] },
     ];
+    if (stories.length) result.push({ id: 'pilgrim-stories-profile', title: 'استوری زائران', isOfficial: false, items: stories });
+    return result;
   }, [stories]);
 
   useEffect(() => {
@@ -101,8 +98,8 @@ export function StoriesRail() {
               <img src={p.isOfficial ? '/pwa-192x192.png' : storyImages(p.items[0])[0]} alt="" className="h-full w-full rounded-full object-cover" />
             </span>
           </span>
-          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.isOfficial ? 'معرفی صدرا' : p.title}</span>
-          {p.isOfficial && <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">معرفی شرکت و راه‌های ارتباطی</span>}
+          <span className="mt-1 block truncate text-[10px] font-bold text-slate-700 dark:text-slate-200">{p.isOfficial ? 'معرفی صدرا' : 'استوری زائران'}</span>
+          {p.isOfficial ? <span className="block text-[9px] font-bold text-amber-700 dark:text-amber-400">معرفی رسمی شرکت</span> : <span className="block text-[9px] font-bold text-rose-700 dark:text-rose-400">منتشرشده با تأیید ادمین</span>}
         </button>)}
         </div>
         <button type="button" aria-label="حرکت استوری‌ها به چپ" onClick={() => railRef.current?.scrollBy({ left: -220, behavior: 'smooth' })} className="absolute left-0 top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white/95 p-1.5 text-slate-700 shadow-md dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200"><ChevronLeft className="h-4 w-4" /></button>
