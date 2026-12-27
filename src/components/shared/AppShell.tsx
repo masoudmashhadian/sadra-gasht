@@ -60,6 +60,7 @@ const PILGRIM_NAV: { id: PilgrimTab; label: string; icon: typeof Home; group: 'p
   { id: 'flights', label: 'پرواز من', icon: Plane, group: 'tools' },
   { id: 'translate', label: 'مترجم عراقی', icon: Languages, group: 'tools' },
   { id: 'fx', label: 'ارز و مخارج', icon: Wallet, group: 'tools' },
+  { id: 'wallet', label: 'کیف پول صدرا', icon: Wallet, group: 'tools' },
   { id: 'guides', label: 'راهنمای سفر', icon: Compass, group: 'tools' },
   { id: 'sos', label: 'پشتیبانی و اضطراری', icon: ShieldAlert, group: 'tools' },
 ];
@@ -295,7 +296,7 @@ export function AppShell({
             <div className="no-print mt-10 pt-4 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-col gap-2 text-center text-[10px] leading-5 text-slate-400 dark:text-slate-500">
               <span>© کلیه حقوق مادی و معنوی این برنامه متعلق به شرکت صدرا گشت گیتی است. هرگونه کپی‌برداری، بازنشر یا استفاده بدون مجوز ممنوع است.</span>
               <div className="flex items-center justify-center gap-3">
-                <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۲۶</span>
+                <span>همیار سفر صدرا گشت گیتی · نسخه ۱.۰.۲۷</span>
                 <button
                   type="button"
                   onClick={() => onWorkspaceChange('admin')}
@@ -374,7 +375,7 @@ export function AppShell({
               onClick={() => setMoreOpen((v) => !v)}
               style={{ order: 5 }}
               className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${
-                moreOpen || ['pilgrim', 'iraq', 'maps', 'flights', 'translate', 'fx', 'guides', 'sos'].includes(pilgrimTab)
+                moreOpen || ['pilgrim', 'iraq', 'maps', 'flights', 'translate', 'fx', 'wallet', 'guides', 'sos'].includes(pilgrimTab)
                   ? 'text-teal-700 dark:text-teal-300'
                   : 'text-slate-500 dark:text-slate-400'
               }`}

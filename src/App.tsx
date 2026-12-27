@@ -37,6 +37,7 @@ import { MafatihReaderModal } from '@/src/components/shared/MafatihReaderModal';
 import { LostAndCompassModal } from '@/src/components/shared/LostAndCompassModal';
 import { TravelKitModal } from '@/src/components/shared/TravelKitModal';
 import { HomeDashboard } from '@/src/components/pilgrim/HomeDashboard';
+import { WalletView } from '@/src/components/pilgrim/WalletView';
 import { RegistrationView } from '@/src/components/pilgrim/RegistrationView';
 import { MomentsView } from '@/src/components/pilgrim/MomentsView';
 import { PilgrimDossierView } from '@/src/components/pilgrim/PilgrimDossierView';
@@ -416,6 +417,7 @@ export default function App() {
       >
         {workspace === 'pilgrim' ? (
           <>
+            {pilgrimTab === 'wallet' && <WalletView />}
             {pilgrimTab === 'registration' && <RegistrationView />}
             {pilgrimTab === 'moments' && <MomentsView />}
             {pilgrimTab === 'home' && (
