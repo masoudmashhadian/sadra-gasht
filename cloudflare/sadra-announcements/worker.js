@@ -116,10 +116,12 @@ export default { async fetch(request, env) {
     }
     const all = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
     const pending = Array.isArray(all) ? all : [];
-    if (pending.length >= 100) return json({ error:'صف بررسی استوری‌ها پر است؛ لطفاً بعداً دوباره تلاش کنید.' },429);
+    if (pending.length >= 12) return json({ error:'صف بررسی استوری‌ها موقتاً پر است؛ لطفاً بعداً دوباره تلاش کنید.' },429);
     const story = { id:'pilgrim-story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(body?.title,60) || 'استوری زائر', images, image:images[0], imageCount:images.length, createdAt:new Date().toISOString(), status:'pending', pilgrimName:clean(verified.pilgrim.fullName || verified.pilgrim.name,80) || 'زائر تأییدشده', groupNumber:verified.groupNumber };
     pending.unshift(story);
-    await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,JSON.stringify(pending));
+    const encodedPending = JSON.stringify(pending);
+    if (new TextEncoder().encode(encodedPending).length > 23*1024*1024) return json({ error:'فضای صف بررسی کافی نیست؛ لطفاً بعداً دوباره تلاش کنید.' },413);
+    await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,encodedPending);
     await env.ANNOUNCEMENTS_KV.put(limitKey,String(used+1),{expirationTtl:86400});
     await Promise.all(stagedKeys.map(k=>env.ANNOUNCEMENTS_KV.delete(k).catch(()=>undefined)));
     return json({ok:true,message:'استوری برای بررسی سوپرادمین ارسال شد.'},201);
