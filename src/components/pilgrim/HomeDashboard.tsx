@@ -36,7 +36,6 @@ import {
 } from '@/src/utils/prayerTimes';
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
-import { StoriesRail } from '@/src/components/pilgrim/StoriesRail';
 import { NotificationOptIn } from '@/src/components/shared/NotificationOptIn';
 import { AdhanAudioPlayer } from '@/src/components/pilgrim/AdhanAudioPlayer';
 
@@ -300,7 +299,6 @@ export function HomeDashboard({
 
   return (
     <div className="flex flex-col gap-4">
-      <StoriesRail />
 
       {homeLinks.length > 0 && (
         <section dir="rtl" className="rounded-[1.5rem] border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
