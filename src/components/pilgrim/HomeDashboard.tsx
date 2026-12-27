@@ -168,7 +168,7 @@ export function HomeDashboard({
     maghrib: boolean;
     cityId?: 'najaf' | 'karbala' | 'kazemain' | 'samarra';
   }>(() => {
-    const saved = safeReadStorage('sadra_adhan_prefs_v1', {
+    const saved = safeReadStorage<{ enabled: boolean; fajr: boolean; dhuhr: boolean; maghrib: boolean; cityId?: 'najaf' | 'karbala' | 'kazemain' | 'samarra' }>('sadra_adhan_prefs_v1', {
       enabled: false,
       fajr: false,
       dhuhr: false,
