@@ -735,7 +735,7 @@ export function AdminWorkspace({
           {activeTab === 'moments' && isSuperAdmin && (
             <MomentsModeration token={token} onToast={onToast} />
           )}
-          {activeTab === 'walletGifts' && isSuperAdmin && <WalletGiftsAdmin />}
+          {activeTab === 'walletGifts' && isSuperAdmin && <WalletGiftsAdmin token={token} />}
           {activeTab === 'overview' && (
             <PlansAdminTab
               plans={dashboard.plans}
