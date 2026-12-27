@@ -4,6 +4,7 @@ import { Camera, X, Send, Loader2 } from 'lucide-react';
 const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
 const MAX_IMAGES = 6;
 const MAX_IMAGE_CHARS = 220000;
+const toEnglishDigits = (value: string) => value.replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 
 async function toWebp(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('فقط فایل تصویری انتخاب کنید.');
@@ -51,7 +52,7 @@ export function PilgrimStoryComposer() {
 
   const submit = async () => {
     if (busy) return;
-    if (!/^\d{10}$/.test(nationalCode.replace(/\D/g, '')) || !groupNumber.trim() || !departureDate.trim() || !images.length) {
+    if (!/^\d{10}$/.test(toEnglishDigits(nationalCode).replace(/\D/g, '')) || !groupNumber.trim() || !departureDate.trim() || !images.length) {
       setMessage('کد ملی ۱۰ رقمی، شماره کاروان، تاریخ اعزام و حداقل یک عکس را وارد کنید.'); return;
     }
     setBusy(true); setMessage('در حال بررسی پرونده و ارسال عکس‌ها...');
@@ -86,7 +87,7 @@ export function PilgrimStoryComposer() {
       <div className="max-h-[92dvh] w-full max-w-md space-y-3 overflow-y-auto rounded-2xl bg-white p-4 text-slate-900 shadow-2xl">
         <div className="flex items-center justify-between"><h3 className="text-base font-black">افزودن استوری زائر</h3><button type="button" onClick={() => setOpen(false)} aria-label="بستن" className="rounded-full bg-slate-100 p-2"><X className="h-4 w-4" /></button></div>
         <p className="text-xs leading-6 text-slate-600">ارسال فقط برای زائرانی فعال می‌شود که پرونده‌شان با اطلاعات واردشده در سامانه تطبیق داشته باشد. استوری پس از تأیید ادمین نمایش داده می‌شود.</p>
-        <input inputMode="numeric" maxLength={10} value={nationalCode} onChange={e => setNationalCode(e.target.value.replace(/\D/g, '').slice(0,10))} placeholder="کد ملی ۱۰ رقمی" className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm" />
+        <input inputMode="numeric" maxLength={10} value={nationalCode} onChange={e => setNationalCode(toEnglishDigits(e.target.value).replace(/\D/g, '').slice(0,10))} placeholder="کد ملی ۱۰ رقمی" className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm" />
         <input value={groupNumber} onChange={e => setGroupNumber(e.target.value)} placeholder="شماره کاروان" className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm" />
         <input value={departureDate} onChange={e => setDepartureDate(e.target.value)} placeholder="تاریخ اعزام (مانند ۱۴۰۵/۱۰/۰۵)" className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm" />
         <input value={title} onChange={e => setTitle(e.target.value.slice(0,60))} placeholder="عنوان استوری (اختیاری)" className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm" />
