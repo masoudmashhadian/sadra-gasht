@@ -75,7 +75,12 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
       setLastStatus('پخش اذان به پایان رسید.');
     };
     const onTimeUpdate = () => {
-      if (audio.currentTime >= MAX_PLAY_SECONDS) stopAdhan(true);
+      if (audio.currentTime >= MAX_PLAY_SECONDS) {
+        audio.pause();
+        audio.currentTime = 0;
+        setPlaying(false);
+        setLastStatus('پخش اذان پس از ۶۰ ثانیه به‌طور خودکار متوقف شد.');
+      }
     };
     const onError = () => {
       setAudioError(true);
