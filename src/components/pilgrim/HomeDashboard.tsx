@@ -10,7 +10,6 @@ import {
   Compass,
   ShieldAlert,
   Bell,
-  Volume2,
   Briefcase,
   RotateCcw,
   Plus,
@@ -34,7 +33,6 @@ import {
   calcShiaPrayerTimes,
   getNextPrayerCountdown,
   getTimeInTimeZone,
-  playSoftAdhanChime,
 } from '@/src/utils/prayerTimes';
 import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage';
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
