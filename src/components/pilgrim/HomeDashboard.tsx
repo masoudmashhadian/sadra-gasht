@@ -41,6 +41,7 @@ import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
 import { StoriesRail } from '@/src/components/pilgrim/StoriesRail';
 import { NotificationOptIn } from '@/src/components/shared/NotificationOptIn';
 import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
+import { AdhanAudioPlayer } from '@/src/components/pilgrim/AdhanAudioPlayer';
 
 interface HomeDashboardProps {
   hotelInfo: HotelCardInfo;
@@ -553,18 +554,17 @@ export function HomeDashboard({
               <h3 className="text-sm font-black">اوقات شرعی امروز ({activeCity.shortName})</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">محاسبه دقیق به افق عراق</p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                playSoftAdhanChime();
-                onToast('پخش آزمایشی نوای یادآور اذان انجام شد.', 'info');
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800"
-            >
-              <Volume2 className="w-3.5 h-3.5 text-teal-600" />
-              تست صدا
-            </button>
+            <span className="text-[11px] font-bold text-teal-700 dark:text-teal-300">پخش اذان کامل</span>
           </div>
+
+          <AdhanAudioPlayer
+            enabled={adhanPrefs.enabled}
+            fajr={adhanPrefs.fajr}
+            dhuhr={adhanPrefs.dhuhr}
+            maghrib={adhanPrefs.maghrib}
+            cityName={activeCity.shortName}
+            times={{ fajr: pt.fajr, dhuhr: pt.dhuhr, maghrib: pt.maghrib }}
+          />
 
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
             {[
