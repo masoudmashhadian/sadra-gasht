@@ -17,23 +17,17 @@ async function read(env) { try { return await env.ANNOUNCEMENTS_KV.get(KEY, 'jso
 async function write(env, items) { await env.ANNOUNCEMENTS_KV.put(KEY, JSON.stringify(items)); }
 async function authorize(request, env) {
   const auth = request.headers.get('Authorization') || '';
-  if (!/^Bearer\s+\S+/i.test(auth)) return { ok:false, status:401, error:'نشست مدیریت ارسال نشده است. دوباره وارد پنل شوید.' };
+  if (!/^Bearer\\s+\\S+$/i.test(auth)) return { ok:false, status:401, error:'نشست مدیریت معتبر نیست.' };
   try {
-    // Validate the exact live admin session through a dedicated read-only API route.
-    // Workers on the same account cannot fetch each other over workers.dev (error 1042); use the service binding.
-    const probe = await (env.AUTH_API ? env.AUTH_API.fetch.bind(env.AUTH_API) : fetch)(AUTH_BASE + '/api/admin/session-check', {
-      method:'GET',
-      headers:{ Authorization:auth, 'Accept':'application/json' },
-      redirect:'manual',
-      signal: AbortSignal.timeout(8000)
+    const probe = await fetch('https://sadra-gasht-api.masoudcloud-ai.workers.dev/api/admin/session-check', {
+      method:'GET', headers:{ Authorization:auth, Accept:'application/json' }, cache:'no-store'
     });
-    const responseText = await probe.text();
-    let result = null; try { result = JSON.parse(responseText); } catch {}
+    const result = await probe.json().catch(() => null);
     if (probe.status === 200 && result?.ok === true && result?.role === 'sadra_admin') return { ok:true };
-    if (probe.status === 401) return { ok:false, status:401, error:'نشست پنل معتبر نیست یا منقضی شده است. دوباره وارد شوید.' };
-    if (probe.status === 403) return { ok:false, status:403, error:'فقط سوپر ادمین مجاز به مدیریت استوری‌ها و اطلاعیه‌هاست.' };
-    return { ok:false, status:503, error:'پاسخ اعتبارسنجی نشست نامعتبر بود (HTTP '+probe.status+'). پاسخ: '+responseText.slice(0,180) };
-  } catch { return { ok:false, status:503, error:'ارتباط با سرور احراز هویت پنل برقرار نشد.' }; }
+    return { ok:false, status:probe.status === 401 ? 401 : 403, error:result?.error || 'فقط سوپر ادمین مجاز است.' };
+  } catch {
+    return { ok:false, status:503, error:'سرور احراز هویت در دسترس نیست؛ دوباره تلاش کنید.' };
+  }
 }
 function normalizeStory(story) {
   if (!story || typeof story.id !== 'string') return null;
