@@ -305,6 +305,8 @@ export function HomeDashboard({
         <PWAInstallButton />
       </div>
 
+      <StoriesRail />
+
       {homeLinks.length > 0 && (
         <section dir="rtl" className="rounded-[1.5rem] border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <h2 className="mb-3 text-sm font-black text-slate-900 dark:text-white">پیوندهای کاربردی</h2>
@@ -345,7 +347,6 @@ export function HomeDashboard({
         </div>
       </section>
 
-      <StoriesRail />
       <NotificationOptIn />
       <section dir="rtl" className="space-y-3">
         <div className="flex items-end justify-between gap-2">
