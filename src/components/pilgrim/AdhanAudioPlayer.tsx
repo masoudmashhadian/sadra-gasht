@@ -170,9 +170,7 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
         onContextMenu={event => event.preventDefault()}
       />
       <p className="text-[11px] leading-5 text-slate-600 dark:text-slate-300">{lastStatus}</p>
-      <p className="text-[10px] leading-5 text-slate-500 dark:text-slate-400">این فقط پیش‌شنوای آنلاین اذان است، نه پخش کامل. برای شنیدن نمونه، دکمه بالا را بزنید؛ صدا حداکثر پس از ۶۰ ثانیه خودکار قطع می‌شود و با «قطع اذان» هم می‌توانید زودتر متوقفش کنید. برای یادآوری زمان اذان، کلید جداگانه «فعال کردن / غیرفعال کردن» را در همین بخش تنظیم کنید.</p>
       {audioError && <p className="text-xs font-bold text-rose-700 dark:text-rose-300">پخش‌کننده به فایل صوتی دسترسی پیدا نکرد.</p>}
-      {enabled && <p className="text-[10px] leading-5 text-amber-800 dark:text-amber-300">یادآور فعال است؛ پخش زمان‌بندی‌شده فقط تا وقتی مرورگر اجازه اجرای صفحه را بدهد قابل اتکاست. برای بیدارباش هنگام بسته‌بودن کامل برنامه، نسخه بومی اندروید لازم است.</p>}
     </div>
   );
 }
