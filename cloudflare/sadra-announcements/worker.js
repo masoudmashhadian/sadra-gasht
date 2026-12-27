@@ -44,7 +44,8 @@ function normalizeStory(story) {
   const images = Array.isArray(story.images) ? story.images : typeof story.image === 'string' ? [story.image] : [];
   const valid = images.filter(x => typeof x === 'string' && x.startsWith('data:image/webp;base64,'));
   if (!valid.length) return null;
-  return { id:story.id, title:clean(story.title,60) || 'استوری صدرا گشت', image:valid[0], images:valid.slice(0,MAX_STORY_IMAGES), createdAt:story.createdAt };
+  const authorType = ['pilgrim','manager'].includes(story.authorType) ? story.authorType : 'legacy';
+  return { id:story.id, title:clean(story.title,60) || 'استوری', image:valid[0], images:valid.slice(0,MAX_STORY_IMAGES), createdAt:story.createdAt, authorType };
 }
 // Admin screens only need a thumbnail and count. Never echo every full-size image
 // (or the just-uploaded story twice) in an admin API response.
@@ -163,7 +164,7 @@ export default { async fetch(request, env) {
     const item = (Array.isArray(pending)?pending:[]).find(x=>x && x.id===id);
     if (!item) return json({error:'استوری در انتظار بررسی یافت نشد.'},404);
     const active = await getStories(env);
-    const published = { id:'story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(item.title,60) || 'استوری زائر', image:item.images[0], images:item.images, createdAt:new Date().toISOString() };
+    const published = { id:'story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(item.title,60) || 'استوری زائر', image:item.images[0], images:item.images, createdAt:new Date().toISOString(), authorType:'pilgrim' };
     await env.ANNOUNCEMENTS_KV.put(STORIES_KEY,JSON.stringify([published,...active].slice(0,MAX_STORIES)));
     await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,JSON.stringify(pending.filter(x=>x.id!==id)));
     return json({ok:true,story:adminStory(published),pendingStories:pending.filter(x=>x.id!==id).map(adminStory)},201);
@@ -197,7 +198,7 @@ export default { async fetch(request, env) {
     if (!title) return json({ error:'عنوان استوری الزامی است.' },400);
     if (!images.length || images.length > MAX_STORY_IMAGES || images.some(x => typeof x !== 'string' || !/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(x) || x.length > MAX_IMAGE_CHARS) || images.reduce((n,x)=>n+x.length,0) > MAX_STORY_CHARS) return json({ error:'عکس‌ها نامعتبرند یا حجم مجموع آن‌ها بیش از حد مجاز است. حداکثر ۶ عکس انتخاب کنید.' },413);
     const active = await getStories(env);
-    const story = { id:'story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title, image:images[0], images, createdAt:new Date().toISOString() };
+    const story = { id:'story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title, image:images[0], images, createdAt:new Date().toISOString(), authorType:'manager' };
     const stories = [story,...active].slice(0,MAX_STORIES);
     const encoded = JSON.stringify(stories);
     if (new TextEncoder().encode(encoded).length > 23*1024*1024) return json({ error:'فضای ذخیره‌سازی استوری‌ها کافی نیست؛ تعداد یا حجم عکس‌ها را کاهش دهید.' },413);
