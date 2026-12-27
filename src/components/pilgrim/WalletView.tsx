@@ -174,7 +174,7 @@ export function WalletView() {
               <div className="min-w-0 flex-1">
                 <span className="inline-flex rounded-full bg-rose-100 px-2.5 py-1 text-[9px] font-black text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">هدیه ویژه صدرا گشت</span>
                 <h2 className="mt-2 text-base font-black text-slate-900 dark:text-white">یک هدیه ویژه برای شما!</h2>
-                <p className="mt-1 text-xs leading-6 text-slate-600 dark:text-slate-300">پاکت را باز کنید و هدیهٔ خوش‌آمدگویی آزمایشی خود را ببینید.</p>
+                <p className="mt-1 text-xs leading-6 text-slate-600 dark:text-slate-300">این پاکت، هدیه اعتباری شماست؛ ادمین آن را برایتان می‌فرستد و با بازکردنش هدیه به کیف پول اضافه می‌شود.</p>
                 <span className="mt-2 inline-flex items-center gap-1 text-xs font-black text-rose-700 dark:text-rose-300">{giftOpened ? 'هدیه دریافت شد' : 'مشاهده پاکت هدیه'} <Sparkles className="h-3.5 w-3.5" /></span>
               </div>
             </div>
@@ -209,14 +209,14 @@ export function WalletView() {
               <Sparkles className="absolute bottom-0 right-5 h-4 w-4 text-orange-400" />
             </div>
             <div className="relative mx-auto mt-4 max-w-sm rounded-2xl border border-rose-100 bg-white/90 p-4 shadow-sm dark:border-rose-900 dark:bg-slate-800/90">
-              <p className="text-xs font-bold text-slate-600 dark:text-slate-300">هدیه خوش‌آمدگویی آزمایشی</p>
+              <p className="text-xs font-bold text-slate-600 dark:text-slate-300">نمونه پاکت هدیه اعتباری (آزمایشی)</p>
               <p className="mt-1 text-3xl font-black text-rose-700 dark:text-rose-300">۱۵٬۰۰۰ <span className="text-sm">تومان</span></p>
               <button type="button" disabled={giftOpened} onClick={openGift} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-rose-600 to-orange-500 px-4 py-3.5 text-sm font-black text-white shadow-lg shadow-rose-600/20 disabled:opacity-50">
-                <Sparkles className="h-4 w-4" /> {giftOpened ? 'این پاکت قبلاً باز شده' : 'باز کردن پاکت هدیه'}
+                <Sparkles className="h-4 w-4" /> {giftOpened ? 'این پاکت قبلاً باز شده' : 'باز کردن و دریافت هدیه'}
               </button>
               {giftOpened && <p className="mt-3 text-xs font-black text-emerald-700 dark:text-emerald-300">🎉 تبریک! اعتبار آزمایشی به موجودی نمایشی اضافه شد.</p>}
             </div>
-            <p className="mt-4 text-[10px] leading-5 text-slate-500">این پاکت فقط نمونهٔ نمایشی است؛ هدیهٔ واقعی باید از پنل ادمین و کیف پول امن سرور ارسال شود.</p>
+            <div className="mx-auto mt-5 max-w-sm rounded-2xl border border-amber-200 bg-amber-50 p-3 text-right dark:border-amber-900 dark:bg-amber-950/20"><p className="text-xs font-black text-amber-900 dark:text-amber-200">این پاکت چیست؟</p><p className="mt-1 text-[11px] leading-6 text-amber-900/90 dark:text-amber-100/80">پاکت هدیه یعنی اعتبار یا هدیه‌ای که صدرا گشت برای شما می‌فرستد. پاکت را باز می‌کنید، پیام هدیه را می‌بینید و مبلغ آن به موجودی کیف پولتان اضافه می‌شود.</p><p className="mt-2 text-[10px] font-bold text-amber-800 dark:text-amber-200">فعلاً این نمونه آزمایشی است؛ پس از اتصال API، پاکت‌های واقعی ادمین همین‌جا نمایش داده می‌شوند.</p></div>
           </div>
         </section>
       )}

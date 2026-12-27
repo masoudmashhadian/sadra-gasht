@@ -55,27 +55,12 @@ async function getStories(env) {
 }
 
 const PENDING_STORIES_KEY = 'pending_pilgrim_stories_v1';
-const PILGRIM_STAGE_PREFIX = 'pilgrim_story_stage_v1:';
-const toEnglishDigits = value => String(value ?? '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-async function verifyPilgrim(body, env) {
-  const nationalCode = toEnglishDigits(clean(body?.nationalCode, 20)).replace(/\D/g, '').slice(0,10);
-  const groupNumber = clean(body?.groupNumber, 24);
-  const departureDate = clean(body?.departureDate, 20);
-  if (!/^\d{10}$/.test(nationalCode) || !groupNumber || !departureDate) return { ok:false, status:400, error:'کد ملی، شماره کاروان و تاریخ اعزام را کامل وارد کنید.' };
-  try {
-    if (!env.AUTH_API) return { ok:false, status:503, error:'سرویس احراز پرونده زائر در دسترس نیست.' };
-    const response = await env.AUTH_API.fetch(AUTH_BASE + '/api/pilgrim/lookup', {
-      method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify({ nationalCode, groupNumber, departureDate }),
-      signal:AbortSignal.timeout(10000)
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok || !data?.pilgrim) return { ok:false, status:403, error:'پرونده زائر تأیید نشد؛ اطلاعات را بررسی کنید.' };
-    return { ok:true, pilgrim:data.pilgrim, nationalCode, groupNumber };
-  } catch { return { ok:false, status:503, error:'ارتباط با سامانه احراز پرونده برقرار نشد؛ دوباره تلاش کنید.' }; }
-}
-async function pilgrimRateKey(nationalCode) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nationalCode));
+const PILGRIM_STAGE_PREFIX = 'anonymous_story_stage_v2:';
+const ANONYMOUS_DAILY_LIMIT = 5;
+async function anonymousStoryOwner(request) {
+  // Hash the connecting IP for short-lived abuse control; never store the raw address.
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip));
   return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
 }
 
@@ -84,26 +69,22 @@ export default { async fetch(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status:204, headers:cors });
   if (url.pathname === '/health') return json({ ok:true, service:'sadra-announcements', storage:'cloudflare-kv', auth:'same-admin-api-session', stories:'multi-image' });
   if (url.pathname === '/api/public/stories' && request.method === 'GET') return json({ stories:(await getStories(env)).slice(0,MAX_STORIES) });
-  // Pilgrim story uploads are accepted only after the server verifies the pilgrim record.
+  // Anonymous story submissions are queued for admin approval; no national code or pilgrim profile is requested.
   if (url.pathname === '/api/pilgrim/stories/stage' && request.method === 'POST') {
     let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
-    const verified = await verifyPilgrim(body, env);
-    if (!verified.ok) return json({ error:verified.error },verified.status);
     const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '', index = Number(body?.index), image = body?.image;
     if (!STAGE_ID.test(uploadId) || !Number.isInteger(index) || index < 0 || index >= MAX_STORY_IMAGES) return json({ error:'شناسه ارسال یا شماره عکس نامعتبر است.' },400);
     if (typeof image !== 'string' || !WEBP.test(image) || image.length > MAX_IMAGE_CHARS) return json({ error:'عکس نامعتبر است یا حجم آن بیش از حد مجاز است.' },413);
-    const owner = await pilgrimRateKey(verified.nationalCode);
+    const owner = await anonymousStoryOwner(request);
     await env.ANNOUNCEMENTS_KV.put(PILGRIM_STAGE_PREFIX + owner + ':' + uploadId + ':' + index, image, { expirationTtl:3600 });
     return json({ ok:true, index });
   }
   if (url.pathname === '/api/pilgrim/stories' && request.method === 'POST') {
     let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
-    const verified = await verifyPilgrim(body, env);
-    if (!verified.ok) return json({ error:verified.error },verified.status);
-    const owner = await pilgrimRateKey(verified.nationalCode);
-    const limitKey = 'pilgrim_story_daily:' + owner;
+    const owner = await anonymousStoryOwner(request);
+    const limitKey = 'anonymous_story_daily:' + owner;
     const used = Number(await env.ANNOUNCEMENTS_KV.get(limitKey) || 0);
-    if (used >= 2) return json({ error:'هر زائر در هر ۲۴ ساعت حداکثر دو استوری می‌تواند برای بررسی ارسال کند.' },429);
+    if (used >= ANONYMOUS_DAILY_LIMIT) return json({ error:'برای جلوگیری از ارسال ناخواسته، از این اینترنت در ۲۴ ساعت حداکثر ۵ استوری می‌توان فرستاد.' },429);
     const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '';
     const count = Number(body?.count);
     if (!STAGE_ID.test(uploadId) || !Number.isInteger(count) || count < 1 || count > MAX_STORY_IMAGES) return json({ error:'اطلاعات ارسال استوری نامعتبر است.' },400);
@@ -118,14 +99,14 @@ export default { async fetch(request, env) {
     const all = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
     const pending = Array.isArray(all) ? all : [];
     if (pending.length >= 12) return json({ error:'صف بررسی استوری‌ها موقتاً پر است؛ لطفاً بعداً دوباره تلاش کنید.' },429);
-    const story = { id:'pilgrim-story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(body?.title,60) || 'استوری زائر', images, image:images[0], imageCount:images.length, createdAt:new Date().toISOString(), status:'pending', pilgrimName:clean(verified.pilgrim.fullName || verified.pilgrim.name,80) || 'زائر تأییدشده', groupNumber:verified.groupNumber };
+    const story = { id:'anonymous-story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(body?.title,60) || 'استوری زائر', images, image:images[0], imageCount:images.length, createdAt:new Date().toISOString(), status:'pending' };
     pending.unshift(story);
     const encodedPending = JSON.stringify(pending);
     if (new TextEncoder().encode(encodedPending).length > 23*1024*1024) return json({ error:'فضای صف بررسی کافی نیست؛ لطفاً بعداً دوباره تلاش کنید.' },413);
     await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,encodedPending);
     await env.ANNOUNCEMENTS_KV.put(limitKey,String(used+1),{expirationTtl:86400});
     await Promise.all(stagedKeys.map(k=>env.ANNOUNCEMENTS_KV.delete(k).catch(()=>undefined)));
-    return json({ok:true,message:'استوری برای بررسی سوپرادمین ارسال شد.'},201);
+    return json({ok:true,message:'استوری بدون اطلاعات هویتی برای بررسی ادمین ارسال شد.'},201);
   }
   if (url.pathname === '/api/public/slides' && request.method === 'GET') { const slides = await env.ANNOUNCEMENTS_KV.get(SLIDES_KEY, 'json') || []; return json({ slides: Array.isArray(slides) ? slides : [] }); }
   if (url.pathname === '/api/public/announcements' && request.method === 'GET') { const items = await read(env); return json({ announcements: items.filter(x => x.active).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))) }); }
