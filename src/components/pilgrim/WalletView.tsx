@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Wallet, Gift, PlusCircle, ArrowDownToLine, History, ShieldCheck,
   CreditCard, Sparkles, CheckCircle2, XCircle, Clock3, Banknote,
-  ArrowDownLeft, ArrowUpLeft, LockKeyhole, Info, ChevronRight,
+  ArrowDownLeft, ArrowUpLeft, LockKeyhole, Info,
 } from 'lucide-react';
 
 type WalletTab = 'home' | 'charge' | 'withdraw' | 'transactions';
@@ -16,6 +16,8 @@ type DemoTransaction = {
   createdAt: string;
 };
 
+const toEnglishDigits = (value: string) => value.replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+const parseToman = (value: string) => Number(toEnglishDigits(value).replace(/[٬,]/g, ''));
 const money = (value: number) => new Intl.NumberFormat('fa-IR').format(value);
 const nowLabel = () => new Intl.DateTimeFormat('fa-IR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date());
 
@@ -201,7 +203,7 @@ export function WalletView() {
               <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white text-teal-700 shadow-sm dark:bg-slate-800"><Banknote className="h-7 w-7" /></div>
               <h3 className="mt-3 text-center text-base font-black">شبیه‌ساز درگاه بانکی</h3>
               <p className="mt-1 text-center text-xs text-slate-600 dark:text-slate-300">{bank}</p>
-              <p className="mt-3 text-center text-2xl font-black text-teal-800 dark:text-teal-200">{money(Number(amount))} تومان</p>
+              <p className="mt-3 text-center text-2xl font-black text-teal-800 dark:text-teal-200">{money(parseToman(amount))} تومان</p>
               <div className="mt-4 rounded-xl bg-white p-3 text-[11px] leading-6 text-slate-600 dark:bg-slate-900 dark:text-slate-300">در این صفحه هیچ اطلاعات کارت بانکی وارد نکنید. برای آزمایش فقط یکی از نتیجه‌های ساختگی زیر را انتخاب کنید.</div>
               <button type="button" onClick={() => finishDemoPayment(true)} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-black text-white"><CheckCircle2 className="h-4 w-4" /> شبیه‌سازی پرداخت موفق</button>
               <button type="button" onClick={() => finishDemoPayment(false)} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-3 text-xs font-black text-rose-700 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-300"><XCircle className="h-4 w-4" /> شبیه‌سازی انصراف / خطا</button>
