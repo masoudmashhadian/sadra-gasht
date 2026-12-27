@@ -301,10 +301,6 @@ export function HomeDashboard({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex justify-center" dir="rtl">
-        <PWAInstallButton />
-      </div>
-
       <StoriesRail />
 
       {homeLinks.length > 0 && (
