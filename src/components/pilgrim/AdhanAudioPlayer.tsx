@@ -167,7 +167,6 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
         playsInline
         controls={false}
         controlsList="nodownload noplaybackrate"
-        disablePictureInPicture
         onContextMenu={event => event.preventDefault()}
       />
       <p className="text-[11px] leading-5 text-slate-600 dark:text-slate-300">{lastStatus}</p>
