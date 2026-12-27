@@ -285,6 +285,21 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     return json({ token, session: newSession });
   }
 
+  // ---------- Public wallet settings ----------
+  // The minimum withdrawal is public configuration; only the authenticated super admin may change it.
+  const WALLET_WITHDRAWAL_MIN_KEY = 'WALLET_WITHDRAWAL_MINIMUM_TOMAN';
+  const DEFAULT_WITHDRAWAL_MINIMUM_TOMAN = 20000;
+  async function readWithdrawalMinimum(): Promise<number> {
+    const raw = Number(await kv.get(WALLET_WITHDRAWAL_MIN_KEY));
+    return Number.isSafeInteger(raw) && raw >= DEFAULT_WITHDRAWAL_MINIMUM_TOMAN && raw <= 1000000000
+      ? raw
+      : DEFAULT_WITHDRAWAL_MINIMUM_TOMAN;
+  }
+
+  if (path === '/public/wallet/withdrawal-settings' && method === 'GET') {
+    return json({ minimumToman: await readWithdrawalMinimum() });
+  }
+
   // ---------- Public announcements ----------
   if (path === '/public/announcements' && method === 'GET') {
     const store = await getStore(kv);
@@ -354,6 +369,24 @@ export const onRequest: PagesFunction<Env> = (async (context) => {
     const store = await getStore(kv);
     const mine = store.tickets.filter((t) => ids.includes(t.id));
     return json({ tickets: mine });
+  }
+
+  // ---------- Admin wallet withdrawal settings ----------
+  if (path === '/admin/wallet/withdrawal-settings' && (method === 'GET' || method === 'PUT')) {
+    if (session!.role !== 'sadra_admin') {
+      return json({ error: 'فقط ادمین اصلی مجاز به تغییر حداقل برداشت است.' }, 403);
+    }
+    if (method === 'GET') {
+      return json({ minimumToman: await readWithdrawalMinimum() });
+    }
+    const body = await parseBody(request);
+    const raw = toEnDigitsLocal(String(body?.minimumToman ?? '')).replace(/[٬,\s]/g, '');
+    const nextMinimum = Number(raw);
+    if (!Number.isSafeInteger(nextMinimum) || nextMinimum < DEFAULT_WITHDRAWAL_MINIMUM_TOMAN || nextMinimum > 1000000000) {
+      return json({ error: 'حداقل برداشت باید عددی بین ۲۰٬۰۰۰ تا ۱٬۰۰۰٬۰۰۰٬۰۰۰ تومان باشد.' }, 400);
+    }
+    await kv.put(WALLET_WITHDRAWAL_MIN_KEY, String(nextMinimum));
+    return json({ ok: true, minimumToman: nextMinimum });
   }
 
   // ---------- Admin dashboard ----------
