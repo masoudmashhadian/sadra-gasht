@@ -90,6 +90,7 @@ function tabPermRequired(tab: AdminTab): AdminPermission | 'super_only' {
       return 'support_desk';
     case 'managers':
     case 'announcements':
+    case 'stories':
     case 'moments':
     case 'walletGifts':
       return 'super_only';
@@ -723,7 +724,6 @@ export function AdminWorkspace({
         <>
           {activeTab === 'announcements' && isSuperAdmin && (
             <>
-            <StoriesAdmin token={token} onToast={onToast} />
             <HomepageSlidesAdmin token={token} onToast={onToast} />
             <section className="rounded-2xl border border-teal-200 dark:border-teal-900 bg-white dark:bg-slate-900 p-4 space-y-3">
               <div><h2 className="font-black text-sm">مدیریت اطلاعیه‌های عمومی</h2><p className="text-xs text-slate-500 mt-1">اطلاعیه‌های فعال برای همه زائران نمایش داده می‌شوند.</p></div>
@@ -732,10 +732,13 @@ export function AdminWorkspace({
             </section>
             </>
           )}
+          {activeTab === 'stories' && isSuperAdmin && (
+            <StoriesAdmin token={token} onToast={onToast} />
+          )}
           {activeTab === 'moments' && isSuperAdmin && (
             <MomentsModeration token={token} onToast={onToast} />
           )}
-          {activeTab === 'walletGifts' && isSuperAdmin && <WalletGiftsAdmin />}
+          {activeTab === 'walletGifts' && isSuperAdmin && <WalletGiftsAdmin token={token} />}
           {activeTab === 'overview' && (
             <PlansAdminTab
               plans={dashboard.plans}

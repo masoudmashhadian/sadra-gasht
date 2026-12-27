@@ -55,6 +55,7 @@ async function getStories(env) {
 }
 
 const PENDING_STORIES_KEY = 'pending_pilgrim_stories_v1';
+const REJECTED_STORIES_KEY = 'rejected_pilgrim_stories_v1';
 const PILGRIM_STAGE_PREFIX = 'anonymous_story_stage_v2:';
 const ANONYMOUS_DAILY_LIMIT = 5;
 async function anonymousStoryOwner(request) {
@@ -116,6 +117,21 @@ export default { async fetch(request, env) {
   if (url.pathname === '/api/admin/stories' && request.method === 'GET') {
     const pending = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
     return json({ stories:(await getStories(env)).slice(0,MAX_STORIES).map(adminStory), pendingStories:(Array.isArray(pending)?pending:[]).map(adminStory) });
+  }
+  const rejectMatch = url.pathname.match(/^\/api\/admin\/stories\/pending\/([^/]+)\/reject$/);
+  if (rejectMatch && request.method === 'POST') {
+    const id = decodeURIComponent(rejectMatch[1]);
+    const pending = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
+    const list = Array.isArray(pending) ? pending : [];
+    const item = list.find(x => x && x.id === id);
+    if (!item) return json({error:'استوری در انتظار بررسی یافت نشد.'},404);
+    const rejected = await env.ANNOUNCEMENTS_KV.get(REJECTED_STORIES_KEY,'json') || [];
+    const archive = Array.isArray(rejected) ? rejected : [];
+    archive.unshift({ ...item, status:'rejected', reviewedAt:new Date().toISOString() });
+    await env.ANNOUNCEMENTS_KV.put(REJECTED_STORIES_KEY,JSON.stringify(archive.slice(0,100)));
+    const next = list.filter(x => x && x.id !== id);
+    await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,JSON.stringify(next));
+    return json({ok:true,pendingStories:next.map(adminStory)});
   }
   const pendingMatch = url.pathname.match(/^\/api\/admin\/stories\/pending\/([^/]+)$/);
   if (pendingMatch && request.method === 'DELETE') {

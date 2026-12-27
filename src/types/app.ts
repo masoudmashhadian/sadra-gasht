@@ -24,6 +24,7 @@ export type AdminTab =
   | 'managers'
   | 'support'
   | 'announcements'
+  | 'stories'
   | 'moments'
   | 'walletGifts';
 

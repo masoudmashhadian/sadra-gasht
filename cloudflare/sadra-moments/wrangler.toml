@@ -1,0 +1,12 @@
+name = "sadra-moments"
+main = "worker.js"
+compatibility_date = "2026-12-26"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "MOMENTS_KV"
+id = "5e7db296848e4294a37005c6be2ebc8e"
+
+[[services]]
+binding = "AUTH"
+service = "sadra-gasht-api"

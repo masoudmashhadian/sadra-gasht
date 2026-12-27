@@ -168,18 +168,20 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     } finally { setBusy(false); setBusyLabel(''); }
   };
 
-  const moderatePending = async (id: string, approve: boolean) => {
+  const moderatePending = async (id: string, action: 'approve' | 'reject' | 'delete') => {
     if (busy) return;
+    if (action === 'delete' && !window.confirm('این استوری در انتظار بررسی برای همیشه حذف شود؟')) return;
     setBusy(true);
-    setBusyLabel(approve ? 'در حال تأیید و انتشار...' : 'در حال رد و حذف...');
+    setBusyLabel(action === 'approve' ? 'در حال تأیید و انتشار...' : action === 'reject' ? 'در حال رد استوری...' : 'در حال حذف استوری...');
     try {
-      const url = API + '/admin/stories/pending/' + encodeURIComponent(id) + (approve ? '/approve' : '');
-      const r = await fetchWithTimeout(url, { method: approve ? 'POST' : 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+      const suffix = action === 'approve' ? '/approve' : action === 'reject' ? '/reject' : '';
+      const url = API + '/admin/stories/pending/' + encodeURIComponent(id) + suffix;
+      const r = await fetchWithTimeout(url, { method: action === 'delete' ? 'DELETE' : 'POST', headers: { Authorization: 'Bearer ' + token } });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(requestError(r.status, d.error || 'مدیریت استوری ناموفق بود.'));
       setPendingItems(Array.isArray(d.pendingStories) ? d.pendingStories : pendingItems.filter(x => x.id !== id));
-      if (approve && d.story) setItems(current => [d.story, ...current].slice(0, 8));
-      onToast(approve ? 'استوری پس از تأیید منتشر شد.' : 'استوری رد و حذف شد.', 'ok');
+      if (action === 'approve' && d.story) setItems(current => [d.story, ...current].slice(0, 8));
+      onToast(action === 'approve' ? 'استوری پس از تأیید منتشر شد.' : action === 'reject' ? 'استوری رد شد.' : 'استوری حذف شد.', 'ok');
     } catch (e) {
       onToast(errorMessage(e, 'خطا در بررسی استوری'), 'warn');
     } finally { setBusy(false); setBusyLabel(''); }
@@ -221,7 +223,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     {pendingItems.map(s => <article key={s.id} className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/50 p-2 dark:border-amber-900 dark:bg-slate-800">
       <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">{s.image ? <img src={s.image} alt={s.title} className="h-full w-full object-cover" /> : null}</div>
       <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold">{s.title || 'استوری زائر'}</p><p className="mt-1 text-[10px] text-slate-600 dark:text-slate-300">ارسال ناشناس از اپ زائر</p><p className="text-[10px] text-slate-500">{s.createdAt ? new Date(s.createdAt).toLocaleString('fa-IR') : ''} · {(s.imageCount || 1).toLocaleString('fa-IR')} عکس</p></div>
-      <div className="flex shrink-0 flex-col gap-1"><button type="button" disabled={busy} onClick={() => void moderatePending(s.id, true)} className="rounded-lg bg-emerald-600 px-2 py-2 text-[10px] font-bold text-white disabled:opacity-40">تأیید و انتشار</button><button type="button" disabled={busy} onClick={() => void moderatePending(s.id, false)} className="rounded-lg border border-rose-300 px-2 py-2 text-[10px] font-bold text-rose-700 disabled:opacity-40">رد و حذف</button></div>
+      <div className="flex shrink-0 flex-col gap-1"><button type="button" disabled={busy} onClick={() => void moderatePending(s.id, 'approve')} className="rounded-lg bg-emerald-600 px-2 py-2 text-[10px] font-bold text-white disabled:opacity-40">تأیید</button><button type="button" disabled={busy} onClick={() => void moderatePending(s.id, 'reject')} className="rounded-lg border border-amber-300 px-2 py-2 text-[10px] font-bold text-amber-800 disabled:opacity-40">رد</button><button type="button" disabled={busy} onClick={() => void moderatePending(s.id, 'delete')} className="rounded-lg border border-rose-300 px-2 py-2 text-[10px] font-bold text-rose-700 disabled:opacity-40">حذف</button></div>
     </article>)}
     {!pendingItems.length && <p className="text-center text-xs text-slate-500">استوری در انتظار بررسی وجود ندارد.</p>}
     <div className="flex items-center justify-between pt-2"><h3 className="text-xs font-black">استوری‌های منتشرشده</h3><span className="text-[10px] text-slate-500">{items.length} استوری</span></div>
