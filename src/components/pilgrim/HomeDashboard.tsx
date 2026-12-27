@@ -38,7 +38,6 @@ import { safeReadStorage, safeWriteStorage } from '@/src/utils/cryptoAndStorage'
 import { CallCenterPreview } from '@/src/components/pilgrim/CallCenterPreview';
 import { StoriesRail } from '@/src/components/pilgrim/StoriesRail';
 import { NotificationOptIn } from '@/src/components/shared/NotificationOptIn';
-import { PWAInstallButton } from '@/src/components/shared/PWAInstallButton';
 import { AdhanAudioPlayer } from '@/src/components/pilgrim/AdhanAudioPlayer';
 
 interface HomeDashboardProps {
