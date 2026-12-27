@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Play, Square, Volume2 } from 'lucide-react';
 
 const ADHAN_AUDIO_URL = 'https://ashora.ir/download/azan/Qalvash.mp3';
-const MAX_PLAY_SECONDS = 60;
 
 type Props = {
   enabled: boolean;
@@ -36,21 +35,17 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
-  const [lastStatus, setLastStatus] = useState('برای پخش آزمایشی، دکمه پخش را لمس کنید.');
 
-  const stopAdhan = (automatic = false) => {
+  const stopAdhan = () => {
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
       audio.currentTime = 0;
     }
     setPlaying(false);
-    setLastStatus(automatic
-      ? 'پخش اذان پس از ۶۰ ثانیه به‌طور خودکار متوقف شد.'
-      : 'پخش اذان متوقف شد.');
   };
 
-  const playShortAdhan = async () => {
+  const playAdhan = async () => {
     const audio = audioRef.current;
     if (!audio) return;
     try {
@@ -58,10 +53,8 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
       audio.currentTime = 0;
       await audio.play();
       setPlaying(true);
-      setLastStatus('پخش کوتاه اذان آغاز شد؛ حداکثر زمان پخش ۶۰ ثانیه است.');
     } catch {
       setAudioError(true);
-      setLastStatus('پخش آنلاین اذان در این لحظه ممکن نشد؛ اتصال اینترنت را بررسی کنید.');
     }
   };
 
@@ -72,31 +65,19 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
     const onPause = () => setPlaying(false);
     const onEnded = () => {
       setPlaying(false);
-      setLastStatus('پخش اذان به پایان رسید.');
-    };
-    const onTimeUpdate = () => {
-      if (audio.currentTime >= MAX_PLAY_SECONDS) {
-        audio.pause();
-        audio.currentTime = 0;
-        setPlaying(false);
-        setLastStatus('پخش اذان پس از ۶۰ ثانیه به‌طور خودکار متوقف شد.');
-      }
     };
     const onError = () => {
       setAudioError(true);
       setPlaying(false);
-      setLastStatus('منبع پخش آنلاین اذان پاسخ نداد؛ کمی بعد دوباره تلاش کنید.');
     };
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('ended', onEnded);
-    audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('error', onError);
     return () => {
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('ended', onEnded);
-      audio.removeEventListener('timeupdate', onTimeUpdate);
       audio.removeEventListener('error', onError);
       audio.pause();
     };
@@ -115,7 +96,6 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
       const playedKey = `sadra_adhan_played_${now.date}_${scheduled.key}_${now.time}`;
       if (localStorage.getItem('sadra_adhan_last_played') === playedKey) return;
       localStorage.setItem('sadra_adhan_last_played', playedKey);
-      setLastStatus(`${scheduled.label} در ${cityName}: پخش کوتاه اذان.`);
       const audio = audioRef.current;
       if (audio) {
         try {
@@ -148,12 +128,12 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
           پخش آنلاین اذان استاد راغب مصطفی غلوش
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => void playShortAdhan()} disabled={playing} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" onClick={() => void playAdhan()} disabled={playing} className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50">
             <Play className="h-3.5 w-3.5" />
             پخش آزمایشی
           </button>
           {playing && (
-            <button type="button" onClick={() => stopAdhan(false)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-300">
+            <button type="button" onClick={() => stopAdhan()} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-300">
               <Square className="h-3.5 w-3.5" />
               قطع اذان
             </button>
@@ -169,8 +149,7 @@ export function AdhanAudioPlayer({ enabled, fajr, dhuhr, maghrib, cityName, time
         controlsList="nodownload noplaybackrate"
         onContextMenu={event => event.preventDefault()}
       />
-      <p className="text-[11px] leading-5 text-slate-600 dark:text-slate-300">{lastStatus}</p>
-      {audioError && <p className="text-xs font-bold text-rose-700 dark:text-rose-300">پخش‌کننده به فایل صوتی دسترسی پیدا نکرد.</p>}
+      {audioError && <p role="status" className="text-xs font-bold text-rose-700 dark:text-rose-300">پخش اذان انجام نشد.</p>}
     </div>
   );
 }
