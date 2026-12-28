@@ -135,8 +135,8 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     try {
       const r = await sendJsonWithRetry(API + '/admin/stories', 'POST', token, { title: title.trim() || 'استوری صدرا گشت', images }, {
         stallMs: 120000, attempts: 6, backoffMs: 2500,
-        onProgress: pct => setBusyLabel('ارسال استوری (' + toFa(pct) + '٪)...'),
-        onRetry: n => setBusyLabel('اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۶...')
+        onProgress: pct => setBusyLabel('ارسال استوری (' + pct.toLocaleString('fa-IR') + '٪)...'),
+        onRetry: n => setBusyLabel('اینترنت کند است؛ تلاش مجدد ' + n.toLocaleString('fa-IR') + ' از ۶...')
       });
       if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'انتشار استوری ناموفق بود.'));
       const d = r.data || {};
