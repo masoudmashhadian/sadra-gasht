@@ -181,36 +181,44 @@ export default { async fetch(request, env) {
     const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '', index = Number(body?.index), image = body?.image;
     if (!STAGE_ID.test(uploadId) || !Number.isInteger(index) || index < 0 || index >= MAX_STORY_IMAGES) return json({ error:'شناسه ارسال یا شماره عکس نامعتبر است.' },400);
     if (typeof image !== 'string' || !WEBP.test(image) || image.length > MAX_IMAGE_CHARS) return json({ error:'عکس نامعتبر است یا حجم آن بیش از حد مجاز است. عکس را کوچک‌تر کنید.' },413);
-    await env.ANNOUNCEMENTS_KV.put(STAGE_PREFIX + uploadId + ':' + index, image, { expirationTtl:3600 });
-    return json({ ok:true, index });
+    try {
+      await env.ANNOUNCEMENTS_KV.put(STAGE_PREFIX + uploadId + ':' + index, image, { expirationTtl:3600 });
+      return json({ ok:true, index });
+    } catch (error) {
+      console.error('admin-story-stage-storage-failed', error);
+      return json({ error:'ذخیره موقت عکس انجام نشد؛ دوباره تلاش کنید.', code:'stage_storage_failed' },503);
+    }
   }
   if (url.pathname === '/api/admin/stories' && request.method === 'POST') {
     let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400); }
-    const title = clean(body?.title,60) || 'استوری صدرا گشت';
-    let images = Array.isArray(body?.images) ? body.images : typeof body?.image === 'string' ? [body.image] : [];
-    // Step 2: images were uploaded one by one with /stories/stage; assemble them here.
-    const stagedKeys = [];
-    if (typeof body?.uploadId === 'string') {
-      const count = Number(body?.count);
-      if (!STAGE_ID.test(body.uploadId) || !Number.isInteger(count) || count < 1 || count > MAX_STORY_IMAGES) return json({ error:'اطلاعات ارسال استوری نامعتبر است.' },400);
-      images = [];
-      for (let i = 0; i < count; i++) {
-        const key = STAGE_PREFIX + body.uploadId + ':' + i;
-        const image = await env.ANNOUNCEMENTS_KV.get(key);
-        if (!image) return json({ error:'بخشی از عکس‌ها به سرور نرسیده یا مهلت ارسال تمام شده است؛ دوباره انتشار را بزنید.', code:'stage_missing' },409);
-        images.push(image); stagedKeys.push(key);
+    try {
+      const title = clean(body?.title,60) || 'استوری صدرا گشت';
+      let images = Array.isArray(body?.images) ? body.images : typeof body?.image === 'string' ? [body.image] : [];
+      const stagedKeys = [];
+      if (!images.length && typeof body?.uploadId === 'string') {
+        const count = Number(body?.count);
+        if (!STAGE_ID.test(body.uploadId) || !Number.isInteger(count) || count < 1 || count > MAX_STORY_IMAGES) return json({ error:'اطلاعات ارسال استوری نامعتبر است.' },400);
+        images = [];
+        for (let i=0;i<count;i++) {
+          const key = STAGE_PREFIX + body.uploadId + ':' + i;
+          const image = await env.ANNOUNCEMENTS_KV.get(key);
+          if (!image) return json({ error:'بخشی از عکس‌ها به سرور نرسیده یا مهلت ارسال تمام شده است؛ دوباره انتشار را بزنید.', code:'stage_missing' },409);
+          images.push(image); stagedKeys.push(key);
+        }
       }
+      if (!images.length || images.length > MAX_STORY_IMAGES || images.some(x => typeof x !== 'string' || !WEBP.test(x) || x.length > MAX_IMAGE_CHARS) || images.reduce((n,x)=>n+x.length,0) > MAX_STORY_CHARS) return json({ error:'عکس‌ها نامعتبرند یا حجم مجموع آن‌ها بیش از حد مجاز است. حداکثر ۶ عکس انتخاب کنید.' },413);
+      const active = await getStories(env);
+      const story = { id:'story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title, image:images[0], images, createdAt:new Date().toISOString(), authorType:'manager' };
+      const stories = [story,...active].slice(0,MAX_STORIES);
+      const encoded = JSON.stringify(stories);
+      if (new TextEncoder().encode(encoded).length > 23*1024*1024) return json({ error:'فضای ذخیره‌سازی استوری‌ها کافی نیست؛ تعداد یا حجم عکس‌ها را کاهش دهید.' },413);
+      await env.ANNOUNCEMENTS_KV.put(STORIES_KEY,encoded);
+      await Promise.all(stagedKeys.map(k=>env.ANNOUNCEMENTS_KV.delete(k).catch(()=>undefined)));
+      return json({ ok:true, story:adminStory(story), stories:stories.map(adminStory) },201);
+    } catch (error) {
+      console.error('admin-story-publish-storage-failed', error);
+      return json({ error:'ذخیره و انتشار استوری در سرور انجام نشد؛ دوباره تلاش کنید.', code:'story_publish_failed' },503);
     }
-    if (!title) return json({ error:'عنوان استوری الزامی است.' },400);
-    if (!images.length || images.length > MAX_STORY_IMAGES || images.some(x => typeof x !== 'string' || !/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(x) || x.length > MAX_IMAGE_CHARS) || images.reduce((n,x)=>n+x.length,0) > MAX_STORY_CHARS) return json({ error:'عکس‌ها نامعتبرند یا حجم مجموع آن‌ها بیش از حد مجاز است. حداکثر ۶ عکس انتخاب کنید.' },413);
-    const active = await getStories(env);
-    const story = { id:'story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title, image:images[0], images, createdAt:new Date().toISOString(), authorType:'manager' };
-    const stories = [story,...active].slice(0,MAX_STORIES);
-    const encoded = JSON.stringify(stories);
-    if (new TextEncoder().encode(encoded).length > 23*1024*1024) return json({ error:'فضای ذخیره‌سازی استوری‌ها کافی نیست؛ تعداد یا حجم عکس‌ها را کاهش دهید.' },413);
-    await env.ANNOUNCEMENTS_KV.put(STORIES_KEY, encoded);
-    await Promise.all(stagedKeys.map(k => env.ANNOUNCEMENTS_KV.delete(k).catch(() => undefined)));
-    return json({ ok:true, story:adminStory(story) },201);
   }
   if (url.pathname.startsWith('/api/admin/stories/') && request.method === 'DELETE') {
     const id = decodeURIComponent(url.pathname.slice('/api/admin/stories/'.length));
