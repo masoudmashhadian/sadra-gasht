@@ -38,7 +38,7 @@ export async function sendJsonWithRetry(url: string, method: string, token: stri
   for (let i = 1; i <= attempts; i++) {
     try {
       const r = await sendJson(url, method, token, payload, opts);
-      if ((r.status === 502 || r.status === 504 || r.status === 524) && i < attempts) { last = new TransferError('network'); }
+      if ([408, 425, 429, 500, 502, 503, 504, 520, 522, 524].includes(r.status) && i < attempts) { last = new TransferError('network'); }
       else return r;
     } catch (e) {
       if (!(e instanceof TransferError)) throw e;
