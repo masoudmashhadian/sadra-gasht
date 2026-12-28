@@ -146,6 +146,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
           const r = await sendJsonWithRetry(API + '/admin/stories/stage', 'POST', token, { uploadId: session.id, index: i, image: images[i] }, {
             stallMs: 120000, attempts: 8, backoffMs: 3000,
             onProgress: pct => setBusyLabel(label + ' (' + toFa(pct) + '٪)'),
+            onUploadComplete: () => setBusyLabel(label + ' (۱۰۰٪؛ عکس ارسال شد، در انتظار تأیید سرور...)'),
             onRetry: n => setBusyLabel(label + ' — اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۸...'),
           });
           if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'ارسال عکس ' + toFa(i + 1) + ' ناموفق بود.'));
