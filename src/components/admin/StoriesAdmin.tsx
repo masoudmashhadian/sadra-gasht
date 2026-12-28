@@ -153,7 +153,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
         }
         setBusyLabel('در حال نهایی‌کردن استوری...');
         const r = await sendJsonWithRetry(API + '/admin/stories', 'POST', token, { title: title.trim() || 'استوری صدرا گشت', uploadId: session.id, count: images.length }, {
-          stallMs: 180000, attempts: 8, backoffMs: 2500,
+          stallMs: 45000, attempts: 3, backoffMs: 2000,
           onRetry: n => setBusyLabel('اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۸...'),
         });
         if (r.status === 409 && r.data?.code === 'stage_missing' && round === 0) { staged.current = null; continue; }
