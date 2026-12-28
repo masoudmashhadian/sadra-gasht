@@ -1,0 +1,12 @@
+name = "sadra-announcements"
+main = "worker.js"
+compatibility_date = "2026-12-26"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "ANNOUNCEMENTS_KV"
+id = "89c8797a15ca474d9e1f1db54fba1db3"
+
+[[services]]
+binding = "AUTH_API"
+service = "sadra-gasht-api"
