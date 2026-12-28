@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Headset, MessageCircle } from 'lucide-react';
 import { PilgrimStoryComposer } from './PilgrimStoryComposer';
+import { announcementsApiUrl } from '@/src/utils/api';
 
 type Story = { id: string; title: string; images?: string[]; image?: string; createdAt: string; isOfficial?: boolean; authorType?: 'pilgrim' | 'manager' | 'legacy' };
 type Profile = { id: string; title: string; isOfficial: boolean; items: Story[] };
-const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
+const API = announcementsApiUrl('/api');
 const OFFICIAL_STORY: Story = { id: 'sadra-official-fixed', title: 'معرفی رسمی صدرا گشت', createdAt: 'always', isOfficial: true };
 const storyImages = (story: Story): string[] => Array.isArray(story.images) && story.images.length ? story.images : story.image ? [story.image] : [];
 
