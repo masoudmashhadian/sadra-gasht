@@ -53,7 +53,7 @@ function compressImage(file: File): Promise<string> {
         const encode = (quality: number): string => canvas.toDataURL('image/webp', quality);
         let data = encode(0.72);
         for (let quality = 0.64; data.length > TARGET_IMAGE_CHARS && quality >= 0.45; quality -= 0.08) data = encode(quality);
-        for (let step = 0; data.length > TARGET_IMAGE_CHARS && step < 4 && canvas.width > 480; step++) {
+        for (let step = 0; data.length > TARGET_IMAGE_CHARS && step < 8 && canvas.width > 360; step++) {
           const w = Math.round(canvas.width * 0.85), h = Math.round(canvas.height * 0.85);
           const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
           const tctx = tmp.getContext('2d'); if (!tctx) break;
@@ -145,14 +145,15 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
           setBusyLabel(label + '...');
           const r = await sendJsonWithRetry(API + '/admin/stories/stage', 'POST', token, { uploadId: session.id, index: i, image: images[i] }, {
             onProgress: pct => setBusyLabel(label + ' (' + toFa(pct) + '٪)'),
-            onRetry: n => setBusyLabel(label + ' — اتصال ضعیف است، تلاش دوباره ' + toFa(n) + '...'),
+            onRetry: n => setBusyLabel(label + ' — اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۸...'),
           });
           if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'ارسال عکس ' + toFa(i + 1) + ' ناموفق بود.'));
           session.sent[i] = images[i];
         }
         setBusyLabel('در حال نهایی‌کردن استوری...');
         const r = await sendJsonWithRetry(API + '/admin/stories', 'POST', token, { title: title.trim() || 'استوری صدرا گشت', uploadId: session.id, count: images.length }, {
-          onRetry: n => setBusyLabel('اتصال ضعیف است، تلاش دوباره ' + toFa(n) + '...'),
+          stallMs: 180000, attempts: 8, backoffMs: 2500,
+          onRetry: n => setBusyLabel('اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۸...'),
         });
         if (r.status === 409 && r.data?.code === 'stage_missing' && round === 0) { staged.current = null; continue; }
         if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'انتشار استوری ناموفق بود.'));
