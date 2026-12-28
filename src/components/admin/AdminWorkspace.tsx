@@ -65,11 +65,19 @@ interface AdminWorkspaceProps {
 }
 
 async function authRequest(path: string, init: RequestInit = {}): Promise<Response> {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 45000);
-  try {
-    return await fetch(apiUrl(path), { ...init, signal: controller.signal, cache: 'no-store' });
-  } finally { window.clearTimeout(timeout); }
+  const retryable = (init.method || 'GET').toUpperCase() === 'GET' || /\/auth\/(admin-login|manager-login)$/.test(path);
+  let lastError: unknown;
+  for (let attempt = 0; attempt < (retryable ? 2 : 1); attempt += 1) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 60000);
+    try {
+      return await fetch(apiUrl(path), { ...init, signal: controller.signal, cache: 'no-store' });
+    } catch (error) {
+      lastError = error;
+      if (attempt + 1 < (retryable ? 2 : 1)) await new Promise((resolve) => window.setTimeout(resolve, 900));
+    } finally { window.clearTimeout(timeout); }
+  }
+  throw lastError instanceof Error ? lastError : new Error('ارتباط با سرور برقرار نشد.');
 }
 
 const EMPTY_DASHBOARD: DashboardPayload = {
