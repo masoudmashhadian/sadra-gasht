@@ -23,7 +23,7 @@ import {
   StoredAnnouncement,
 } from '@/src/types/app';
 import { PlansAdminTab } from './PlansAdminTab';
-import { apiUrl, announcementsApiUrl } from '@/src/utils/api';
+import { apiUrl, announcementsApiUrl, momentsApiUrl } from '@/src/utils/api';
 import { TafwijWorkspace } from './TafwijWorkspace';
 import { PilgrimsAdminTab } from './PilgrimsAdminTab';
 import { InsuranceAdminTab } from './InsuranceAdminTab';
@@ -1066,7 +1066,7 @@ function AnnouncementEditor({ onSave }: { onSave: (title: string, message: strin
   </form>;
 }
 
-const MOMENTS_ADMIN_API = 'https://sadra-moments.masoudcloud-ai.workers.dev/api';
+const MOMENTS_ADMIN_API = momentsApiUrl('/api');
 type ModeratedComment={id:string;text:string;status:'pending'|'approved'|'rejected';createdAt:string;authorName?:string};
 type ModeratedMoment={id:string;name:string;place:string;text:string;image:string;reports:number;status:'pending'|'approved'|'rejected';createdAt:string;authorName?:string;comments?:ModeratedComment[]};
 function MomentsModeration({token,onToast}:{token:string;onToast:(msg:string,tone?:'info'|'ok'|'warn')=>void}) {
