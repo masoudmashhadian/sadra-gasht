@@ -1,8 +1,9 @@
+import { momentsApiUrl } from '@/src/utils/api';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Camera,Flag,ImagePlus,ShieldCheck,Sparkles,Heart,MessageCircle,Send} from 'lucide-react';
 type Comment={id:string;text:string;createdAt:string;author?:string};
 type Post={id:string;name:string;place:string;text:string;image:string;createdAt:string;likes?:number;comments?:Comment[]};
-const API='https://sadra-moments.masoudcloud-ai.workers.dev/api';
+const API=momentsApiUrl('/api');
 const blocked=['پورن','سکس','سکسی','برهنه','لخت','جنده','کیر','کون','کسکش','شهوت','porn','nude','nudes','sex video','onlyfans','تبلیغ','فروش فوری','کد تخفیف'];
 const bad=(v:string)=>{const n=v.normalize('NFKC').toLowerCase().replace(/[\u200c\sـ\u064b-\u065f]/g,'');return blocked.some(w=>n.includes(w.replace(/[\sـ]/g,'')))||/https?:\/\/|www\.|t\.me\//i.test(v);};
 function getDeviceId(){try{const key='sadra_moments_device_v1';let id=localStorage.getItem(key);if(!id){id=crypto.randomUUID();localStorage.setItem(key,id);}return id;}catch{return crypto.randomUUID();}}
