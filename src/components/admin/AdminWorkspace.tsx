@@ -64,6 +64,14 @@ interface AdminWorkspaceProps {
   onToast: (msg: string, tone?: 'info' | 'ok' | 'warn') => void;
 }
 
+async function authRequest(path: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 45000);
+  try {
+    return await fetch(apiUrl(path), { ...init, signal: controller.signal, cache: 'no-store' });
+  } finally { window.clearTimeout(timeout); }
+}
+
 const EMPTY_DASHBOARD: DashboardPayload = {
   plans: [],
   tickets: [],
@@ -165,7 +173,7 @@ export function AdminWorkspace({
 
   useEffect(() => {
     let active = true;
-    fetch(apiUrl('/api/auth/status'))
+    authRequest('/api/auth/status')
       .then((r) => r.json())
       .then((data) => {
         if (!active) return;
@@ -269,7 +277,7 @@ export function AdminWorkspace({
     }
     setSubmittingAuth(true);
     try {
-      const res = await fetch(apiUrl('/api/auth/setup'), {
+      const res = await authRequest('/api/auth/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, passcode: p1 }),
@@ -286,7 +294,7 @@ export function AdminWorkspace({
       setSetupPass1('');
       setSetupPass2('');
       onToast('حساب سوپر ادمین روی سرور تنظیم شد.', 'ok');
-      await loadDashboard(data.token);
+      void loadDashboard(data.token);
     } catch {
       const msg = 'ارتباط با سرور برقرار نشد.';
       setLoginError(msg);
@@ -308,7 +316,7 @@ export function AdminWorkspace({
     }
     setSubmittingAuth(true);
     try {
-      const res = await fetch(apiUrl('/api/auth/admin-login'), {
+      const res = await authRequest('/api/auth/admin-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: u, passcode: p }),
@@ -350,7 +358,7 @@ export function AdminWorkspace({
     }
     setSubmittingAuth(true);
     try {
-      const res = await fetch(apiUrl('/api/auth/manager-login'), {
+      const res = await authRequest('/api/auth/manager-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ identifier: idVal, passcode: pVal }),
