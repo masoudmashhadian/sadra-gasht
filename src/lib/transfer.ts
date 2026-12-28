@@ -7,7 +7,7 @@ export class TransferError extends Error {
   constructor(kind: 'stall' | 'network') { super(kind); this.kind = kind; }
 }
 
-export function sendJson(url: string, method: string, token: string, payload: unknown, opts: { stallMs?: number; onProgress?: (pct: number) => void } = {}): Promise<TransferResult> {
+export function sendJson(url: string, method: string, token: string, payload: unknown, opts: { stallMs?: number; onProgress?: (pct: number) => void; onUploadComplete?: () => void } = {}): Promise<TransferResult> {
   const stallMs = opts.stallMs ?? 45000;
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -18,7 +18,7 @@ export function sendJson(url: string, method: string, token: string, payload: un
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.responseType = 'text';
     xhr.upload.onprogress = e => { arm(); if (e.lengthComputable && opts.onProgress) opts.onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100))); };
-    xhr.upload.onload = arm;
+    xhr.upload.onload = () => { arm(); opts.onUploadComplete?.(); };
     xhr.onprogress = arm;
     xhr.onload = () => {
       window.clearTimeout(timer);
