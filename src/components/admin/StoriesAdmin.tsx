@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { sendJsonWithRetry, TransferError } from '../../lib/transfer';
+import { announcementsApiUrl } from '@/src/utils/api';
 import { Camera, Trash2, RefreshCw, X, Images } from 'lucide-react';
 
-const API = 'https://sadra-announcements.masoudapivpn.workers.dev/api';
+const API = announcementsApiUrl('/api');
 type Story = { id: string; title: string; images?: string[]; image?: string; imageCount?: number; createdAt: string };
 const MAX_IMAGES = 6;
 const MAX_IMAGE_CHARS = 220000;
