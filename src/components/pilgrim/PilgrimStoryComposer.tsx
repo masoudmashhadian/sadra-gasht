@@ -62,31 +62,21 @@ export function PilgrimStoryComposer() {
   const submit = async () => {
     if (busy) return;
     if (!images.length) { setMessage('برای ارسال استوری، حداقل یک عکس انتخاب کنید.'); return; }
-    setBusy(true); setMessage('در حال آماده‌سازی ارسال...');
-    const uploadId = crypto.randomUUID();
+    setBusy(true); setMessage('در حال ارسال استوری...');
     try {
-      for (let i = 0; i < images.length; i++) {
-        setMessage(`در حال ارسال عکس ${i + 1} از ${images.length}...`);
-        const result = await sendJsonWithRetry(API + '/pilgrim/stories/stage', 'POST', '', { uploadId, index: i, image: images[i] }, {
-          attempts: UPLOAD_ATTEMPTS, stallMs: 90000, backoffMs: 2500,
-          onRetry: n => setMessage(`ارتباط ناپایدار است؛ تلاش دوباره برای عکس ${i + 1} (${n} از ۶)...`)
-        });
-        if (result.status < 200 || result.status >= 300) throw new Error(result.data?.error || `ارسال عکس ${i + 1} ناموفق بود (HTTP ${result.status}).`);
-      }
-      setMessage('عکس‌ها رسیدند؛ در حال ثبت در صف بررسی ادمین...');
-      const result = await sendJsonWithRetry(API + '/pilgrim/stories', 'POST', '', { uploadId, count: images.length, title: title.trim() }, {
-        attempts: UPLOAD_ATTEMPTS, stallMs: 60000, backoffMs: 1800,
-        onRetry: n => setMessage(`در حال تلاش دوباره برای ثبت نهایی (${n})...`)
+      const result = await sendJsonWithRetry(API + '/pilgrim/stories', 'POST', '', { title: title.trim(), images }, {
+        attempts: 6, stallMs: 120000, backoffMs: 2500,
+        onProgress: pct => setMessage('در حال ارسال استوری (' + pct.toLocaleString('fa-IR') + '٪)...'),
+        onRetry: n => setMessage('اینترنت ناپایدار است؛ تلاش مجدد ' + n.toLocaleString('fa-IR') + ' از ۶...')
       });
-      if (result.status < 200 || result.status >= 300) throw new Error(result.data?.error || `ثبت استوری ناموفق بود (HTTP ${result.status}).`);
+      if (result.status < 200 || result.status >= 300) throw new Error(result.data?.error || 'ثبت استوری ناموفق بود (HTTP ' + result.status + ').');
       setMessage('استوری با موفقیت به صف بررسی ادمین ارسال شد. پس از تأیید منتشر می‌شود.');
       setImages([]); setTitle('');
     } catch (e) {
-      if (e instanceof TransferError) {
-        setMessage(e.kind === 'stall'
-          ? 'ارسال به‌دلیل کندی اینترنت متوقف شد. عکس‌ها را نگه داشتم؛ دوباره تلاش کنید.'
-          : 'ارتباط مرورگر با سرور برقرار نشد. اینترنت یا فیلترشکن را بررسی کنید و دوباره تلاش کنید.');
-      } else setMessage(e instanceof Error ? e.message : 'ارسال استوری ناموفق بود.');
+      if (e instanceof TransferError) setMessage(e.kind === 'stall'
+        ? 'پاسخ سرور پس از ارسال دریافت نشد؛ عکس‌ها حفظ شده‌اند. دوباره تلاش کنید.'
+        : 'ارتباط با سرور برقرار نشد؛ عکس‌ها حفظ شده‌اند. اینترنت را بررسی کنید و دوباره تلاش کنید.');
+      else setMessage(e instanceof Error ? e.message : 'ارسال استوری ناموفق بود.');
     } finally { setBusy(false); }
   };
 
