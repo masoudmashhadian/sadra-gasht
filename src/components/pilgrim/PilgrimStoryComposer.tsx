@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { sendJsonWithRetry, TransferError } from '../../lib/transfer';
+import { announcementsApiUrl } from '@/src/utils/api';
 import { Camera, X, Send, Loader2 } from 'lucide-react';
 
-const API = 'https://sadra-announcements.masoudcloud-ai.workers.dev/api';
+const API = announcementsApiUrl('/api');
 const MAX_IMAGES = 6;
 const MAX_IMAGE_CHARS = 220000;
 const UPLOAD_ATTEMPTS = 4;
