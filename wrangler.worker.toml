@@ -16,3 +16,7 @@ id = "e60cca58229f4e3094cd4719aa3c90c2"
 binding = "ANNOUNCEMENTS_API"
 service = "sadra-announcements"
 environment = "production"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
