@@ -106,7 +106,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { void load(); const timer = window.setInterval(() => { void load(); }, 60000); return () => window.clearInterval(timer); }, [token]);
+  useEffect(() => { void load(); const timer = window.setInterval(() => { void load(); }, 15000); return () => window.clearInterval(timer); }, [token]);
 
   const choose = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -154,7 +154,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
         setBusyLabel('در حال نهایی‌کردن استوری...');
         const r = await sendJsonWithRetry(API + '/admin/stories', 'POST', token, { title: title.trim() || 'استوری صدرا گشت', uploadId: session.id, count: images.length }, {
           stallMs: 45000, attempts: 3, backoffMs: 2000,
-          onRetry: n => setBusyLabel('اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۸...'),
+          onRetry: n => setBusyLabel('اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۳...'),
         });
         if (r.status === 409 && r.data?.code === 'stage_missing' && round === 0) { staged.current = null; continue; }
         if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'انتشار استوری ناموفق بود.'));
