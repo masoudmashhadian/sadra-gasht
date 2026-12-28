@@ -51,10 +51,22 @@ export default {
 
     // API endpoints backed by Cloudflare KV
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
-      return (onRequest as unknown as (ctx: { request: Request; env: Env }) => Promise<Response>)({
-        request,
-        env,
-      });
+      try {
+        return await (onRequest as unknown as (ctx: { request: Request; env: Env }) => Promise<Response>)({
+          request,
+          env,
+        });
+      } catch (error) {
+        console.error('api-handler-failed', error);
+        return new Response(JSON.stringify({ error: 'خطای داخلی در سرویس مدیریت رخ داد. دوباره تلاش کنید.', code: 'api_internal_error' }), {
+          status: 500,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Access-Control-Allow-Origin': '*',
+            'Cache-Control': 'no-store',
+          },
+        });
+      }
     }
 
     // Redirect browser visits on the worker root to GitHub Pages
