@@ -6,8 +6,8 @@ import { Camera, Trash2, RefreshCw, X, Images } from 'lucide-react';
 const API = announcementsApiUrl('/api');
 type Story = { id: string; title: string; images?: string[]; image?: string; imageCount?: number; createdAt: string };
 const MAX_IMAGES = 6;
-const MAX_IMAGE_CHARS = 220000;
-const TARGET_IMAGE_CHARS = 200000; // ~170 KB per photo keeps each upload request small enough for weak mobile links
+const MAX_IMAGE_CHARS = 110000;
+const TARGET_IMAGE_CHARS = 90000; // Smaller request bodies for very slow mobile links.
 const REQUEST_TIMEOUT_MS = 60000;
 
 async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
@@ -144,6 +144,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
           const label = 'ارسال عکس ' + toFa(i + 1) + ' از ' + toFa(images.length);
           setBusyLabel(label + '...');
           const r = await sendJsonWithRetry(API + '/admin/stories/stage', 'POST', token, { uploadId: session.id, index: i, image: images[i] }, {
+            stallMs: 180000, attempts: 8, backoffMs: 2500,
             onProgress: pct => setBusyLabel(label + ' (' + toFa(pct) + '٪)'),
             onRetry: n => setBusyLabel(label + ' — اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۸...'),
           });
