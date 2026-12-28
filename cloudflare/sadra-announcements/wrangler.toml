@@ -5,7 +5,7 @@ workers_dev = true
 
 [[kv_namespaces]]
 binding = "ANNOUNCEMENTS_KV"
-id = "89c8797a15ca474d9e1f1db54fba1db3"
+id = "d16faa70857d42a8a88f28184d075188"
 
 [[services]]
 binding = "AUTH_API"
