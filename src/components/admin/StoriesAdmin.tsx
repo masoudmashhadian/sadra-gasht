@@ -6,8 +6,8 @@ import { Camera, Trash2, RefreshCw, X, Images } from 'lucide-react';
 const API = announcementsApiUrl('/api');
 type Story = { id: string; title: string; images?: string[]; image?: string; imageCount?: number; createdAt: string };
 const MAX_IMAGES = 6;
-const MAX_IMAGE_CHARS = 65000;
-const TARGET_IMAGE_CHARS = 45000; // Keep each request small enough for unstable mobile connections.
+const MAX_IMAGE_CHARS = 40000;
+const TARGET_IMAGE_CHARS = 26000; // Keep each request small enough for unstable mobile connections.
 const REQUEST_TIMEOUT_MS = 60000;
 
 async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
@@ -42,7 +42,7 @@ function compressImage(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('تصویر قابل خواندن نیست.'));
       img.onload = () => {
-        const scale = Math.min(1, 720 / Math.max(img.width, img.height));
+        const scale = Math.min(1, 600 / Math.max(img.width, img.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
         canvas.height = Math.max(1, Math.round(img.height * scale));
@@ -144,9 +144,9 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
           const label = 'ارسال عکس ' + toFa(i + 1) + ' از ' + toFa(images.length);
           setBusyLabel(label + '...');
           const r = await sendJsonWithRetry(API + '/admin/stories/stage', 'POST', token, { uploadId: session.id, index: i, image: images[i] }, {
-            stallMs: 45000, attempts: 3, backoffMs: 2000,
+            stallMs: 120000, attempts: 8, backoffMs: 3000,
             onProgress: pct => setBusyLabel(label + ' (' + toFa(pct) + '٪)'),
-            onRetry: n => setBusyLabel(label + ' — اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۳...'),
+            onRetry: n => setBusyLabel(label + ' — اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۸...'),
           });
           if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'ارسال عکس ' + toFa(i + 1) + ' ناموفق بود.'));
           session.sent[i] = images[i];
@@ -207,7 +207,7 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
 
   return <section className="space-y-3 rounded-2xl border border-fuchsia-200 bg-white p-4 dark:border-fuchsia-900 dark:bg-slate-900">
     <div className="flex items-center justify-between gap-2">
-      <div><h2 className="text-sm font-black">مدیریت استوری‌ها</h2><p className="mt-1 text-xs leading-5 text-slate-500">استوری‌های ارسالی بدون کد ملی و اطلاعات شخصی به این صف می‌آیند؛ سوپر ادمین می‌تواند پس از بررسی تأیید یا حذف کند. فهرست هر دقیقه خودکار تازه می‌شود و استوری منتشرشده پس از ۲۴ ساعت منقضی می‌شود.</p></div>
+      <div><h2 className="text-sm font-black">مدیریت استوری‌ها</h2><p className="mt-1 text-xs leading-5 text-slate-500">استوری‌های ارسالی بدون کد ملی و اطلاعات شخصی به این صف می‌آیند؛ سوپر ادمین می‌تواند پس از بررسی تأیید یا حذف کند. فهرست هر ۱۵ ثانیه خودکار تازه می‌شود و استوری منتشرشده پس از ۲۴ ساعت منقضی می‌شود.</p></div>
       <button type="button" onClick={() => void load()} disabled={loading} className="rounded-lg border p-2" aria-label="بروزرسانی"><RefreshCw className="h-4 w-4" /></button>
     </div>
     <input value={title} onChange={e => setTitle(e.target.value)} maxLength={60} placeholder="عنوان استوری (اختیاری)" className="w-full rounded-xl border bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800" />
