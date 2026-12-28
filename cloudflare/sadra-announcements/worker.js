@@ -10,11 +10,10 @@ const MAX_STORIES = 8;
 const MAX_STORY_IMAGES = 6;
 const MAX_IMAGE_CHARS = 410000;
 const MAX_STORY_CHARS = 2500000;
-const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin' };
-// Pilgrim story submission is anonymous and uses no cookies or credentials. Allow browser
-// origins for these public upload routes so an installed PWA / alternate app origin cannot
-// fail its JSON preflight. Admin routes retain the canonical-origin CORS policy.
-const anonymousCors = { ...cors, 'Access-Control-Allow-Origin': '*' };
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Max-Age': '86400' };
+// CORS is intentionally open for browser clients on GitHub Pages and installed PWAs.
+// This does not grant access: admin routes still require a valid Bearer session checked server-side.
+const anonymousCors = cors;
 const json = (data, status=200, headers=cors) => new Response(JSON.stringify(data), { status, headers: { ...headers, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const clean = (v, max) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0,max) : '';
 async function read(env) { try { return await env.ANNOUNCEMENTS_KV.get(KEY, 'json') || []; } catch { return []; } }
@@ -98,7 +97,7 @@ export default { async fetch(request, env) {
       const owner = await anonymousStoryOwner(request);
       const limitKey = 'anonymous_story_daily:' + owner;
       const used = Number(await env.ANNOUNCEMENTS_KV.get(limitKey) || 0);
-      if (used >= ANONYMOUS_DAILY_LIMIT) return json({ error:'برای جلوگیری از ارسال ناخواسته، از این اینترنت در ۲۴ ساعت حداکثر ۵ استوری می‌توان فرستاد.' },429,anonymousCors);
+      if (used >= ANONYMOUS_DAILY_LIMIT) return json({ error:'برای جلوگیری از ارسال ناخواسته، از این اینترنت در ۲۴ ساعت حداکثر ۵۰۰ استوری می‌توان فرستاد.' },429,anonymousCors);
       const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '';
       let images = Array.isArray(body?.images) ? body.images : [];
       const stagedKeys = [];
