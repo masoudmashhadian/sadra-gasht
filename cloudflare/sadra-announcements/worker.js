@@ -1,5 +1,5 @@
 const ORIGIN = 'https://masoudmashhadian.github.io';
-const AUTH_BASE = 'https://sadra-gasht-api.masoudcloud-ai.workers.dev';
+const AUTH_BASE = 'https://sadra-gasht-api.masoudapivpn.workers.dev';
 const KEY = 'announcements_v1';
 const SLIDES_KEY = 'homepage_slides_v1';
 const STORIES_KEY = 'stories_v1';
