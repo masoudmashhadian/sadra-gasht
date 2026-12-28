@@ -95,35 +95,39 @@ export default { async fetch(request, env) {
   if (url.pathname === '/api/pilgrim/stories' && request.method === 'POST') {
     let body; try { body = await request.json(); } catch { return json({ error:'درخواست نامعتبر است.' },400,anonymousCors); }
     try {
-    const owner = await anonymousStoryOwner(request);
-    const limitKey = 'anonymous_story_daily:' + owner;
-    const used = Number(await env.ANNOUNCEMENTS_KV.get(limitKey) || 0);
-    if (used >= ANONYMOUS_DAILY_LIMIT) return json({ error:'برای جلوگیری از ارسال ناخواسته، از این اینترنت در ۲۴ ساعت حداکثر ۵ استوری می‌توان فرستاد.' },429,anonymousCors);
-    const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '';
-    const count = Number(body?.count);
-    if (!STAGE_ID.test(uploadId) || !Number.isInteger(count) || count < 1 || count > MAX_STORY_IMAGES) return json({ error:'اطلاعات ارسال استوری نامعتبر است.' },400,anonymousCors);
-    const images = [];
-    const stagedKeys = [];
-    for (let i=0;i<count;i++) {
-      const key = PILGRIM_STAGE_PREFIX + owner + ':' + uploadId + ':' + i;
-      const image = await env.ANNOUNCEMENTS_KV.get(key);
-      if (!image) return json({ error:'بخشی از عکس‌ها به سرور نرسیده است؛ دوباره ارسال کنید.',code:'stage_missing' },409,anonymousCors);
-      images.push(image); stagedKeys.push(key);
-    }
-    const all = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
-    const pending = Array.isArray(all) ? all : [];
-    if (pending.length >= 12) return json({ error:'صف بررسی استوری‌ها موقتاً پر است؛ لطفاً بعداً دوباره تلاش کنید.' },429,anonymousCors);
-    const story = { id:'anonymous-story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(body?.title,60) || 'استوری زائر', images, image:images[0], imageCount:images.length, createdAt:new Date().toISOString(), status:'pending' };
-    pending.unshift(story);
-    const encodedPending = JSON.stringify(pending);
-    if (new TextEncoder().encode(encodedPending).length > 23*1024*1024) return json({ error:'فضای صف بررسی کافی نیست؛ لطفاً بعداً دوباره تلاش کنید.' },413,anonymousCors);
-    await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,encodedPending);
-    await env.ANNOUNCEMENTS_KV.put(limitKey,String(used+1),{expirationTtl:86400});
-    await Promise.all(stagedKeys.map(k=>env.ANNOUNCEMENTS_KV.delete(k).catch(()=>undefined)));
-    return json({ok:true,message:'استوری بدون اطلاعات هویتی برای بررسی ادمین ارسال شد.'},201,anonymousCors);
+      const owner = await anonymousStoryOwner(request);
+      const limitKey = 'anonymous_story_daily:' + owner;
+      const used = Number(await env.ANNOUNCEMENTS_KV.get(limitKey) || 0);
+      if (used >= ANONYMOUS_DAILY_LIMIT) return json({ error:'برای جلوگیری از ارسال ناخواسته، از این اینترنت در ۲۴ ساعت حداکثر ۵ استوری می‌توان فرستاد.' },429,anonymousCors);
+      const uploadId = typeof body?.uploadId === 'string' ? body.uploadId : '';
+      let images = Array.isArray(body?.images) ? body.images : [];
+      const stagedKeys = [];
+      // Direct compact request avoids cross-location KV read-after-write races.
+      if (!images.length) {
+        const count = Number(body?.count);
+        if (!STAGE_ID.test(uploadId) || !Number.isInteger(count) || count < 1 || count > MAX_STORY_IMAGES) return json({ error:'اطلاعات ارسال استوری نامعتبر است.' },400,anonymousCors);
+        for (let i=0;i<count;i++) {
+          const key = PILGRIM_STAGE_PREFIX + owner + ':' + uploadId + ':' + i;
+          const image = await env.ANNOUNCEMENTS_KV.get(key);
+          if (!image) return json({ error:'بخشی از عکس‌ها به سرور نرسیده است؛ دوباره ارسال کنید.',code:'stage_missing' },409,anonymousCors);
+          images.push(image); stagedKeys.push(key);
+        }
+      }
+      if (!images.length || images.length > MAX_STORY_IMAGES || images.some(x => typeof x !== 'string' || !WEBP.test(x) || x.length > MAX_IMAGE_CHARS) || images.reduce((n,x)=>n+x.length,0) > MAX_STORY_CHARS) return json({ error:'عکس‌ها نامعتبرند یا حجم مجموع آن‌ها بیش از حد مجاز است.',code:'invalid_images' },413,anonymousCors);
+      const all = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
+      const pending = Array.isArray(all) ? all : [];
+      if (pending.length >= 12) return json({ error:'صف بررسی استوری‌ها موقتاً پر است؛ لطفاً بعداً دوباره تلاش کنید.' },429,anonymousCors);
+      const story = { id:'anonymous-story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(body?.title,60) || 'استوری زائر', images, image:images[0], imageCount:images.length, createdAt:new Date().toISOString(), status:'pending' };
+      pending.unshift(story);
+      const encodedPending = JSON.stringify(pending);
+      if (new TextEncoder().encode(encodedPending).length > 23*1024*1024) return json({ error:'فضای صف بررسی کافی نیست؛ لطفاً بعداً دوباره تلاش کنید.' },413,anonymousCors);
+      await env.ANNOUNCEMENTS_KV.put(PENDING_STORIES_KEY,encodedPending);
+      await env.ANNOUNCEMENTS_KV.put(limitKey,String(used+1),{expirationTtl:86400});
+      await Promise.all(stagedKeys.map(k=>env.ANNOUNCEMENTS_KV.delete(k).catch(()=>undefined)));
+      return json({ok:true,message:'استوری بدون اطلاعات هویتی برای بررسی ادمین ارسال شد.'},201,anonymousCors);
     } catch (error) {
       console.error('pilgrim-story-submit-storage-failed', error);
-      return json({ error:'ثبت استوری روی سرور انجام نشد؛ عکس‌ها را دوباره ارسال کنید.', code:'story_storage_failed' },503,anonymousCors);
+      return json({ error:'ثبت استوری روی سرور انجام نشد؛ دوباره تلاش کنید.', code:'story_storage_failed' },503,anonymousCors);
     }
   }
   if (url.pathname === '/api/public/slides' && request.method === 'GET') { const slides = await env.ANNOUNCEMENTS_KV.get(SLIDES_KEY, 'json') || []; return json({ slides: Array.isArray(slides) ? slides : [] }); }
