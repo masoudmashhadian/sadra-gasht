@@ -6,8 +6,8 @@ import { Camera, Trash2, RefreshCw, X, Images } from 'lucide-react';
 const API = announcementsApiUrl('/api');
 type Story = { id: string; title: string; images?: string[]; image?: string; imageCount?: number; createdAt: string };
 const MAX_IMAGES = 6;
-const MAX_IMAGE_CHARS = 110000;
-const TARGET_IMAGE_CHARS = 90000; // Smaller request bodies for very slow mobile links.
+const MAX_IMAGE_CHARS = 65000;
+const TARGET_IMAGE_CHARS = 45000; // Keep each request small enough for unstable mobile connections.
 const REQUEST_TIMEOUT_MS = 60000;
 
 async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
@@ -42,7 +42,7 @@ function compressImage(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('تصویر قابل خواندن نیست.'));
       img.onload = () => {
-        const scale = Math.min(1, 1080 / Math.max(img.width, img.height));
+        const scale = Math.min(1, 720 / Math.max(img.width, img.height));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
         canvas.height = Math.max(1, Math.round(img.height * scale));
@@ -144,9 +144,9 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
           const label = 'ارسال عکس ' + toFa(i + 1) + ' از ' + toFa(images.length);
           setBusyLabel(label + '...');
           const r = await sendJsonWithRetry(API + '/admin/stories/stage', 'POST', token, { uploadId: session.id, index: i, image: images[i] }, {
-            stallMs: 180000, attempts: 8, backoffMs: 2500,
+            stallMs: 45000, attempts: 3, backoffMs: 2000,
             onProgress: pct => setBusyLabel(label + ' (' + toFa(pct) + '٪)'),
-            onRetry: n => setBusyLabel(label + ' — اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۸...'),
+            onRetry: n => setBusyLabel(label + ' — اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۳...'),
           });
           if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'ارسال عکس ' + toFa(i + 1) + ' ناموفق بود.'));
           session.sent[i] = images[i];
