@@ -64,7 +64,7 @@ async function getStories(env) {
 const PENDING_STORIES_KEY = 'pending_pilgrim_stories_v1';
 const REJECTED_STORIES_KEY = 'rejected_pilgrim_stories_v1';
 const PILGRIM_STAGE_PREFIX = 'anonymous_story_stage_v2:';
-const ANONYMOUS_DAILY_LIMIT = 5;
+const ANONYMOUS_DAILY_LIMIT = 500;
 async function anonymousStoryOwner(request) {
   // Hash the connecting IP for short-lived abuse control; never store the raw address.
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
@@ -116,7 +116,7 @@ export default { async fetch(request, env) {
       if (!images.length || images.length > MAX_STORY_IMAGES || images.some(x => typeof x !== 'string' || !WEBP.test(x) || x.length > MAX_IMAGE_CHARS) || images.reduce((n,x)=>n+x.length,0) > MAX_STORY_CHARS) return json({ error:'عکس‌ها نامعتبرند یا حجم مجموع آن‌ها بیش از حد مجاز است.',code:'invalid_images' },413,anonymousCors);
       const all = await env.ANNOUNCEMENTS_KV.get(PENDING_STORIES_KEY,'json') || [];
       const pending = Array.isArray(all) ? all : [];
-      if (pending.length >= 12) return json({ error:'صف بررسی استوری‌ها موقتاً پر است؛ لطفاً بعداً دوباره تلاش کنید.' },429,anonymousCors);
+      if (pending.length >= 300) return json({ error:'صف بررسی استوری‌ها موقتاً پر است؛ لطفاً پس از بررسی موارد قبلی دوباره تلاش کنید.' },429,anonymousCors);
       const story = { id:'anonymous-story-'+Date.now()+'-'+crypto.randomUUID().slice(0,8), title:clean(body?.title,60) || 'استوری زائر', images, image:images[0], imageCount:images.length, createdAt:new Date().toISOString(), status:'pending' };
       pending.unshift(story);
       const encodedPending = JSON.stringify(pending);
