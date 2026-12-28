@@ -128,45 +128,21 @@ export function StoriesAdmin({ token, onToast }: { token: string; onToast: (msg:
     } finally { setBusy(false); setBusyLabel(''); }
   };
 
-  // Photos already accepted by the server for the current upload, so a retry only re-sends what is missing.
-  const staged = useRef<{ id: string; sent: (string | undefined)[] } | null>(null);
-  const toFa = (n: number) => n.toLocaleString('fa-IR');
-
   const publish = async () => {
     if (!images.length || busy) return;
     setBusy(true);
+    setBusyLabel('در حال ارسال و انتشار استوری...');
     try {
-      for (let round = 0; round < 2; round++) {
-        if (!staged.current) staged.current = { id: crypto.randomUUID(), sent: [] };
-        const session = staged.current;
-        for (let i = 0; i < images.length; i++) {
-          if (session.sent[i] === images[i]) continue;
-          const label = 'ارسال عکس ' + toFa(i + 1) + ' از ' + toFa(images.length);
-          setBusyLabel(label + '...');
-          const r = await sendJsonWithRetry(API + '/admin/stories/stage', 'POST', token, { uploadId: session.id, index: i, image: images[i] }, {
-            stallMs: 120000, attempts: 8, backoffMs: 3000,
-            onProgress: pct => setBusyLabel(label + ' (' + toFa(pct) + '٪)'),
-            onUploadComplete: () => setBusyLabel(label + ' (۱۰۰٪؛ عکس ارسال شد، در انتظار تأیید سرور...)'),
-            onRetry: n => setBusyLabel(label + ' — اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۸...'),
-          });
-          if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'ارسال عکس ' + toFa(i + 1) + ' ناموفق بود.'));
-          session.sent[i] = images[i];
-        }
-        setBusyLabel('در حال نهایی‌کردن استوری...');
-        const r = await sendJsonWithRetry(API + '/admin/stories', 'POST', token, { title: title.trim() || 'استوری صدرا گشت', uploadId: session.id, count: images.length }, {
-          stallMs: 45000, attempts: 3, backoffMs: 2000,
-          onRetry: n => setBusyLabel('اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۳...'),
-        });
-        if (r.status === 409 && r.data?.code === 'stage_missing' && round === 0) { staged.current = null; continue; }
-        if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'انتشار استوری ناموفق بود.'));
-        const d = r.data || {};
-        setItems(Array.isArray(d.stories) ? d.stories : d.story ? [d.story, ...items] : items);
-        staged.current = null;
-        setTitle('');
-        setImages([]);
-        onToast('استوری چندعکسی منتشر شد و پس از ۲۴ ساعت منقضی می‌شود.', 'ok');
-        return;
-      }
+      const r = await sendJsonWithRetry(API + '/admin/stories', 'POST', token, { title: title.trim() || 'استوری صدرا گشت', images }, {
+        stallMs: 120000, attempts: 6, backoffMs: 2500,
+        onProgress: pct => setBusyLabel('ارسال استوری (' + toFa(pct) + '٪)...'),
+        onRetry: n => setBusyLabel('اینترنت کند است؛ تلاش مجدد ' + toFa(n) + ' از ۶...')
+      });
+      if (r.status < 200 || r.status >= 300) throw new Error(requestError(r.status, r.data?.error || 'انتشار استوری ناموفق بود.'));
+      const d = r.data || {};
+      setItems(Array.isArray(d.stories) ? d.stories : d.story ? [d.story, ...items] : items);
+      setTitle(''); setImages([]);
+      onToast('استوری با موفقیت منتشر شد و پس از ۲۴ ساعت منقضی می‌شود.', 'ok');
     } catch (e) {
       onToast(errorMessage(e, 'خطا در انتشار استوری'), 'warn');
     } finally { setBusy(false); setBusyLabel(''); }
