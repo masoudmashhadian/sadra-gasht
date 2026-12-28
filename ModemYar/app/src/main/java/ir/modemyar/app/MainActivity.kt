@@ -2,6 +2,13 @@ package ir.modemyar.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import java.net.URL
+import java.net.HttpURLConnection
+import org.json.JSONTokener
+import android.webkit.HttpAuthHandler
+import android.webkit.CookieManager
+import android.util.Base64
+import android.text.InputType
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Build
@@ -49,6 +56,10 @@ class MainActivity : Activity() {
     private var devices: List<Device> = emptyList()
     private var scanning = false
     private var sampling = false
+    private var auth: String? = null
+    private var pending = ByteArray(0)
+    private val captured = StringBuilder()
+    private var captureCount = 0
 
     private val monitor = object : Runnable {
         override fun run() {
@@ -193,6 +204,11 @@ class MainActivity : Activity() {
 
     private fun scan() {
         if (scanning) return
+        if (Net.vpnActive(this)) {
+            return message("VPN روشن است", "با VPN روشن، اسکن دستگاه‌های خیالی نشان می‌دهد. VPN را خاموش کن و دوباره اسکن کن.")
+        }
+        devices = emptyList()
+        deviceList.removeAllViews()
         val info = Net.info(this) ?: return toast("اول به وای‌فای مودم وصل شو.")
         scanning = true
         scanButton.isEnabled = false
@@ -219,6 +235,7 @@ class MainActivity : Activity() {
         ?: if (d.isGateway) "مودم" else if (d.isSelf) "همین گوشی" else d.name ?: guessType(d)
 
     private fun guessType(d: Device) = when {
+        d.ports.size >= 6 -> "دستگاه ناشناس"
         9100 in d.ports -> "پرینتر"
         554 in d.ports -> "دوربین مداربسته"
         62078 in d.ports -> "آیفون / آیپد"
@@ -323,6 +340,8 @@ class MainActivity : Activity() {
     private fun panelPage(): View {
         val column = Ui.column(this)
         column.addView(Ui.button(this, "بارگذاری دوباره پنل مودم") { openPanel() })
+        column.addView(Ui.button(this, "ثبت ساختار این صفحه") { capturePage() })
+        column.addView(Ui.button(this, "ذخیره فایل صفحه‌های ثبت‌شده") { saveCapture() })
         webHolder = FrameLayout(this)
         column.addView(webHolder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         return column
@@ -339,11 +358,81 @@ class MainActivity : Activity() {
             w.settings.displayZoomControls = false
             w.settings.useWideViewPort = true
             w.settings.loadWithOverviewMode = true
-            w.webViewClient = WebViewClient()
+            w.webViewClient = object : WebViewClient() {
+                override fun onReceivedHttpAuthRequest(v: WebView, handler: HttpAuthHandler, host: String, realm: String) {
+                    askLogin(handler)
+                }
+            }
+            w.setDownloadListener { url, _, _, _, _ -> downloadBackup(url) }
             webHolder.addView(w)
             web = w
         }
         view.loadUrl("http://$gateway/")
+    }
+
+    private fun askLogin(handler: HttpAuthHandler) {
+        val box = Ui.column(this)
+        val user = EditText(this).apply { hint = "نام کاربری"; setSingleLine() }
+        val pass = EditText(this).apply {
+            hint = "رمز"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        box.addView(user)
+        box.addView(pass)
+        AlertDialog.Builder(this).setTitle("ورود به مودم").setView(box).setCancelable(false)
+            .setPositiveButton("ورود") { _, _ ->
+                auth = "Basic " + Base64.encodeToString("${user.text}:${pass.text}".toByteArray(), Base64.NO_WRAP)
+                handler.proceed(user.text.toString(), pass.text.toString())
+            }
+            .setNegativeButton("انصراف") { _, _ -> handler.cancel() }.show()
+    }
+
+    /** فایل پشتیبانی که خود پنل مودم می‌دهد را دانلود و ذخیره می‌کند. */
+    private fun downloadBackup(url: String) {
+        val cookie = CookieManager.getInstance().getCookie(url)
+        val login = auth
+        background({
+            try {
+                val c = URL(url).openConnection() as HttpURLConnection
+                c.connectTimeout = 5000
+                c.readTimeout = 10000
+                cookie?.let { c.setRequestProperty("Cookie", it) }
+                login?.let { c.setRequestProperty("Authorization", it) }
+                if (c.responseCode == 200) c.inputStream.use { it.readBytes() } else ByteArray(0)
+            } catch (_: Exception) { ByteArray(0) }
+        }) { bytes ->
+            if (bytes.isEmpty()) toast("دانلود پشتیبان ناموفق بود.") else save("modem-backup.conf", bytes)
+        }
+    }
+
+    private fun capturePage() {
+        val view = web ?: return toast("اول پنل مودم را باز کن.")
+        val script = "(function f(w){var s='';try{s='\\n<!-- PAGE '+w.location.pathname+' -->\\n'+" +
+            "w.document.documentElement.outerHTML}catch(e){}" +
+            "for(var i=0;i<w.frames.length;i++){s+=f(w.frames[i])}return s})(window)"
+        view.evaluateJavascript(script) { json ->
+            val html = try { JSONTokener(json).nextValue() as String } catch (_: Exception) { "" }
+            if (html.isBlank()) return@evaluateJavascript toast("چیزی ثبت نشد.")
+            captured.append(Redactor.clean(html))
+            captureCount++
+            toast("ثبت شد ($captureCount صفحه)")
+        }
+    }
+
+    private fun saveCapture() {
+        if (captureCount == 0) return toast("هنوز صفحه‌ای ثبت نکرده‌ای.")
+        save("modem-pages.txt", captured.toString().toByteArray())
+    }
+
+    private fun save(name: String, bytes: ByteArray) {
+        pending = bytes
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_TITLE, name)
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, 702)
     }
 
     private fun exportReport() {
@@ -363,7 +452,15 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         val uri = data?.data
-        if (requestCode != 701 || resultCode != RESULT_OK || uri == null) return
+        if (resultCode != RESULT_OK || uri == null) return
+        if (requestCode == 702) {
+            try {
+                contentResolver.openOutputStream(uri)?.use { it.write(pending) }
+                toast("فایل ذخیره شد.")
+            } catch (_: Exception) { toast("ذخیره ناموفق بود.") }
+            return
+        }
+        if (requestCode != 701) return
         try {
             contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { out ->
                 devices.forEach { out.write("${it.ip}\t${displayName(it)}\t${it.ports.joinToString(",")}\n") }

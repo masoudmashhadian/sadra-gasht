@@ -43,6 +43,12 @@ object Net {
         5000 to "UPnP", 7547 to "TR-069", 8008 to "Cast", 8080 to "HTTP-Alt", 9100 to "پرینتر", 62078 to "آیفون/آیپد"
     )
 
+    fun vpnActive(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        @Suppress("DEPRECATION")
+        return cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true }
+    }
+
     /** اطلاعات شبکه Wi-Fi فعال؛ اگر Wi-Fi وصل نباشد null برمی‌گرداند (حتی با VPN روشن). */
     @Suppress("DEPRECATION")
     fun info(context: Context): NetInfo? {
