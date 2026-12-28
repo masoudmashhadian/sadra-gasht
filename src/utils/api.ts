@@ -8,7 +8,7 @@ export function apiUrl(path: string): string {
   return `${API_BASE}${normalized}`;
 }
 
-const rawAnnouncementsBase = (import.meta.env.VITE_ANNOUNCEMENTS_API_BASE as string | undefined) ?? 'https://sadra-announcements.masoudapivpn.workers.dev';
+const rawAnnouncementsBase = (import.meta.env.VITE_ANNOUNCEMENTS_API_BASE as string | undefined) ?? (API_BASE + '/stories-api');
 
 export const ANNOUNCEMENTS_API_BASE = rawAnnouncementsBase.replace(/\/+$/, '');
 
