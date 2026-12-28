@@ -123,14 +123,21 @@ function json(data: unknown, status = 200): Response {
 }
 
 async function getEnv(kv: KVNamespace, env: any) {
-  const adminUsername = (env.SADRA_ADMIN_USERNAME || await kv.get('ADMIN_USERNAME') || 'admin').toString().toLowerCase();
-  const adminPasscode = env.SADRA_ADMIN_PASSCODE || await kv.get('ADMIN_PASSCODE');
-  let sessionSecret = env.SADRA_SESSION_SECRET || await kv.get('SESSION_SECRET');
+  // Read independent settings concurrently; serial KV reads made every admin login wait
+  // for three network round-trips before password verification even began.
+  const [storedUsername, storedPasscode, storedSecret] = await Promise.all([
+    env.SADRA_ADMIN_USERNAME ? Promise.resolve(null) : kv.get('ADMIN_USERNAME'),
+    env.SADRA_ADMIN_PASSCODE ? Promise.resolve(null) : kv.get('ADMIN_PASSCODE'),
+    env.SADRA_SESSION_SECRET ? Promise.resolve(null) : kv.get('SESSION_SECRET'),
+  ]);
+  const adminUsername = (env.SADRA_ADMIN_USERNAME || storedUsername || 'admin').toString().toLowerCase();
+  const adminPasscode = env.SADRA_ADMIN_PASSCODE || storedPasscode;
+  let sessionSecret = env.SADRA_SESSION_SECRET || storedSecret;
   if (!sessionSecret) {
     sessionSecret = randomBytesHex(32);
     await kv.put('SESSION_SECRET', sessionSecret);
   }
-  return { adminUsername: adminUsername.toLowerCase(), adminPasscode, sessionSecret };
+  return { adminUsername, adminPasscode, sessionSecret };
 }
 
 export interface Env {
