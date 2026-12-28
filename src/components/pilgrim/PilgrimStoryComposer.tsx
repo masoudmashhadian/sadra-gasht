@@ -5,8 +5,9 @@ import { Camera, X, Send, Loader2 } from 'lucide-react';
 
 const API = announcementsApiUrl('/api');
 const MAX_IMAGES = 6;
-const MAX_IMAGE_CHARS = 220000;
-const UPLOAD_ATTEMPTS = 4;
+const MAX_IMAGE_CHARS = 65000;
+const TARGET_IMAGE_CHARS = 45000;
+const UPLOAD_ATTEMPTS = 6;
 
 async function toWebp(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('فقط فایل تصویری انتخاب کنید.');
@@ -20,14 +21,23 @@ async function toWebp(file: File): Promise<string> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('تصویر قابل خواندن نیست.')); img.src = url;
   });
-  const scale = Math.min(1, 1080 / Math.max(image.width, image.height));
+  const scale = Math.min(1, 720 / Math.max(image.width, image.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(image.width * scale)); canvas.height = Math.max(1, Math.round(image.height * scale));
   const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('فشرده‌سازی عکس پشتیبانی نمی‌شود.');
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  let data = canvas.toDataURL('image/webp', 0.66);
-  for (let q = 0.58; data.length > MAX_IMAGE_CHARS && q >= 0.38; q -= 0.07) data = canvas.toDataURL('image/webp', q);
-  if (!data.startsWith('data:image/webp') || data.length > MAX_IMAGE_CHARS) throw new Error('حجم عکس زیاد است؛ عکس کوچک‌تری انتخاب کنید.');
+  let data = canvas.toDataURL('image/webp', 0.62);
+  for (let q = 0.54; data.length > TARGET_IMAGE_CHARS && q >= 0.34; q -= 0.06) data = canvas.toDataURL('image/webp', q);
+  for (let step = 0; data.length > TARGET_IMAGE_CHARS && step < 7 && canvas.width > 320; step++) {
+    const w = Math.max(1, Math.round(canvas.width * 0.82)), h = Math.max(1, Math.round(canvas.height * 0.82));
+    const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+    const tctx = tmp.getContext('2d'); if (!tctx) break;
+    tctx.drawImage(canvas, 0, 0, w, h);
+    canvas.width = w; canvas.height = h;
+    const resized = canvas.getContext('2d'); if (!resized) break;
+    resized.drawImage(tmp, 0, 0); data = canvas.toDataURL('image/webp', 0.5);
+  }
+  if (!data.startsWith('data:image/webp') || data.length > MAX_IMAGE_CHARS) throw new Error('حجم عکس پس از فشرده‌سازی هنوز زیاد است؛ عکس دیگری انتخاب کنید.');
   return data;
 }
 
@@ -58,8 +68,8 @@ export function PilgrimStoryComposer() {
       for (let i = 0; i < images.length; i++) {
         setMessage(`در حال ارسال عکس ${i + 1} از ${images.length}...`);
         const result = await sendJsonWithRetry(API + '/pilgrim/stories/stage', 'POST', '', { uploadId, index: i, image: images[i] }, {
-          attempts: UPLOAD_ATTEMPTS, stallMs: 60000, backoffMs: 1800,
-          onRetry: n => setMessage(`ارتباط ناپایدار است؛ تلاش دوباره برای عکس ${i + 1} (${n})...`)
+          attempts: UPLOAD_ATTEMPTS, stallMs: 90000, backoffMs: 2500,
+          onRetry: n => setMessage(`ارتباط ناپایدار است؛ تلاش دوباره برای عکس ${i + 1} (${n} از ۶)...`)
         });
         if (result.status < 200 || result.status >= 300) throw new Error(result.data?.error || `ارسال عکس ${i + 1} ناموفق بود (HTTP ${result.status}).`);
       }
