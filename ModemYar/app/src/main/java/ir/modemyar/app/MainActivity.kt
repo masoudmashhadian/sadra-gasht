@@ -1,323 +1,390 @@
 package ir.modemyar.app
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.Socket
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
-data class LanDevice(val ip: String, val name: String, val mac: String, val gateway: Boolean = false)
-
 class MainActivity : Activity() {
-    private val pool = Executors.newFixedThreadPool(40)
-    private lateinit var root: LinearLayout
-    private lateinit var status: TextView
-    private lateinit var deviceArea: LinearLayout
-    private lateinit var scanButton: Button
-    private var gatewayIp: String? = null
-    private var lastDevices: List<LanDevice> = emptyList()
-    private var pendingReport: String = ""
+    private val io = Executors.newCachedThreadPool()
+    private val main = Handler(Looper.getMainLooper())
+    private val prefs by lazy { getSharedPreferences("devices", MODE_PRIVATE) }
 
-    private val navy = Color.rgb(13, 28, 48)
-    private val blue = Color.rgb(28, 111, 190)
-    private val ink = Color.rgb(26, 43, 61)
-    private val muted = Color.rgb(104, 122, 141)
-    private val pale = Color.rgb(241, 246, 251)
+    private lateinit var content: FrameLayout
+    private val pages = ArrayList<View>()
+    private val tabs = ArrayList<TextView>()
+    private var current = 0
+
+    private lateinit var netText: TextView
+    private lateinit var internetText: TextView
+    private lateinit var graph: LatencyGraph
+    private lateinit var deviceList: LinearLayout
+    private lateinit var scanButton: TextView
+    private lateinit var progress: ProgressBar
+    private lateinit var toolResult: TextView
+    private var web: WebView? = null
+    private lateinit var webHolder: FrameLayout
+
+    private var devices: List<Device> = emptyList()
+    private var scanning = false
+    private var sampling = false
+
+    private val monitor = object : Runnable {
+        override fun run() {
+            refreshStatus()
+            main.postDelayed(this, 2000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = navy
-        window.navigationBarColor = navy
-        buildScreen()
-        detectNetwork()
+        window.statusBarColor = Ui.BG
+        window.navigationBarColor = Ui.BG
+
+        val root = Ui.column(this).apply {
+            setBackgroundColor(Ui.BG)
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                view.setPadding(
+                    insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight, insets.systemWindowInsetBottom
+                )
+            }
+            insets
+        }
+
+        content = FrameLayout(this)
+        root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        pages.add(homePage())
+        pages.add(devicesPage())
+        pages.add(toolsPage())
+        pages.add(panelPage())
+        pages.forEach { content.addView(it) }
+
+        val bar = LinearLayout(this).apply { setBackgroundColor(Ui.CARD) }
+        listOf("◉\nوضعیت", "▦\nدستگاه‌ها", "✦\nابزارها", "⚙\nپنل مودم").forEachIndexed { i, title ->
+            val tab = Ui.label(this, title, 12f, Ui.MUTED, true).apply {
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_GRAVITY
+                setPadding(0, Ui.dp(context, 10), 0, Ui.dp(context, 10))
+                setOnClickListener { show(i) }
+            }
+            tabs.add(tab)
+            bar.addView(tab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        root.addView(bar)
+        setContentView(root)
+        show(0)
     }
 
-    private fun buildScreen() {
-        val scroll = ScrollView(this).apply { setBackgroundColor(pale) }
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(28))
-        }
-        scroll.addView(root)
-        setContentView(scroll)
-
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(22))
-            setBackgroundColor(navy)
-        }
-        header.addView(label("مودم‌یار", 27f, Color.WHITE, true))
-        header.addView(label("مدیریت هوشمند شبکه خانگی", 14f, Color.rgb(193, 214, 235), false))
-        header.addView(label("D-Link DSL-2750U  •  H/W V2  •  ME_1.16", 12f, Color.WHITE, true).apply {
-            setPadding(0, dp(14), 0, 0)
-        })
-        root.addView(header, matchWrap())
-
-        root.addView(sectionTitle("وضعیت اتصال"))
-        val statusCard = card()
-        status = label("در حال بررسی شبکه…", 15f, ink, true)
-        statusCard.addView(status)
-        root.addView(statusCard, matchWrap())
-
-        root.addView(sectionTitle("دستگاه‌های متصل به شبکه"))
-        scanButton = Button(this).apply {
-            text = "اسکن خودکار شبکه"
-            isAllCaps = false
-            setTextColor(Color.WHITE)
-            setBackgroundColor(blue)
-            setOnClickListener { scanNetwork() }
-        }
-        root.addView(scanButton, matchWrap())
-
-        deviceArea = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(deviceArea, matchWrap())
-
-        root.addView(sectionTitle("ابزارهای مودم"))
-        val tools = card()
-        tools.addView(actionButton("باز کردن پنل مودم") { openRouter() })
-        tools.addView(actionButton("بررسی سلامت اتصال") { runDiagnostics() })
-        tools.addView(actionButton("ذخیره گزارش دستگاه‌ها") { exportReport() })
-        tools.addView(actionButton("مدیریت محدودیت‌ها و فیلتر MAC") {
-            AlertDialog.Builder(this)
-                .setTitle("نیازمند بررسی فریمور")
-                .setMessage("برای اعمال قطع اینترنت، سهمیه و زمان‌بندی واقعی باید رابط مدیریتی ME_1.16 و روش احراز هویت آن شناسایی و آزمایش شود. این نسخه هنوز فرمانی به مودم ارسال نمی‌کند.")
-                .setPositiveButton("متوجه شدم", null).show()
-        })
-        root.addView(tools, matchWrap())
-
-        root.addView(label("امنیت: رمز مودم در برنامه ذخیره نمی‌شود. هیچ تغییری در تنظیمات مودم بدون تأیید شما انجام نمی‌شود.", 12f, muted, false).apply {
-            setPadding(dp(4), dp(14), dp(4), 0)
-        })
-        root.addView(label("نسخه 1.0.0 • اسکن شبکه محلی ممکن است بسته به تنظیمات اندروید یا مودم، همه دستگاه‌ها را پیدا نکند.", 11f, muted, false).apply {
-            setPadding(dp(4), dp(8), dp(4), 0)
-        })
+    override fun onResume() { super.onResume(); main.post(monitor) }
+    override fun onPause() { main.removeCallbacks(monitor); super.onPause() }
+    override fun onDestroy() {
+        io.shutdownNow()
+        web?.destroy()
+        super.onDestroy()
     }
 
-    private fun detectNetwork() {
-        val info = try {
-            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-            wm.dhcpInfo
-        } catch (_: Exception) { null }
-
-        gatewayIp = info?.let { intToIp(it.gateway) }
-        val localIp = info?.let { intToIp(it.ipAddress) } ?: "نامشخص"
-        val gateway = gatewayIp ?: "نامشخص"
-        status.text = "IP گوشی: $localIp\nدروازه شبکه: $gateway\nمودم هدف: D-Link DSL-2750U"
-        if (gatewayIp == null || localIp == "0.0.0.0" || localIp == "نامشخص") {
-            status.text = "اتصال Wi‑Fi یا اطلاعات شبکه در دسترس نیست. به وای‌فای مودم وصل شو و دوباره اسکن کن."
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val w = web
+        when {
+            current == 3 && w != null && w.canGoBack() -> w.goBack()
+            current != 0 -> show(0)
+            else -> @Suppress("DEPRECATION") super.onBackPressed()
         }
     }
 
-    private fun scanNetwork() {
-        detectNetwork()
-        val gw = gatewayIp
-        if (gw == null) {
-            Toast.makeText(this, "ابتدا به وای‌فای مودم وصل شو.", Toast.LENGTH_LONG).show()
+    private fun show(index: Int) {
+        current = index
+        pages.forEachIndexed { i, p -> p.visibility = if (i == index) View.VISIBLE else View.GONE }
+        tabs.forEachIndexed { i, t -> t.setTextColor(if (i == index) Ui.ACCENT else Ui.MUTED) }
+        if (index == 3 && web == null) openPanel()
+    }
+
+    private fun page(title: String, subtitle: String, build: (LinearLayout) -> Unit): View {
+        val column = Ui.column(this).apply {
+            val p = Ui.dp(context, 16)
+            setPadding(p, p, p, p)
+        }
+        column.addView(Ui.label(this, title, 26f, Ui.TEXT, true))
+        column.addView(Ui.label(this, subtitle, 13f, Ui.MUTED).apply {
+            setPadding(0, 0, 0, Ui.dp(context, 14))
+        })
+        build(column)
+        return ScrollView(this).apply { addView(column) }
+    }
+
+    private fun homePage() = page("مودم‌یار", "D-Link DSL-2750U و شبکه خانگی") { c ->
+        val statusCard = Ui.card(this)
+        internetText = Ui.label(this, "در حال بررسی…", 20f, Ui.MUTED, true)
+        statusCard.addView(internetText)
+        graph = LatencyGraph(this)
+        statusCard.addView(graph, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 130)))
+        statusCard.addView(Ui.label(this, "تأخیر زنده تا اینترنت (نقطه قرمز = بدون پاسخ)", 11f, Ui.MUTED))
+        c.addView(statusCard)
+        val netCard = Ui.card(this)
+        netText = Ui.label(this, "", 14f)
+        netCard.addView(netText)
+        c.addView(netCard)
+        c.addView(Ui.button(this, "اسکن دستگاه‌های شبکه", true) { show(1); scan() })
+    }
+
+    private fun refreshStatus() {
+        val info = Net.info(this)
+        if (info == null) {
+            netText.text = "به Wi‑Fi وصل نیستی."
+            internetText.text = "وای‌فای مودم را وصل کن"
+            internetText.setTextColor(Ui.WARN)
             return
         }
+        val signal = info.signalDbm?.let {
+            val quality = if (it >= -55) "عالی" else if (it >= -67) "خوب" else if (it >= -75) "متوسط" else "ضعیف"
+            "$quality ($it dBm)"
+        } ?: "نامشخص"
+        netText.text = "سیگنال: $signal\nسرعت لینک: ${info.linkMbps?.let { "$it Mbps" } ?: "نامشخص"}\n" +
+            "IP گوشی: ${ltr(info.localIp)}\nمودم: ${ltr(info.gateway)}\nDNS: ${ltr(info.dns.joinToString(" , "))}"
+        if (sampling || current != 0) return
+        sampling = true
+        background({ Net.tcpLatency("1.1.1.1", 443) ?: Net.tcpLatency("8.8.8.8", 53) }) { ms ->
+            sampling = false
+            graph.add(ms)
+            internetText.text = if (ms == null) "اینترنت پاسخ نمی‌دهد" else "اینترنت وصل است • $ms ms"
+            internetText.setTextColor(if (ms == null) Ui.BAD else if (ms < 200) Ui.GOOD else Ui.WARN)
+        }
+    }
+
+    private fun devicesPage() = page("دستگاه‌ها", "روی هر دستگاه بزن تا نام‌گذاری و بررسی‌اش کنی") { c ->
+        scanButton = Ui.button(this, "شروع اسکن", true) { scan() }
+        c.addView(scanButton)
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { visibility = View.GONE }
+        c.addView(progress)
+        deviceList = Ui.column(this)
+        c.addView(deviceList)
+    }
+
+    private fun scan() {
+        if (scanning) return
+        val info = Net.info(this) ?: return toast("اول به وای‌فای مودم وصل شو.")
+        scanning = true
         scanButton.isEnabled = false
-        scanButton.text = "در حال اسکن شبکه…"
-        deviceArea.removeAllViews()
-        deviceArea.addView(label("در حال شناسایی دستگاه‌های پاسخ‌گو؛ چند لحظه صبر کن…", 13f, muted, false))
-        Thread {
-            val found = java.util.Collections.synchronizedList(mutableListOf<LanDevice>())
-            val parts = gw.split(".")
-            if (parts.size != 4) {
-                runOnUiThread { finishScan(emptyList()) }
-                return@Thread
+        scanButton.text = "در حال اسکن…"
+        progress.progress = 0
+        progress.visibility = View.VISIBLE
+        background({ Net.scan(info) { p -> main.post { progress.progress = p } } }) { result ->
+            scanning = false
+            devices = result
+            scanButton.isEnabled = true
+            scanButton.text = "اسکن دوباره"
+            progress.visibility = View.GONE
+            renderDevices()
+            // اولین اسکن هر شبکه، دستگاه‌های موجود را «آشنا» ثبت می‌کند
+            if (!prefs.getBoolean("seeded", false)) {
+                prefs.edit().putBoolean("seeded", true).apply()
+                result.forEach { prefs.edit().putBoolean("known_${it.ip}", true).apply() }
+                renderDevices()
             }
-            val prefix = parts.take(3).joinToString(".")
-            val jobs = (1..254).map { host ->
-                pool.submit {
-                    val ip = "$prefix.$host"
-                    val isGateway = ip == gw
-                    val reachable = isGateway || isHostResponding(ip)
-                    if (reachable) {
-                        val mac = readMac(ip)
-                        val name = try {
-                            InetAddress.getByName(ip).canonicalHostName.takeIf { it != ip } ?: "دستگاه شبکه"
-                        } catch (_: Exception) { "دستگاه شبکه" }
-                        found.add(LanDevice(ip, name, mac, isGateway))
+        }
+    }
+
+    private fun displayName(d: Device): String = prefs.getString("name_${d.ip}", null)
+        ?: if (d.isGateway) "مودم" else if (d.isSelf) "همین گوشی" else d.name ?: guessType(d)
+
+    private fun guessType(d: Device) = when {
+        9100 in d.ports -> "پرینتر"
+        554 in d.ports -> "دوربین مداربسته"
+        62078 in d.ports -> "آیفون / آیپد"
+        445 in d.ports -> "کامپیوتر"
+        else -> "دستگاه ناشناس"
+    }
+
+    private fun renderDevices() {
+        deviceList.removeAllViews()
+        deviceList.addView(Ui.label(this, "${devices.size} دستگاه پیدا شد", 14f, Ui.ACCENT, true))
+        devices.forEach { d ->
+            val card = Ui.card(this)
+            card.addView(Ui.label(this, displayName(d), 16f, Ui.TEXT, true))
+            card.addView(Ui.label(this, ltr(d.ip), 13f, Ui.MUTED))
+            if (prefs.getBoolean("seeded", false) && !d.isSelf && !d.isGateway && !prefs.getBoolean("known_${d.ip}", false)) {
+                card.addView(Ui.label(this, "⚠ دستگاه جدید", 13f, Ui.WARN, true))
+            }
+            card.setOnClickListener { deviceMenu(d) }
+            deviceList.addView(card)
+        }
+    }
+
+    private fun deviceMenu(d: Device) {
+        val items = arrayOf("تغییر نام", "علامت‌گذاری به‌عنوان آشنا", "بررسی درگاه‌های باز", "تست پینگ")
+        AlertDialog.Builder(this).setTitle(displayName(d)).setItems(items) { _, which ->
+            when (which) {
+                0 -> rename(d)
+                1 -> { prefs.edit().putBoolean("known_${d.ip}", true).apply(); renderDevices() }
+                2 -> {
+                    toast("در حال بررسی…")
+                    background({ Net.openPorts(d.ip) }) { ports ->
+                        message("درگاه‌های باز", if (ports.isEmpty()) "درگاه رایجی باز نیست."
+                        else ports.joinToString("\n") { "${ltr(it.toString())}  ${Net.COMMON_PORTS[it]}" })
                     }
                 }
+                3 -> background({ (1..4).map { Net.tcpLatency(d.ip, 80, 1000) } }) { r ->
+                    val ok = r.filterNotNull()
+                    message("پینگ TCP", if (ok.isEmpty()) "پاسخی نیامد."
+                    else "پاسخ: ${ok.size} از 4\nمیانگین: ${ok.average().toInt()} ms")
+                }
             }
-            jobs.forEach { try { it.get() } catch (_: Exception) {} }
-            val result = found.distinctBy { it.ip }.sortedBy { it.ip.substringAfterLast(".").toIntOrNull() ?: 0 }
-            runOnUiThread { finishScan(result) }
-        }.start()
+        }.show()
     }
 
-    private fun isHostResponding(ip: String): Boolean {
-        try {
-            if (InetAddress.getByName(ip).isReachable(180)) return true
-        } catch (_: Exception) {}
-        for (port in intArrayOf(80, 443, 22, 8080)) {
-            try {
-                Socket().use { it.connect(InetSocketAddress(ip, port), 130) }
-                return true
-            } catch (_: Exception) {}
-        }
-        return false
-    }
-
-    private fun readMac(ip: String): String {
-        return try {
-            val line = java.io.File("/proc/net/arp").readLines().firstOrNull {
-                it.trim().startsWith("$ip ")
+    private fun rename(d: Device) {
+        val input = EditText(this).apply { setText(displayName(d)); setSingleLine() }
+        AlertDialog.Builder(this).setTitle("نام دستگاه").setView(input)
+            .setPositiveButton("ذخیره") { _, _ ->
+                val name = input.text.toString().trim()
+                prefs.edit().apply {
+                    if (name.isEmpty()) remove("name_${d.ip}") else putString("name_${d.ip}", name)
+                }.apply()
+                renderDevices()
             }
-            val mac = line?.trim()?.split(Regex("\\s+"))?.getOrNull(3)
-            if (mac.isNullOrBlank() || mac == "00:00:00:00:00:00") "در دسترس نیست" else mac.uppercase(Locale.US)
-        } catch (_: Exception) { "در دسترس نیست" }
+            .setNegativeButton("انصراف", null).show()
     }
 
-    private fun finishScan(devices: List<LanDevice>) {
-        lastDevices = devices
-        deviceArea.removeAllViews()
-        scanButton.isEnabled = true
-        scanButton.text = "اسکن دوباره"
-        if (devices.isEmpty()) {
-            deviceArea.addView(label("دستگاه قابل شناسایی پیدا نشد. ممکن است مودم پاسخ اسکن را مسدود کرده باشد.", 13f, muted, false))
-            return
-        }
-        deviceArea.addView(label("${devices.size} دستگاه پاسخ‌گو پیدا شد", 14f, blue, true))
-        devices.forEachIndexed { index, d ->
-            val item = card()
-            item.addView(label(if (d.gateway) "مودم / دروازه شبکه" else "دستگاه ${index + 1}", 14f, ink, true))
-            item.addView(label("IP: ${d.ip}", 13f, ink, false))
-            item.addView(label("نام: ${d.name}", 13f, muted, false))
-            item.addView(label("MAC: ${d.mac}", 12f, muted, false))
-            if (!d.gateway) {
-                item.addView(actionButton("جزئیات و وضعیت کنترل") {
-                    AlertDialog.Builder(this)
-                        .setTitle("کنترل دستگاه")
-                        .setMessage("این دستگاه در شبکه پاسخ می‌دهد. قطع اینترنت، سهمیه و زمان‌بندی فقط در صورت پشتیبانی رابط مدیریتی مودم قابل اجراست؛ هنوز هیچ تغییری اعمال نشده است.")
-                        .setPositiveButton("باشه", null).show()
-                })
+    private fun toolsPage() = page("ابزارها", "عیب‌یابی و امنیت") { c ->
+        c.addView(Ui.button(this, "تست سرعت دانلود (حدود ۱۰ مگابایت)") {
+            run("در حال دانلود آزمایشی…") {
+                Net.downloadSpeed()?.let { String.format(Locale.US, "سرعت دانلود: %.1f Mbps", it) }
+                    ?: "تست ناموفق بود؛ سرور تست در دسترس نیست یا اینترنت قطع است."
             }
-            deviceArea.addView(item, matchWrap())
-        }
-    }
-
-    private fun runDiagnostics() {
-        val gw = gatewayIp
-        if (gw == null) {
-            Toast.makeText(this, "دروازه شبکه شناسایی نشده است.", Toast.LENGTH_LONG).show()
-            return
-        }
-        Thread {
-            val ping = try { InetAddress.getByName(gw).isReachable(1200) } catch (_: Exception) { false }
-            val http = portOpen(gw, 80)
-            val https = portOpen(gw, 443)
-            runOnUiThread {
-                AlertDialog.Builder(this)
-                    .setTitle("گزارش عیب‌یابی")
-                    .setMessage("دروازه: $gw\nپاسخ ICMP: ${if (ping) "دارد" else "ندارد یا مسدود است"}\nپنل HTTP: ${if (http) "در دسترس" else "پاسخ نداد"}\nپنل HTTPS: ${if (https) "در دسترس" else "پاسخ نداد"}\n\nعدم پاسخ به Ping الزاماً به معنی خرابی مودم نیست.")
-                    .setPositiveButton("باشه", null).show()
+        })
+        c.addView(Ui.button(this, "پیدا کردن سریع‌ترین DNS") {
+            run("در حال سنجش DNSها…") {
+                val servers = listOf(
+                    "Cloudflare" to "1.1.1.1", "Google" to "8.8.8.8", "Quad9" to "9.9.9.9",
+                    "OpenDNS" to "208.67.222.222", "شکن" to "178.22.122.100", "403" to "10.202.10.202"
+                )
+                servers.map { Triple(it.first, it.second, Net.dnsLatency(it.second)) }
+                    .sortedBy { it.third ?: Long.MAX_VALUE }
+                    .joinToString("\n") { "${it.first}  ${ltr(it.second)}  ${it.third?.let { ms -> "$ms ms" } ?: "بدون پاسخ"}" }
             }
-        }.start()
+        })
+        c.addView(Ui.button(this, "بررسی امنیت مودم") {
+            val gw = Net.info(this)?.gateway ?: return@button toast("به وای‌فای وصل نیستی.")
+            run("در حال بررسی مودم…") {
+                val open = Net.openPorts(gw)
+                val notes = ArrayList<String>()
+                if (23 in open) notes.add("⚠ Telnet باز است؛ اگر لازم نداری خاموشش کن.")
+                if (21 in open) notes.add("⚠ FTP باز است.")
+                if (7547 in open) notes.add("⚠ درگاه TR-069 از شبکه داخلی باز است.")
+                if (80 in open && 443 !in open) notes.add("• پنل مودم فقط HTTP است؛ روی وای‌فای عمومی وارد آن نشو.")
+                notes.add("• رمز پیش‌فرض admin را عوض کن، WPS را خاموش و WPA2 را فعال کن.")
+                "درگاه‌های باز: ${ltr(open.joinToString(", "))}\n\n" + notes.joinToString("\n")
+            }
+        })
+        c.addView(Ui.button(this, "ذخیره گزارش دستگاه‌ها") { exportReport() })
+        val card = Ui.card(this)
+        toolResult = Ui.label(this, "نتیجه اینجا نمایش داده می‌شود.", 14f, Ui.MUTED)
+        toolResult.setTextIsSelectable(true)
+        card.addView(toolResult)
+        c.addView(card)
     }
 
-    private fun portOpen(host: String, port: Int): Boolean = try {
-        Socket().use { it.connect(InetSocketAddress(host, port), 500) }
-        true
-    } catch (_: Exception) { false }
+    private fun run(waiting: String, work: () -> String) {
+        toolResult.text = waiting
+        background(work) { toolResult.text = it; toolResult.setTextColor(Ui.TEXT) }
+    }
 
-    private fun openRouter() {
-        val url = "http://" + (gatewayIp ?: "192.168.1.1")
-        try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
-        catch (_: Exception) { Toast.makeText(this, "مرورگری برای باز کردن پنل پیدا نشد.", Toast.LENGTH_LONG).show() }
+    private fun panelPage(): View {
+        val column = Ui.column(this)
+        column.addView(Ui.button(this, "بارگذاری دوباره پنل مودم") { openPanel() })
+        webHolder = FrameLayout(this)
+        column.addView(webHolder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        return column
+    }
+
+    /** پنل خود مودم داخل برنامه؛ مسدودسازی MAC و تنظیمات از همین‌جا انجام می‌شود. */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun openPanel() {
+        val gateway = Net.info(this)?.gateway ?: return toast("به وای‌فای مودم وصل نیستی.")
+        val view = web ?: WebView(this).also { w ->
+            w.settings.javaScriptEnabled = true
+            w.settings.domStorageEnabled = true
+            w.settings.builtInZoomControls = true
+            w.settings.displayZoomControls = false
+            w.settings.useWideViewPort = true
+            w.settings.loadWithOverviewMode = true
+            w.webViewClient = WebViewClient()
+            webHolder.addView(w)
+            web = w
+        }
+        view.loadUrl("http://$gateway/")
     }
 
     private fun exportReport() {
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+        if (devices.isEmpty()) return toast("اول دستگاه‌ها را اسکن کن.")
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "text/plain"
-            putExtra(Intent.EXTRA_TITLE, "ModemYar-report-$stamp.txt")
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+            putExtra(Intent.EXTRA_TITLE, "ModemYar-$stamp.txt")
         }
-        pendingReport = buildString {
-            appendLine("ModemYar report")
-            appendLine("Router: D-Link DSL-2750U H/W V2 F/W ME_1.16")
-            appendLine("Gateway: ${gatewayIp ?: "unknown"}")
-            appendLine("Created: $stamp")
-            appendLine("Discovered responding hosts: ${lastDevices.size}")
-            lastDevices.forEach { appendLine("${it.ip}\t${it.mac}\t${it.name}") }
-            appendLine()
-            appendLine("Note: this is a local network inventory, not a router configuration backup.")
-        }
+        @Suppress("DEPRECATION")
         startActivityForResult(intent, 701)
     }
 
-    @Deprecated("Deprecated Android callback kept for broad device compatibility")
+    @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 701 && resultCode == Activity.RESULT_OK) {
-            data?.data?.let { uri ->
-                try {
-                    contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(pendingReport) }
-                    Toast.makeText(this, "گزارش ذخیره شد.", Toast.LENGTH_LONG).show()
-                } catch (_: Exception) {
-                    Toast.makeText(this, "ذخیره گزارش ناموفق بود.", Toast.LENGTH_LONG).show()
-                }
+        val uri = data?.data
+        if (requestCode != 701 || resultCode != RESULT_OK || uri == null) return
+        try {
+            contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { out ->
+                devices.forEach { out.write("${it.ip}\t${displayName(it)}\t${it.ports.joinToString(",")}\n") }
             }
+            toast("گزارش ذخیره شد.")
+        } catch (_: Exception) { toast("ذخیره ناموفق بود.") }
+    }
+
+    private fun <T> background(work: () -> T, done: (T) -> Unit) {
+        io.execute {
+            val result = try { work() } catch (_: Exception) { return@execute }
+            main.post { if (!isDestroyed) done(result) }
         }
     }
 
-    private fun actionButton(title: String, action: () -> Unit) = Button(this).apply {
-        text = title
-        isAllCaps = false
-        setTextColor(blue)
-        setBackgroundColor(Color.rgb(235, 243, 251))
-        setOnClickListener { action() }
+    /** نشانی‌های IP را داخل متن فارسی چپ‌به‌راست نگه می‌دارد. */
+    private fun ltr(value: String) = "\u2066$value\u2069"
+
+    private fun message(title: String, body: String) {
+        AlertDialog.Builder(this).setTitle(title).setMessage(body).setPositiveButton("باشه", null).show()
     }
 
-    private fun sectionTitle(title: String) = label(title, 17f, ink, true).apply {
-        setPadding(dp(2), dp(20), dp(2), dp(9))
-    }
-
-    private fun card() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(14), dp(16), dp(14))
-        setBackgroundColor(Color.WHITE)
-        elevation = dp(2).toFloat()
-    }
-
-    private fun label(text: String, size: Float, color: Int, bold: Boolean) = TextView(this).apply {
-        this.text = text
-        textSize = size
-        setTextColor(color)
-        gravity = Gravity.RIGHT
-        textDirection = View.TEXT_DIRECTION_RTL
-        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setPadding(0, dp(3), 0, dp(3))
-    }
-
-    private fun matchWrap() = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        LinearLayout.LayoutParams.WRAP_CONTENT
-    ).apply { bottomMargin = dp(10) }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
-    private fun intToIp(value: Int): String =
-        (value and 0xFF).toString() + "." +
-        (value shr 8 and 0xFF) + "." +
-        (value shr 16 and 0xFF) + "." +
-        (value shr 24 and 0xFF)
+    private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_LONG).show()
 }
