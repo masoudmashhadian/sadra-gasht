@@ -25,12 +25,14 @@ async function authorize(request, env) {
   try {
     // Validate the exact live admin session through a dedicated read-only API route.
     // Workers on the same account cannot fetch each other over workers.dev (error 1042); use the service binding.
-    const probe = await (env.AUTH_API ? env.AUTH_API.fetch.bind(env.AUTH_API) : fetch)(AUTH_BASE + '/api/admin/session-check', {
+    const probeRequest = new Request('https://internal/api/admin/session-check', {
       method:'GET',
       headers:{ Authorization:auth, 'Accept':'application/json' },
-      redirect:'manual',
-      signal: AbortSignal.timeout(8000)
+      signal: AbortSignal.timeout(15000)
     });
+    const probe = env.AUTH_API
+      ? await env.AUTH_API.fetch(probeRequest)
+      : await fetch(new Request(AUTH_BASE + '/api/admin/session-check', probeRequest));
     const responseText = await probe.text();
     let result = null; try { result = JSON.parse(responseText); } catch {}
     if (probe.status === 200 && result?.ok === true && result?.role === 'sadra_admin') return { ok:true };
