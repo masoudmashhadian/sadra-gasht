@@ -32,7 +32,7 @@ export function sendJson(url: string, method: string, token: string, payload: un
   });
 }
 
-export async function sendJsonWithRetry(url: string, method: string, token: string, payload: unknown, opts: { stallMs?: number; attempts?: number; backoffMs?: number; onProgress?: (pct: number) => void; onRetry?: (attempt: number) => void } = {}): Promise<TransferResult> {
+export async function sendJsonWithRetry(url: string, method: string, token: string, payload: unknown, opts: { stallMs?: number; attempts?: number; backoffMs?: number; onProgress?: (pct: number) => void; onUploadComplete?: () => void; onRetry?: (attempt: number) => void } = {}): Promise<TransferResult> {
   const attempts = opts.attempts ?? 3;
   let last: unknown;
   for (let i = 1; i <= attempts; i++) {
