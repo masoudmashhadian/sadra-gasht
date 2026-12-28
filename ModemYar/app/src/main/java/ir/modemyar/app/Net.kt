@@ -126,7 +126,7 @@ object Net {
         } finally { pool.shutdown() }
         ssdpThread.join()
         // دستگاه‌هایی که فقط به SSDP جواب می‌دهند
-        ssdp.keys.filter { it.startsWith("$prefix.") && it !in found }.forEach {
+        ssdp.keys.filter { it.startsWith("$prefix.") && !found.containsKey(it) }.forEach {
             found[it] = Device(it, null, emptyList(), false, false)
         }
         return found.values.map { if (it.name == null) it.copy(name = ssdp[it.ip]) else it }
