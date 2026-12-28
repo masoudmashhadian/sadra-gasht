@@ -145,6 +145,8 @@ export function AdminWorkspace({
   const [session, setSession] = useState<AdminSessionInfo | null>(null);
   const [adminConfigured, setAdminConfigured] = useState<boolean>(true);
   const [checkingStatus, setCheckingStatus] = useState<boolean>(true);
+  const [statusRetry, setStatusRetry] = useState(0);
+  const [statusCheckError, setStatusCheckError] = useState('');
   const [loadingDash, setLoadingDash] = useState<boolean>(false);
   const [dashboard, setDashboard] = useState<DashboardPayload>(EMPTY_DASHBOARD);
 
@@ -181,10 +183,22 @@ export function AdminWorkspace({
 
   useEffect(() => {
     let active = true;
+    const timeoutId = window.setTimeout(() => {
+      if (!active) return;
+      setStatusCheckError('پاسخ بررسی اولیه سرور طول کشید؛ می‌توانید ورود را ادامه دهید یا دوباره بررسی کنید.');
+      // A slow status endpoint must never block the super-admin login form.
+      setAdminConfigured(true);
+      setCheckingStatus(false);
+    }, 12000);
+
     authRequest('/api/auth/status')
-      .then((r) => r.json())
+      .then(async (r) => {
+        if (!r.ok) throw new Error('بررسی وضعیت سرور با خطا روبه‌رو شد.');
+        return r.json();
+      })
       .then((data) => {
         if (!active) return;
+        setStatusCheckError('');
         if (typeof data?.adminConfigured === 'boolean') {
           setAdminConfigured(data.adminConfigured);
         }
@@ -192,16 +206,23 @@ export function AdminWorkspace({
           setSetupUser(data.adminUsername);
         }
       })
-      .catch(() => {
-        // ignore network status error
+      .catch((error) => {
+        if (!active) return;
+        setStatusCheckError(error instanceof Error ? error.message : 'ارتباط اولیه با سرور برقرار نشد.');
+        // Keep the login form available; the login request itself is the definitive check.
+        setAdminConfigured(true);
       })
       .finally(() => {
-        if (active) setCheckingStatus(false);
+        if (active) {
+          window.clearTimeout(timeoutId);
+          setCheckingStatus(false);
+        }
       });
     return () => {
       active = false;
+      window.clearTimeout(timeoutId);
     };
-  }, []);
+  }, [statusRetry]);
 
   const authFetch = useCallback(
     async (url: string, init: RequestInit = {}) => {
@@ -575,6 +596,23 @@ export function AdminWorkspace({
           <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-3 flex items-center gap-2 text-xs font-bold text-rose-700 dark:text-rose-200">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{loginError}</span>
+          </div>
+        )}
+
+        {statusCheckError && (
+          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-3 text-xs text-amber-800 dark:text-amber-200 leading-6">
+            <div>{statusCheckError}</div>
+            <button
+              type="button"
+              onClick={() => {
+                setStatusCheckError('');
+                setCheckingStatus(true);
+                setStatusRetry((value) => value + 1);
+              }}
+              className="mt-2 underline font-black"
+            >
+              بررسی دوباره ارتباط
+            </button>
           </div>
         )}
 
