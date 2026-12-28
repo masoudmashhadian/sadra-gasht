@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { announcementsApiUrl } from '@/src/utils/api';
 import {
   Clock,
   Plane,
@@ -93,7 +94,7 @@ export function HomeDashboard({
   const visibleApprovedPlans = voicePlanFilter ? approvedPlans.filter(p => p.city.normalize('NFKC').includes(voicePlanFilter.city) && (!voicePlanFilter.dateSuffix || p.date.replace(/\s/g, '').endsWith(voicePlanFilter.dateSuffix))) : approvedPlans;
   useEffect(() => {
     let active = true;
-    fetch('https://sadra-announcements.masoudapivpn.workers.dev/api/public/slides', { cache: 'no-store' })
+    fetch(announcementsApiUrl('/api/public/slides'), { cache: 'no-store' })
       .then(response => response.json())
       .then(data => {
         if (!active || !Array.isArray(data?.slides)) return;
